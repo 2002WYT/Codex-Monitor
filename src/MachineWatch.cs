@@ -22,6 +22,7 @@ public sealed class MachineWatch : IDisposable
     internal int? WorkerId;
     public string SelectedJob = "";
     public bool Disconnected;
+    internal bool ConnectionCancelled { get; private set; }
     public MachineWatch(Source? source, bool simulated = false)
     {
         remote = source; Name = source?.ServerName ?? "Windows"; demo = simulated; Period = Local ? 2 : 30;
@@ -77,6 +78,7 @@ public sealed class MachineWatch : IDisposable
                     if (probe != null) { await Task.Run(probe.Dispose); probe = null; }
                     if (ct.IsCancellationRequested) break;
                     Disconnected = true; Message = Collector.Error(e);
+                    ConnectionCancelled = e is SshKeyException { Reason: KeyFailure.Cancelled };
                     nodeRead = null;
                     wait = e is SshAuthException or SshKeyException or NotSupportedException ? -1 : Math.Min(120, 5 << Math.Min(retries++, 5));
                 }

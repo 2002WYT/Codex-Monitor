@@ -173,6 +173,7 @@ public sealed partial class ResourcesView : Grid, IDisposable
     internal void Changed(MachineWatch server)
     {
         if (disposed) return;
+        if (server.ConnectionCancelled) { _ = CloseServer(server); return; }
         RebuildSources();
         var sample = server.Last;
         var key = (sample?.QueueTime, sample?.AccountTime, sample?.StepTime, sample?.Scheduler ?? "", sample?.Accounting ?? "", sample?.Steps ?? "", server.Disconnected ? server.Message : "");

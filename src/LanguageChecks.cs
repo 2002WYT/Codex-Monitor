@@ -122,6 +122,14 @@ public static partial class Verification
             _ = ButtonNamed(server, L("pickFile"));
             Require(VisualText(server).Contains(L("identityFile")), "SSH key selection");
             server.Close();
+            var keyCheck = new HostKeyDialog(win, "Research Cluster",
+                new("[login.example.org]:2222", "ED25519", "SHA256:ZMwHfWuNtis4jUmEJk8NDr7pHA1IoIV5yF6CmaB0Mew"));
+            keyCheck.Show();
+            await Inspect(keyCheck, "verify-host");
+            Require(ButtonNamed(keyCheck, L("cancel")).IsCancel && !ButtonNamed(keyCheck, L("trustHost")).IsDefault, "unsafe default action");
+            Require(ButtonNamed(keyCheck, L("copyFingerprint")).IsVisible && Controls<TextBlock>(keyCheck)
+                .Any(t => t.Text.StartsWith("SHA256:") && t.TextTrimming == TextTrimming.None && t.IsVisible), "full fingerprint");
+            keyCheck.Close();
             pathField.ContextMenu!.PlacementTarget = pathField;
             pathField.ContextMenu.IsOpen = true;
             await Task.Delay(75);

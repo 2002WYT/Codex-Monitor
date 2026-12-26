@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.3
+
+- Verify a new SSH server in the app. Compare or copy its SHA256 fingerprint, then choose **Trust and connect** to save the key with Windows OpenSSH and continue.
+- Canceling verification closes the pending Slurm connection. A changed or revoked host key blocks the connection and leaves the saved key intact.
+- Added host verification dialogs and error messages in all eight interface languages.
+
 ## 1.6.2
 
 - Password and SSH private key are independent optional fields. Supply both for servers that require public-key authentication followed by an account password.

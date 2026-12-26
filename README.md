@@ -89,7 +89,9 @@ The app correlates interactive SSH input and output when the log supplies matchi
 
 ## Slurm over SSH
 
-Use Windows OpenSSH and an authorized Linux account with Python 3. Verify the host key with the cluster administrator before connecting. Scheduler commands must be available in a noninteractive SSH session. Use an existing OpenSSH alias, key or agent, or save a password in Windows Credential Manager.
+Use Windows OpenSSH and an authorized Linux account with Python 3. Scheduler commands must be available in a noninteractive SSH session. Use an existing OpenSSH alias, key or agent, or save a password in Windows Credential Manager.
+
+When you select a new server, compare the SHA256 fingerprint in **Verify SSH host key** with the one from your administrator. If they match, choose **Trust and connect**. Windows OpenSSH saves the key and the connection continues. **Cancel** leaves the key unsaved. If a known key changes or is revoked, the app blocks the connection. Contact the administrator before updating your OpenSSH records.
 
 In **Add server** and **Server settings**, both the password and SSH key are optional. You can leave both blank to use existing OpenSSH settings or saved credentials, enter just an account password, select a private key, or supply both.
 

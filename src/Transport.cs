@@ -29,8 +29,8 @@ public static class Child
         string msg = await err;
         if (p.ExitCode != 0)
         {
+            if (SshKeyException.FromError(msg) is { } failure) throw failure;
             if (msg.Contains("Permission denied") || msg.Contains("Authentication failed")) throw new SshAuthException();
-            if (msg.Contains("Host key verification failed") || msg.Contains("IDENTIFICATION HAS CHANGED")) throw new SshKeyException();
             if (msg.Contains("PermissionError")) throw new UnauthorizedAccessException();
             if (msg.Contains("FileNotFoundError")) throw new DirectoryNotFoundException();
             if (msg.Contains("python3:") && msg.Contains("not found")) throw new NotSupportedException();
@@ -42,7 +42,6 @@ public static class Child
 public class SshAuthException : IOException { }
 internal sealed class MissingIdentityException : SshAuthException { }
 internal sealed class IdentityRejectedException : SshAuthException { }
-public class SshKeyException : IOException { }
 public record Distribution(string Name, bool Running, bool Default);
 public static class Linux
 {
@@ -219,6 +218,17 @@ for req in sys.stdin.buffer:
     async Task<byte[]> Request(object request, CancellationToken ct)
     {
         await serial.WaitAsync(ct);
+        try { return await Exchange(request, ct); }
+        catch (SshKeyException e) when (e.Reason == KeyFailure.Unknown)
+        {
+            // Only retry an initial handshake. No worker command was executed.
+            await HostVerification.Verify(source, ct);
+            return await Exchange(request, ct);
+        }
+        finally { serial.Release(); }
+    }
+    async Task<byte[]> Exchange(object request, CancellationToken ct)
+    {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(TimeSpan.FromSeconds(40));
         try
@@ -239,10 +249,10 @@ for req in sys.stdin.buffer:
                 if (read == 0)
                 {
                     string error = await errors!.WaitAsync(token);
+                    if (SshKeyException.FromError(error) is { } failure) throw failure;
                     if (!source.UsePasswordWithKey && SshLogin.HasIdentity(source) && (error.Contains("Permission denied") || error.Contains("Authentication failed") ||
                         error.Contains("Load key") || error.Contains("no such identity"))) throw new IdentityRejectedException();
                     if (error.Contains("Permission denied") || error.Contains("Authentication failed")) throw new SshAuthException();
-                    if (error.Contains("Host key verification failed") || error.Contains("IDENTIFICATION HAS CHANGED")) throw new SshKeyException();
                     if (error.Contains("python3") && error.Contains("not found")) throw new NotSupportedException();
                     throw new IOException();
                 }
@@ -259,7 +269,6 @@ for req in sys.stdin.buffer:
         catch (DirectoryNotFoundException) { throw; }
         catch (UnauthorizedAccessException) { throw; }
         catch { Disconnect(); throw; }
-        finally { serial.Release(); }
     }
     void Disconnect()
     {

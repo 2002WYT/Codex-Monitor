@@ -130,6 +130,9 @@ public sealed class Collector(Source src, ITransport transport, IndexDb db, Corr
         MissingIdentityException => L("missingIdentity"),
         IdentityRejectedException => L("identityFailed"),
         SshAuthException => L("authFailed"),
+        SshKeyException { Reason: KeyFailure.Changed } => L("hostKeyChanged"),
+        SshKeyException { Reason: KeyFailure.Cancelled } => L("cancelled"),
+        SshKeyException { Reason: KeyFailure.WriteFailed } => L("hostKeyWriteFailed"),
         SshKeyException => L("hostKey"),
         UnauthorizedAccessException => L("denied"),
         InvalidOperationException when ex.Message == "WSL" => L("distroDown"),
@@ -192,7 +195,7 @@ public sealed class Collector(Source src, ITransport transport, IndexDb db, Corr
                     lock (updates) needReconcile = true;
                     if (ex is SshAuthException or SshKeyException)
                     {
-                        Report?.Invoke(new(false, Locale.Join(Error(ex), " · ", L("resave"))));
+                        Report?.Invoke(new(false, ex is SshKeyException ? Error(ex) : Locale.Join(Error(ex), " · ", L("resave"))));
                         return;
                     }
                     retry = Math.Min(7, retry + 1); delay = Math.Min(120000, 1000 << retry);

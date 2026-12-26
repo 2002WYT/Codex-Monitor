@@ -100,6 +100,10 @@ public sealed class AskPass : IDisposable
     public void Configure(ProcessStartInfo info)
     {
         info.Environment[Variable] = name;
+        ConfigureHelper(info);
+    }
+    internal static void ConfigureHelper(ProcessStartInfo info)
+    {
         info.Environment["SSH_ASKPASS"] = Environment.ProcessPath!;
         info.Environment["SSH_ASKPASS_REQUIRE"] = "force";
         info.Environment["DISPLAY"] = "codex-monitor";
@@ -122,6 +126,7 @@ public sealed class AskPass : IDisposable
     }
     public static bool Handle(string[] args)
     {
+        if (HostVerification.Handle(args)) return true;
         var name = Environment.GetEnvironmentVariable(Variable);
         if (name == null || !Regex.IsMatch(name, @"^cm-ssh-[a-f0-9]{32}$")) return false;
         try

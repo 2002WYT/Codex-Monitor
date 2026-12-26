@@ -23,13 +23,14 @@ public static partial class Verification
             if (source.RootVisual is FrameworkElement root && root is not Window && root.IsVisible && VisualText(root).Contains(L("sec15"))) return root;
         return null;
     }
-    sealed class FixtureProbe(bool wait, bool capacity) : IMachineProbe, IComputeProbe
+    sealed class FixtureProbe(bool wait, bool capacity, bool cancelTrust = false) : IMachineProbe, IComputeProbe
     {
         public int Samples;
         public volatile bool Disposed;
         public async Task<MachineSample> Sample(CancellationToken ct)
         {
             Interlocked.Increment(ref Samples);
+            if (cancelTrust) throw new SshKeyException(KeyFailure.Cancelled);
             if (wait) await Task.Delay(Timeout.Infinite, ct);
             return MachineWatch.Example(39);
         }
@@ -108,6 +109,12 @@ public static partial class Verification
         editor.Show(); await Task.Delay(200);
         Probe.Capture(editor, Path.Combine(folder, "server-editor.png"));
         editor.Close();
+        var rejected = new FixtureProbe(false, false, true);
+        farm.Fixture = _ => rejected;
+        await Press(ButtonNamed(farm, "campus"));
+        for (int i = 0; i < 50 && farm.SessionCount > 0; i++) await Task.Delay(25);
+        if (farm.SessionCount != 0 || !rejected.Disposed || rejected.Samples != 1 || farm.CurrentWatch != null)
+            throw new Exception("host verification cancellation left an active session");
         var probes = new List<FixtureProbe>();
         farm.Fixture = s => { var test = new FixtureProbe(s.Host == "campus", s.Host == "east-cluster"); probes.Add(test); return test; };
         if (farm.SessionCount != 0) throw new Exception("unsolicited connection");
