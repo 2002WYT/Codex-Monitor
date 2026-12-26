@@ -5,6 +5,10 @@ partial class Test
 {
     static async Task ExecutionChecks()
     {
+        Check(!new Options().ShowImportance && !Options.RestoreSettings("{\"Compact\":true}").ShowImportance,
+            "importance defaults off in new and upgraded profiles");
+        Check(Options.RestoreSettings(JsonSerializer.Serialize(new Options { ShowImportance = true })).ShowImportance,
+            "explicit importance preference survives a settings round trip");
         long started = now.ToUnixTimeMilliseconds();
         string Record(string id, string script, string body = "ok", int exit = 0, string turn = "t", string session = "s") =>
             JsonSerializer.Serialize(new

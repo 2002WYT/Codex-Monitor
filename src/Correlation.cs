@@ -31,9 +31,10 @@ public sealed class Job
     public bool Delta, Polled, Truncated, Done, Wrapped, HasAggregate, Live;
     public bool Unconfirmed;
     public Route Route = new("", "", "");
-    internal Purpose Purpose { get; private set; }
+    Purpose? classification;
+    internal Purpose Purpose => classification ??= CommandRank.Identify(Route.Inner.Length > 0 ? Route.Inner : Command);
     internal Importance Importance => CommandRank.Level(Status, Purpose);
-    internal void Classify() => Purpose = CommandRank.Identify(Route.Inner.Length > 0 ? Route.Inner : Command);
+    internal void ResetClassification() => classification = null;
     public Entry? StartEntry;
     public List<Entry> Parts = new();
     public string Preview = "";
@@ -188,7 +189,6 @@ public sealed class Correlator
                 StartEntry = e,
                 Wrapped = a.Wrapped
             };
-            job.Classify();
             ids[id] = job; jobs[id] = job;
         }
         if (a.Execution)
@@ -198,7 +198,7 @@ public sealed class Correlator
         }
         if (a.Kind == Kind.Start)
         {
-            if (job.Command == "" || a.At < job.Start) { job.Command = a.Cmd; job.StartEntry = e; job.Start = a.At; job.Dir = a.Dir; job.Route = Routing.Detect(src.Label, a.Cmd, standard); job.Classify(); }
+            if (job.Command == "" || a.At < job.Start) { job.Command = a.Cmd; job.StartEntry = e; job.Start = a.At; job.Dir = a.Dir; job.Route = Routing.Detect(src.Label, a.Cmd, standard); job.ResetClassification(); }
             if (!job.Done && a.Status != Phase.Unknown) job.Status = a.Status;
             Touch(job, a);
         }

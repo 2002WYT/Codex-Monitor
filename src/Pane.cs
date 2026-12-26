@@ -64,8 +64,9 @@ public sealed partial class JobRow : Border
         var label = j.Status == Phase.Unknown && j.Preview != "" && !j.Unconfirmed ? L("returned") : j.Title;
         if (!quiet && !narrow) state.Add(T(label, 13, hue).M(5));
         state.ToolTip = j.Unconfirmed ? L("noStatus") : j.Title + "   " + j.Duration;
-        line.Add(new Border { Child = new ImportanceLabel(j), Height = height, VerticalAlignment = VerticalAlignment.Top }
-            .M(0, 0, narrow ? 9 : 14), Dock.Right);
+        if (main.Opt.ShowImportance)
+            line.Add(new Border { Child = new ImportanceLabel(j), Height = height, VerticalAlignment = VerticalAlignment.Top }
+                .M(0, 0, narrow ? 9 : 14), Dock.Right);
         if (!narrow)
         {
             var time = T(j.Start.LocalDateTime.ToString(j.Start.LocalDateTime.Date == DateTime.Today ? "HH:mm:ss" : "MM-dd HH:mm"), 13, Muted, false, true);

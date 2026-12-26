@@ -69,7 +69,7 @@ public sealed partial class Preferences
     string draftFont = "Consolas";
     int draftSize;
     Dictionary<string, int> draftOverrides = new();
-    bool draftCompact;
+    bool draftCompact, draftImportance;
     int draftLimit;
     readonly Pane? scope;
     internal Slider? SizeSlider;
@@ -80,6 +80,7 @@ public sealed partial class Preferences
         draftSize = main.Opt.TextSize;
         draftOverrides = new(main.Opt.Fonts);
         draftCompact = main.Opt.Compact;
+        draftImportance = main.Opt.ShowImportance;
         draftLimit = main.Opt.RecentLimit;
     }
     void SaveDraft()
@@ -90,6 +91,11 @@ public sealed partial class Preferences
         main.Opt.Fonts = draftOverrides;
         main.Opt.Compact = draftCompact;
         main.Opt.RecentLimit = draftLimit;
+        if (main.Opt.ShowImportance != draftImportance)
+        {
+            main.Opt.ShowImportance = draftImportance;
+            main.SetImportance(null);
+        }
         foreach (var p in main.Panes.Values) p.Size = Math.Clamp(draftOverrides.GetValueOrDefault(p.Key, draftSize), 11, 30);
         main.AppearanceChanged();
     }
@@ -179,11 +185,20 @@ public sealed partial class Preferences
     void CommandPage()
     {
         editor.Add(T(L("commandList"), 21, Paper, true));
-        var line = editor.Add(new DockPanel { Height = 60 }.M(0, 12));
-        var compact = line.Add(new CheckBox { IsChecked = draftCompact, VerticalAlignment = VerticalAlignment.Center }, Dock.Right);
-        System.Windows.Automation.AutomationProperties.SetName(compact, L("trimFinished"));
-        line.Add(T(L("trimFinished"), 15));
-        editor.Add(Box(null, BorderColor, 0)).Height = 1;
+        CheckBox Toggle(string title, bool initial)
+        {
+            var line = editor.Add(new DockPanel { MinHeight = 50 });
+            var toggle = line.Add(new CheckBox { IsChecked = initial, VerticalAlignment = VerticalAlignment.Center }, Dock.Right);
+            System.Windows.Automation.AutomationProperties.SetName(toggle, title);
+            var text = line.Add(T(title, 15).M(0, 6, 12, 6));
+            text.TextWrapping = TextWrapping.Wrap;
+            text.Cursor = Cursors.Hand;
+            text.MouseLeftButtonUp += (_, _) => toggle.IsChecked = toggle.IsChecked != true;
+            editor.Add(Box(null, BorderColor, 0)).Height = 1;
+            return toggle;
+        }
+        var compact = Toggle(L("trimFinished"), draftCompact);
+        var importance = Toggle(L("showImportance"), draftImportance);
         editor.Add(T(L("listSize"), 15, Paper, true).M(0, 22, 0, 12));
         var ranges = editor.Add(new UniformGrid { Rows = 1, Columns = 3 }.M(-4, 0, -4, 0));
         var sample = new StackPanel();
@@ -195,11 +210,24 @@ public sealed partial class Preferences
             for (int i = draftLimit == 1 ? 2 : 0; i < 3; i++)
             {
                 if (sample.Children.Count > 0) sample.Add(Box(null, BorderColor, 0).M(0, 10, 0, 10)).Height = 1;
-                sample.Add(T("›  " + examples[i], 14, Paper, false, true));
+                var row = sample.Add(new DockPanel());
+                if (draftImportance)
+                {
+                    var level = i == 0 ? Importance.Low : Importance.Normal;
+                    row.Add(new ImportanceLabel(level, CommandRank.Label(level)).M(12), Dock.Right);
+                }
+                row.Add(T("›  " + examples[i], 14, Paper, false, true));
                 if (!draftCompact || i == 2) sample.Add(T("   " + results[i], 13, Muted, false, true).M(0, 3));
             }
         }
-        compact.Click += (_, _) => { draftCompact = compact.IsChecked == true; Preview(); };
+        compact.Checked += Changed; compact.Unchecked += Changed;
+        importance.Checked += Changed; importance.Unchecked += Changed;
+        void Changed(object sender, RoutedEventArgs e)
+        {
+            draftCompact = compact.IsChecked == true;
+            draftImportance = importance.IsChecked == true;
+            Preview();
+        }
         foreach (var (n, name) in new[] { (1, L("latestOne")), (8, L("latestEight")), (0, L("all")) })
         {
             Button b = null!;

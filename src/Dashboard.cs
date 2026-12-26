@@ -382,7 +382,7 @@ public sealed partial class Dashboard : FrameWindow
     }
     void UpdateFooter()
     {
-        importanceButton.Visibility = Alternate ? Visibility.Collapsed : Visibility.Visible;
+        importanceButton.Visibility = Alternate || !Opt.ShowImportance ? Visibility.Collapsed : Visibility.Visible;
         if (Alternate)
         {
             paging.Visibility = Visibility.Collapsed;
@@ -694,9 +694,9 @@ public sealed partial class Dashboard : FrameWindow
         if (machines != null) { machines.Dispose(); workspace.Children.Remove(machines); machines = null; area.Visibility = Visibility.Visible; }
         placeholder.Text = L("cmdSearch");
         MergeAll(); Panes.Clear(); area.Child = null; signature = ""; initialized = false;
-        Priority = null; UpdateImportanceButton();
-        if (on) { TrySave(); beforeDemo = Opt; Opt = new() { Language = Opt.Language, ColorMode = Opt.ColorMode, Accent = Opt.Accent }; DemoMode = true; data = Demo.Replay(); }
+        if (on) { TrySave(); beforeDemo = Opt; Opt = new() { Language = Opt.Language, ColorMode = Opt.ColorMode, Accent = Opt.Accent, ShowImportance = Opt.ShowImportance }; DemoMode = true; data = Demo.Replay(); }
         else { DemoMode = false; Opt = beforeDemo ?? (check ? new Options { Language = Locale.Code } : Options.Load()); beforeDemo = null; ChangeLanguage(Opt.Language); seen = -1; data = []; }
+        Priority = null; UpdateImportanceButton();
         ApplyTheme(Opt.ColorMode, Opt.Accent); project.Clear(); session.Clear(); from.Clear(); until.Clear(); environment = L("anyEnvironment"); phase = L("anyStatus"); search.Clear(); Switch(false);
     }
     public async Task Restart(bool clean)

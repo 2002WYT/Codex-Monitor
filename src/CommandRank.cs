@@ -96,9 +96,9 @@ internal sealed class ImportanceLabel : Border
     {
         Importance.High => Amber, Importance.Normal => Blue, _ => Muted
     };
-    internal ImportanceLabel(Job job)
+    internal ImportanceLabel(Job job) : this(job.Importance, CommandRank.Hint(job)) { }
+    internal ImportanceLabel(Importance level, string hint)
     {
-        var level = job.Importance;
         var label = L(level switch
         {
             Importance.High => "rankHigh", Importance.Normal => "rankNormal", _ => "rankLow"
@@ -119,7 +119,6 @@ internal sealed class ImportanceLabel : Border
             Importance.High => "#22F6B343", Importance.Normal => "#197BA9F2", _ => "#16919AAC"
         });
         VerticalAlignment = VerticalAlignment.Center;
-        string hint = CommandRank.Hint(job);
         AutomationProperties.SetAutomationId(this, "CommandImportance");
         AutomationProperties.SetName(this, hint);
         ToolTip = hint;
@@ -144,6 +143,7 @@ public sealed partial class Dashboard
     internal Importance? Priority { get; private set; }
     void ImportanceMenu()
     {
+        if (!Opt.ShowImportance) return;
         Importance?[] values = [null, Importance.High, Importance.Normal, Importance.Low];
         ShowChoices(importanceButton, CommandRank.Label(Priority),
             values.Select(value => (CommandRank.Label(value), (Action)(() => SetImportance(value)))).ToArray(),
@@ -151,12 +151,15 @@ public sealed partial class Dashboard
     }
     internal void SetImportance(Importance? level)
     {
-        Priority = level; UpdateImportanceButton();
+        Priority = Opt.ShowImportance ? level : null;
+        UpdateImportanceButton();
         page = 0;
         if (!Alternate) _ = Search();
     }
     void UpdateImportanceButton()
     {
+        importanceButton.Visibility = Opt.ShowImportance && !Alternate ? Visibility.Visible : Visibility.Collapsed;
+        if (!Opt.ShowImportance) return;
         var title = Priority == null ? L("importance") : CommandRank.Label(Priority);
         var label = H();
         label.Add(ImportanceFlag(Priority));

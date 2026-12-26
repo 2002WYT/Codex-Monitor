@@ -67,7 +67,35 @@ public static partial class Verification
         }
         if (scenario == "demo")
         {
+            async Task SetLabels(bool value, bool save)
+            {
+                var settings = new Preferences(win, PreferencePage.Commands);
+                settings.Show(); await Task.Delay(130);
+                var toggle = Controls<CheckBox>(settings).Single(c =>
+                    System.Windows.Automation.AutomationProperties.GetName(c) == L("showImportance"));
+                if (toggle.IsChecked != win.Opt.ShowImportance) throw new Exception("importance setting did not load");
+                toggle.IsChecked = value;
+                await Task.Delay(80);
+                if (Controls<ImportanceLabel>(settings).Any() != value) throw new Exception("importance preview");
+                if (!save) Probe.Capture(settings, Path.Combine(folder, "list-importance.png"));
+                await Press(ButtonNamed(settings, L(save ? "saveSettings" : "cancel")));
+                await Task.Delay(110);
+                if (settings.IsVisible) throw new Exception("importance settings stayed open");
+            }
+            void CheckLabels(bool enabled)
+            {
+                if (win.Opt.ShowImportance != enabled || Controls<Button>(win).Any(b => b.IsVisible &&
+                    System.Windows.Automation.AutomationProperties.GetName(b) == L("importance")) != enabled ||
+                    Controls<ImportanceLabel>(win).Any(mark => mark.IsVisible) != enabled ||
+                    Options.RestoreSettings(JsonSerializer.Serialize(win.Opt)).ShowImportance != enabled)
+                    throw new Exception("importance visibility or persistence");
+            }
             await Capture(win, "demo");
+            CheckLabels(false);
+            await SetLabels(true, false);
+            CheckLabels(false);
+            await SetLabels(true, true);
+            CheckLabels(true);
             await Press(ButtonNamed(win, L("importance")));
             var levels = ChoicesWindow("priorityHigh") ?? throw new Exception("importance menu");
             Probe.Capture(levels, Path.Combine(folder, "importance-menu.png"));
@@ -83,7 +111,9 @@ public static partial class Verification
                 if (records.Count == 0 || records.Any(row => row.Job.Importance != level)) throw new Exception("importance filter");
                 total += records.Count;
             }
-            win.SetImportance(null);
+            await SetLabels(false, true);
+            CheckLabels(false);
+            if (win.Priority != null) throw new Exception("hidden importance filter");
             if (records.Count != total || total != Demo.Replay().Length) throw new Exception("importance reset");
             win.Switch(false);
             win.Width = 1096;

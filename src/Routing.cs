@@ -127,6 +127,7 @@ public class Options
     public string Typeface { get; set; } = "Consolas";
     public int TextSize { get; set; } = 16;
     public bool Compact { get; set; } = true;
+    public bool ShowImportance { get; set; }
     public int RecentLimit { get; set; } = 8;
     public static readonly string Home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CodexMonitor");
     public static string FileName => Path.Combine(Home, "settings.json");

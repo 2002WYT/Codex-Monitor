@@ -142,6 +142,12 @@ public static partial class Verification
         terminal.Close();
         win.SetDemo(true); win.Width = 1120; win.Height = 770;
         await Task.Delay(170);
+        Require(!win.Opt.ShowImportance && !Controls<ImportanceLabel>(win).Any(), "importance must start disabled");
+        win.ChangeLanguage("zh-CN");
+        await Inspect(win, "monitor-default");
+        win.Opt.ShowImportance = true;
+        win.SetImportance(null);
+        win.AppearanceChanged();
         win.OpenResources();
         await Task.Delay(140);
         var farm = Find<ResourcesView>(win)!;

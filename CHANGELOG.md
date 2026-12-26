@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.6
+
+- Command importance is off by default on new installs and upgrades. Enable **Show command importance** under **Settings → Command list** to preview and save the labels and filter.
+- Disabling importance clears the active level filter, hides the flag and labels, and skips classification. Other filters and command history stay intact.
+
 ## 1.6.5
 
 - Command rows now show localized High, Medium and Low labels. Hover over the label to see the reason for the rating.

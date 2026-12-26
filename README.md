@@ -68,7 +68,9 @@ Select **All** to see every retained command for the panel. When consecutive scr
 
 ### Command importance
 
-Use the flag beside **View** to filter the monitor and history by importance. Hover over a command’s label to see the reason for its level. The filter starts at **All levels** and does not change collection or retention.
+Command importance is off by default. Under [Settings → Command list](docs/list-settings.png), turn on **Show command importance** and save. The preview updates as you switch it on or off.
+
+Use the flag beside **View** to filter the monitor and history by importance. Hover over a command’s label to see the reason for its level. Turning the feature off removes the labels and flag and clears the level filter. Collection and retention are unchanged.
 
 | Label | Level | Examples |
 | --- | --- | --- |

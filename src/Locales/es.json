@@ -1,4 +1,5 @@
 {
+  "showImportance": "Mostrar la importancia de los comandos",
   "rankHigh": "Alta",
   "rankNormal": "Media",
   "rankLow": "Baja",

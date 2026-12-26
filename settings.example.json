@@ -22,6 +22,7 @@
   "TextSize": 16,
   "Typeface": "Consolas",
   "Compact": true,
+  "ShowImportance": false,
   "RecentLimit": 8,
   "Pinned": [],
   "Days": 90,

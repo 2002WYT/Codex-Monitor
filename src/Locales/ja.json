@@ -1,4 +1,5 @@
 {
+  "showImportance": "コマンドの重要度を表示",
   "rankHigh": "高",
   "rankNormal": "中",
   "rankLow": "低",
