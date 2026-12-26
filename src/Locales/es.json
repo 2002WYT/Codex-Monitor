@@ -40,7 +40,7 @@
   "defaultHost": "En blanco se usa el nombre de host",
   "hostHint": "Dirección o alias de OpenSSH",
   "configHint": "En blanco se usa la configuración SSH",
-  "keyHint": "En blanco se usa una clave o las credenciales guardadas",
+  "keyHint": "Contraseña de la cuenta. Déjala en blanco para conservar las credenciales guardadas.",
   "displayName": "Nombre visible",
   "sshHost": "Host SSH",
   "username": "Usuario",
@@ -229,7 +229,6 @@
   "buildOK": "Compilación correcta. 0 avisos, 0 errores",
   "demoTest": "Correctas 86    Fallidas 0    Omitidas 2",
   "action": "Acción",
-  "copied": "Copiado",
   "lockedClipboard": "Portapapeles ocupado",
   "minimize": "Minimizar",
   "maximize": "Maximizar o restaurar",
@@ -612,12 +611,14 @@
   "cpuCount": "CPU  {0}",
   "maximizeWindow": "Maximizar",
   "restoreWindow": "Restaurar",
-  "identityFile": "Clave privada SSH",
+  "identityFile": "Clave SSH (opcional)",
   "identityHint": "Elige una clave privada OpenSSH. Si tiene frase de contraseña, cárgala primero en ssh-agent.",
   "clearIdentity": "Quitar selección",
   "missingIdentity": "Selecciona un archivo de clave privada OpenSSH local.",
   "identityFailed": "Clave rechazada. Revisa la cuenta y la clave. Si está protegida, usa ssh-agent.",
   "nodeAccess": "Esta cuenta no tiene permiso para consultar nodos de cómputo.",
   "nodeTimeout": "La consulta de nodos agotó el tiempo de espera.",
-  "capacityOnly": "Solo se muestran totales por partición. Los nodos asignados no son visibles."
+  "capacityOnly": "Solo se muestran totales por partición. Los nodos asignados no son visibles.",
+  "cutFailed": "No se pudo cortar. El texto se ha conservado.",
+  "pasteFailed": "No se pudo pegar el texto."
 }

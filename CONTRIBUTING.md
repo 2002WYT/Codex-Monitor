@@ -23,6 +23,7 @@ Run the desktop checks in an interactive Windows session. The default suite does
 | --- | --- |
 | `dotnet run --project tests -c Release` | Parsing, correlation, parallel output, deduplication, resume, privacy, activity expiration, panels, discovery, scheduler state and updater checks |
 | `dotnet run --project tests -c Release -- --clipboard` | Unicode, long text, redaction, request ordering, simulated contention and an actual Windows clipboard lock. The test does not inspect or replace clipboard data. |
+| `dotnet run --project tests -c Release -- --editor` | Real server editor controls, keyboard commands, context menus, undo, failure handling and clipboard contention using a private transfer buffer |
 | `--check-demo` | Synthetic command replay, inline expansion, selection, shortcuts, details, history, Slurm, graphs and detached windows |
 | `--check-ui` | Preferences, menus, appearance, disconnection and local performance sampling |
 | `--check-frames` | Rounded frames, resize borders, maximize and restore, compact panels and fallback window regions |

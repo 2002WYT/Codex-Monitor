@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.2
+
+- Password and SSH private key are independent optional fields. Supply both for servers that require public-key authentication followed by an account password.
+- Fixed silent cut failures in server settings. Text fields now retry clipboard locks without blocking the window and keep the selection until the clipboard write succeeds.
+- Fixed password paste from the context menu when another field has focus. Delayed edits are canceled if the selection or text changes.
+- Removed success popups from copy, cut and paste, including command output and Slurm job IDs.
+
 ## 1.6.1
 
 - Align maximized content with the monitor work area. Use square corners while maximized and show the Restore icon. Title bar controls share a neutral foreground until the Close button is hovered.

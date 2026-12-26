@@ -108,6 +108,15 @@ partial class Test
             !keyArgs.Contains("PreferredAuthentications=password") && keyArgs.Contains("BatchMode=yes") &&
             keyArgs.TakeLast(7).SequenceEqual(new[] { "-i", keyFile, "-p", "2202", "-l", "example", "cluster.example" }), "explicit SSH identity survives saved profile, spaces and password precedence");
         Check(SshLogin.KeyPath("missing") == null && SshLogin.KeyPath(@"\\untrusted\share\id") == null && SshLogin.KeyPath(keyFile + ".pub") == null, "reject invalid identity paths");
+        var both = keyProfile with { UsePasswordWithKey = true };
+        var paired = Options.RestoreSettings(JsonSerializer.Serialize(new Options { Servers = [both] })).Servers.Single().Connection();
+        var dualFlags = new List<string>();
+        SshLogin.AddAuthentication(dualFlags, paired, true);
+        SshLogin.AddTarget(dualFlags, paired);
+        Check(SshLogin.MayUsePassword(paired) && !SshLogin.MayUsePassword(keySource) && dualFlags.Contains("PreferredAuthentications=publickey,password")
+            && dualFlags.Contains("BatchMode=no") && dualFlags.Contains("PasswordAuthentication=yes") && dualFlags.Contains(keyFile), "key and password authentication together");
+        dualFlags.Clear(); SshLogin.AddAuthentication(dualFlags, paired, false);
+        Check(dualFlags.Contains("PreferredAuthentications=publickey") && dualFlags.Contains("BatchMode=yes"), "missing saved password falls back to configured key only");
         var oldServer = Options.RestoreSettings("""{"Servers":[{"Host":"example","Name":"old"}]}""").Servers.Single().Connection();
         var loginArgs = new List<string>(); SshLogin.AddAuthentication(loginArgs, oldServer, true);
         Check(!SshLogin.HasIdentity(oldServer) && loginArgs.Contains("PreferredAuthentications=password"), "legacy password profiles work without identity file");

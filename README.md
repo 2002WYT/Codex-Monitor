@@ -58,7 +58,7 @@ Expand a row with its chevron. Click the command once to highlight it and again 
 | Refresh the selected Slurm server | F5 |
 | Clear the selection or go back | Esc |
 
-The copy buttons and shortcuts redact common credentials and retry briefly if another application holds the clipboard. New copy requests take precedence over pending ones. Standard editing shortcuts apply inside text fields.
+The copy buttons and shortcuts redact common credentials and retry briefly if another application holds the clipboard. New copy requests take precedence over pending ones. In text fields, Ctrl+X, Ctrl+C, Ctrl+V and the context menu share the same retry behavior. Cut removes the selection only after a successful write. Successful transfers are silent. Masked password fields support paste and select all only.
 
 ![Expanded command and selected row](docs/inline.png)
 
@@ -91,7 +91,9 @@ The app correlates interactive SSH input and output when the log supplies matchi
 
 Use Windows OpenSSH and an authorized Linux account with Python 3. Verify the host key with the cluster administrator before connecting. Scheduler commands must be available in a noninteractive SSH session. Use an existing OpenSSH alias, key or agent, or save a password in Windows Credential Manager.
 
-In **Add server** or **Server settings**, choose **SSH private key → Choose file** to select a local OpenSSH private key. The profile stores its path. Public-key authentication takes precedence over saved passwords for that profile. For a passphrase-protected key, load it into [ssh-agent](https://learn.microsoft.com/en-us/windows-server/administration/openssh/openssh_keymanagement) first. Clear the selection to use your regular OpenSSH configuration or saved password.
+In **Add server** and **Server settings**, both the password and SSH key are optional. You can leave both blank to use existing OpenSSH settings or saved credentials, enter just an account password, select a private key, or supply both.
+
+With both supplied, OpenSSH tries the selected key first and can provide the account password if the server requests it. A key-only profile skips saved passwords. For a protected key, load its passphrase into [ssh-agent](https://learn.microsoft.com/en-us/windows-server/administration/openssh/openssh_keymanagement) first. The app stores the key path and keeps account passwords in Windows Credential Manager. When editing, leave a previously paired password blank to keep it, or use **Remove saved password**.
 
 ![New server profile with a private key picker](docs/add-server.png)
 

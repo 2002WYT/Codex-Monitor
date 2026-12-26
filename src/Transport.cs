@@ -197,7 +197,7 @@ for req in sys.stdin.buffer:
     {
         if (!Valid(source)) throw new ArgumentException();
         var cmd = "python3 -u -c " + Quote((LinuxProbe.Python + "\n" + Worker).Replace("\r\n", "\n")) + " " + Quote(source.Root);
-        var login = SshLogin.HasIdentity(source) ? null : await SshLogin.Resolve(source, ct);
+        var login = SshLogin.MayUsePassword(source) ? await SshLogin.Resolve(source, ct) : null;
         bool saved = login != null && WindowsVault.Exists(login.Key);
         List<string> flags = ["-T", "-o", "LogLevel=ERROR", "-o", "ForwardAgent=no", "-o", "ControlPath=none", "-o", "NumberOfPasswordPrompts=1", "-o", "StrictHostKeyChecking=yes", "-o", "UpdateHostKeys=no", "-o", "ClearAllForwardings=yes", "-o", "ConnectTimeout=8", "-o", "ServerAliveInterval=8", "-o", "ServerAliveCountMax=2"];
         SshLogin.AddAuthentication(flags, source, saved);
@@ -239,7 +239,7 @@ for req in sys.stdin.buffer:
                 if (read == 0)
                 {
                     string error = await errors!.WaitAsync(token);
-                    if (SshLogin.HasIdentity(source) && (error.Contains("Permission denied") || error.Contains("Authentication failed") ||
+                    if (!source.UsePasswordWithKey && SshLogin.HasIdentity(source) && (error.Contains("Permission denied") || error.Contains("Authentication failed") ||
                         error.Contains("Load key") || error.Contains("no such identity"))) throw new IdentityRejectedException();
                     if (error.Contains("Permission denied") || error.Contains("Authentication failed")) throw new SshAuthException();
                     if (error.Contains("Host key verification failed") || error.Contains("IDENTIFICATION HAS CHANGED")) throw new SshKeyException();

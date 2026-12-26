@@ -40,7 +40,7 @@
   "defaultHost": "留空使用主机名",
   "hostHint": "地址或 OpenSSH 主机别名",
   "configHint": "留空使用 SSH 配置",
-  "keyHint": "留空使用密钥或保留已有凭据",
+  "keyHint": "账号密码。留空保留已保存的凭据。",
   "displayName": "显示名称",
   "sshHost": "SSH 主机",
   "username": "用户名",
@@ -229,7 +229,6 @@
   "buildOK": "生成成功。  0 个警告，0 个错误",
   "demoTest": "通过  86    失败  0    跳过  2",
   "action": "操作",
-  "copied": "已复制",
   "lockedClipboard": "剪贴板被占用",
   "minimize": "最小化",
   "maximize": "最大化 / 还原",
@@ -612,12 +611,14 @@
   "cpuCount": "CPU  {0}",
   "maximizeWindow": "最大化",
   "restoreWindow": "还原",
-  "identityFile": "SSH 私钥",
+  "identityFile": "SSH 私钥（可选）",
   "identityHint": "选择 OpenSSH 私钥。带口令的密钥请先加载到 ssh-agent。",
   "clearIdentity": "取消选择密钥",
   "missingIdentity": "请选择本机上存在的 OpenSSH 私钥文件。",
   "identityFailed": "密钥登录失败。请核对账号和私钥，带口令的密钥请先加载到 ssh-agent。",
   "nodeAccess": "当前账号没有查询计算节点的权限。",
   "nodeTimeout": "计算节点查询超时。",
-  "capacityOnly": "集群仅返回分区汇总，无法定位此作业的节点。"
+  "capacityOnly": "集群仅返回分区汇总，无法定位此作业的节点。",
+  "cutFailed": "剪切失败，已保留原文。",
+  "pasteFailed": "无法粘贴文本。"
 }

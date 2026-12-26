@@ -2,9 +2,9 @@ using System.Windows.Automation;
 namespace CodexMonitor;
 
 // This list is independent of session log sources. Saved profiles do not start SSH.
-public sealed record ClusterProfile(string Name, string Host, string User = "", int Port = 0, string IdentityFile = "")
+public sealed record ClusterProfile(string Name, string Host, string User = "", int Port = 0, string IdentityFile = "", bool UsePasswordWithKey = false)
 {
-    public Source Connection() => new() { Type = "SSH", DisplayName = Name, Host = Host, User = User, Port = Port, IdentityFile = IdentityFile ?? "", Root = "~/.codex/sessions", Enabled = false };
+    public Source Connection() => new() { Type = "SSH", DisplayName = Name, Host = Host, User = User, Port = Port, IdentityFile = IdentityFile ?? "", UsePasswordWithKey = UsePasswordWithKey, Root = "~/.codex/sessions", Enabled = false };
     public bool Valid => !string.IsNullOrWhiteSpace(Name) && Name.Length <= 80 && !Name.Any(char.IsControl) &&
         !Name.StartsWith('@') && Name is not ("全部作业" or "服务器" or "本机性能") && Remote.Valid(Connection());
 }
@@ -17,6 +17,7 @@ internal sealed class ServerEditor : DialogWindow
     readonly CancellationTokenSource lifetime = new();
     readonly HashSet<string> taken;
     readonly Source? original;
+    bool passwordRemoved;
     internal ClusterProfile? Result { get; private set; }
     internal bool Remove { get; private set; }
     internal ServerEditor(Window owner, Source? item, IEnumerable<string> others, bool editable) : base(item == null ? L("addServer") : L("serverSettings"), 628, item == null ? 503 : 548)
@@ -60,7 +61,7 @@ internal sealed class ServerEditor : DialogWindow
         AddField(L("port"), port);
         AddField(L("optionalPassword"), Editor(password));
         var key = new DockPanel();
-        var choose = key.Add(B(L("pickFile"), ChooseIdentity, hint: L("identityHint")).M(6), Dock.Right);
+        key.Add(B(L("pickFile"), ChooseIdentity, hint: L("identityHint")).M(6), Dock.Right);
         var clear = key.Add(B("", identity.Clear, "\uE711", L("clearIdentity")), Dock.Right);
         key.Add(identity);
         AddField(L("identityFile"), key);
@@ -72,11 +73,8 @@ internal sealed class ServerEditor : DialogWindow
         void AuthChanged()
         {
             bool hasKey = !string.IsNullOrWhiteSpace(identity.Text);
-            using var secret = password.SecurePassword;
-            identity.IsEnabled = choose.IsEnabled = secret.Length == 0;
             clear.Visibility = hasKey ? Visibility.Visible : Visibility.Collapsed;
-            password.IsEnabled = !hasKey;
-            links.Visibility = hasKey || original == null ? Visibility.Collapsed : Visibility.Visible;
+            links.Visibility = original == null || passwordRemoved ? Visibility.Collapsed : Visibility.Visible;
             state.Text = "";
         }
         password.PasswordChanged += (_, _) => AuthChanged();
@@ -107,25 +105,31 @@ internal sealed class ServerEditor : DialogWindow
             if (SshLogin.KeyPath(identity.Text) == null) state.Text = L("missingIdentity");
         }
     }
-    ClusterProfile? Read()
+    internal ClusterProfile? Read(bool credentialsOnly = false)
     {
         state.Text = "";
         int portNumber = 0;
         if (!string.IsNullOrWhiteSpace(port.Text) && (!int.TryParse(port.Text, NumberStyles.None, CultureInfo.InvariantCulture, out portNumber) || portNumber is < 1 or > 65535))
         { state.Text = L("badPort"); port.Focus(); return null; }
         var alias = host.Text.Trim();
-        var file = SshLogin.KeyPath(identity.Text);
-        if (file == null && !string.IsNullOrWhiteSpace(identity.Text))
+        var file = credentialsOnly ? null : SshLogin.KeyPath(identity.Text);
+        if (!credentialsOnly && file == null && !string.IsNullOrWhiteSpace(identity.Text))
         { state.Text = L("missingIdentity"); identity.Focus(); return null; }
-        var profile = new ClusterProfile(name.Text.Trim() == "" ? alias : name.Text.Trim(), alias, user.Text.Trim(), portNumber, file ?? "");
+        var account = user.Text.Trim();
+        using var secret = password.SecurePassword;
+        bool keepPair = !passwordRemoved && original is { UsePasswordWithKey: true } &&
+            string.Equals(original.Host, alias, StringComparison.OrdinalIgnoreCase) &&
+            original.Port == portNumber && original.User == account;
+        var profile = new ClusterProfile(name.Text.Trim() == "" ? alias : name.Text.Trim(), alias, account, portNumber,
+            file ?? "", file != null && (secret.Length > 0 || keepPair));
         if (!profile.Valid) { state.Text = L("badHost"); host.Focus(); return null; }
-        if (taken.Contains(profile.Name) && !profile.Name.Equals(original?.ServerName, StringComparison.OrdinalIgnoreCase))
+        if (!credentialsOnly && taken.Contains(profile.Name) && !profile.Name.Equals(original?.ServerName, StringComparison.OrdinalIgnoreCase))
         { state.Text = L("duplicateName"); name.Focus(); return null; }
         return profile;
     }
     async void Forget()
     {
-        if (Read() is not { } entry) return;
+        if (Read(true) is not { } entry) return;
         IsEnabled = false;
         try
         {
@@ -133,7 +137,7 @@ internal sealed class ServerEditor : DialogWindow
             if (lifetime.IsCancellationRequested) return;
             if (!WindowsVault.Exists(login.Key)) { state.Text = L("noPassword"); return; }
             if (!Prompt(this, L("forgetAccount", login.User, entry.Host), L("vault"))) return;
-            WindowsVault.Forget(login.Key); password.Clear(); state.Text = L("passwordRemoved");
+            WindowsVault.Forget(login.Key); passwordRemoved = true; password.Clear(); state.Text = L("passwordRemoved");
         }
         catch { state.Text = L("noVault"); }
         finally { IsEnabled = true; }

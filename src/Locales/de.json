@@ -40,7 +40,7 @@
   "defaultHost": "Leer lassen für Hostnamen",
   "hostHint": "Adresse oder OpenSSH-Alias",
   "configHint": "Leer lassen für SSH-Konfiguration",
-  "keyHint": "Leer lassen für Schlüssel oder gespeicherte Anmeldedaten",
+  "keyHint": "Kontopasswort. Leer lassen, um gespeicherte Zugangsdaten zu behalten.",
   "displayName": "Anzeigename",
   "sshHost": "SSH-Host",
   "username": "Benutzername",
@@ -229,7 +229,6 @@
   "buildOK": "Build erfolgreich. 0 Warnungen, 0 Fehler",
   "demoTest": "Bestanden 86    Fehler 0    Übersprungen 2",
   "action": "Aktion",
-  "copied": "Kopiert",
   "lockedClipboard": "Zwischenablage belegt",
   "minimize": "Minimieren",
   "maximize": "Maximieren oder wiederherstellen",
@@ -612,12 +611,14 @@
   "cpuCount": "CPUs  {0}",
   "maximizeWindow": "Maximieren",
   "restoreWindow": "Wiederherstellen",
-  "identityFile": "Privater SSH-Schlüssel",
+  "identityFile": "SSH-Schlüssel (optional)",
   "identityHint": "Privaten OpenSSH-Schlüssel wählen. Schlüssel mit Passphrase zuerst in ssh-agent laden.",
   "clearIdentity": "Schlüsselauswahl aufheben",
   "missingIdentity": "Wählen Sie eine lokale private OpenSSH-Schlüsseldatei aus.",
   "identityFailed": "Schlüssel abgelehnt. Konto und Schlüssel prüfen. Geschützte Schlüssel in ssh-agent laden.",
   "nodeAccess": "Dieses Konto darf keine Rechenknoten abfragen.",
   "nodeTimeout": "Zeitüberschreitung bei der Knotenabfrage.",
-  "capacityOnly": "Nur Partitionssummen verfügbar. Zugewiesene Knoten sind nicht sichtbar."
+  "capacityOnly": "Nur Partitionssummen verfügbar. Zugewiesene Knoten sind nicht sichtbar.",
+  "cutFailed": "Ausschneiden fehlgeschlagen. Text beibehalten.",
+  "pasteFailed": "Text konnte nicht eingefügt werden."
 }

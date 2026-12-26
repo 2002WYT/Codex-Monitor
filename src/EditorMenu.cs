@@ -2,9 +2,10 @@ namespace CodexMonitor;
 
 public static partial class Design
 {
-    // Standard editing commands keep their native keyboard shortcuts and undo stack.
+    // Share editing commands between Ctrl+X/C/V and the localized menu.
     internal static TControl Editor<TControl>(TControl editor) where TControl : Control
     {
+        _ = new EditorClipboard(editor);
         var menu = new ContextMenu
         {
             HasDropShadow = false,

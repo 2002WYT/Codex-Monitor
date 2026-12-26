@@ -150,13 +150,19 @@ public static partial class Verification
                 var identity = fields.Single(t => System.Windows.Automation.AutomationProperties.GetName(t) == L("identityFile"));
                 var host = fields.Single(t => System.Windows.Automation.AutomationProperties.GetName(t) == L("sshHost"));
                 secret.Password = "dummy";
-                if (identity.IsEnabled) throw new Exception("password and identity conflict");
+                if (!identity.IsEnabled || !secret.IsEnabled) throw new Exception("credentials must stay independent");
+                identity.Text = report;
+                host.Text = "example.invalid";
+                if (modal.Read() is not { UsePasswordWithKey: true }) throw new Exception("combined credentials not retained");
+                if (!secret.IsEnabled || !identity.IsEnabled) throw new Exception("second credential blocked");
+                identity.Clear();
+                if (modal.Read() is not { UsePasswordWithKey: false, IdentityFile: "" }) throw new Exception("password only");
                 secret.Clear(); host.Text = "example.invalid";
                 identity.Text = Path.Combine(folder, "missing-test-key");
                 await Press(ButtonNamed(modal, L("save")));
-                if (secret.IsEnabled || !VisualText(modal).Contains(L("missingIdentity"))) throw new Exception("identity validation");
+                if (!secret.IsEnabled || !VisualText(modal).Contains(L("missingIdentity"))) throw new Exception("identity validation");
                 await Press(ButtonNamed(modal, L("clearIdentity")));
-                if (!secret.IsEnabled) throw new Exception("password still disabled");
+                if (!secret.IsEnabled || modal.Read() is not { IdentityFile: "", UsePasswordWithKey: false }) throw new Exception("default login");
                 identity.Text = report;
                 var save = ButtonNamed(modal, L("save"));
                 save.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -168,7 +174,7 @@ public static partial class Verification
             throw modalFailure ?? new Exception("server editor identity did not persist");
         var edited = new ServerEditor(win, modal.Result.Connection(), [], true);
         edited.Show(); await Task.Delay(140);
-        if (!Controls<TextBox>(edited).Any(t => t.Text == report) || Controls<PasswordBox>(edited).Single().IsEnabled)
+        if (!Controls<TextBox>(edited).Any(t => t.Text == report) || !Controls<PasswordBox>(edited).Single().IsEnabled)
             throw new Exception("restored identity missing");
         edited.Close();
         var dialog = new DialogWindow(L("sshCredentials"), 530, 310) { Owner = win, ResizeMode = ResizeMode.NoResize };

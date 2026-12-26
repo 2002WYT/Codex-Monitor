@@ -40,7 +40,7 @@
   "defaultHost": "留空以使用主機名稱",
   "hostHint": "位址或 OpenSSH 主機別名",
   "configHint": "留空以使用 SSH 設定",
-  "keyHint": "留空以使用金鑰或已儲存的認證",
+  "keyHint": "帳號密碼。留空保留已儲存的認證。",
   "displayName": "顯示名稱",
   "sshHost": "SSH 主機",
   "username": "使用者名稱",
@@ -229,7 +229,6 @@
   "buildOK": "建置成功。0 個警告，0 個錯誤",
   "demoTest": "通過 86    失敗 0    略過 2",
   "action": "操作",
-  "copied": "已複製",
   "lockedClipboard": "剪貼簿使用中",
   "minimize": "最小化",
   "maximize": "最大化或還原",
@@ -612,12 +611,14 @@
   "cpuCount": "CPU  {0}",
   "maximizeWindow": "最大化",
   "restoreWindow": "還原",
-  "identityFile": "SSH 私密金鑰",
+  "identityFile": "SSH 私密金鑰（選填）",
   "identityHint": "選擇 OpenSSH 私密金鑰。有密碼的金鑰請先載入 ssh-agent。",
   "clearIdentity": "取消選取金鑰",
   "missingIdentity": "請選取本機的 OpenSSH 私密金鑰檔案。",
   "identityFailed": "金鑰登入失敗。請檢查帳號和金鑰。有密碼的金鑰請先載入 ssh-agent。",
   "nodeAccess": "此帳號無權查詢運算節點。",
   "nodeTimeout": "運算節點查詢逾時。",
-  "capacityOnly": "叢集僅傳回分割區彙總，無法定位此作業的節點。"
+  "capacityOnly": "叢集僅傳回分割區彙總，無法定位此作業的節點。",
+  "cutFailed": "剪下失敗，已保留原文。",
+  "pasteFailed": "無法貼上文字。"
 }

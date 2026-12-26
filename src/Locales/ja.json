@@ -40,7 +40,7 @@
   "defaultHost": "空欄の場合はホスト名を使用",
   "hostHint": "アドレスまたは OpenSSH の別名",
   "configHint": "空欄の場合は SSH 設定を使用",
-  "keyHint": "空欄の場合は鍵または保存済みの資格情報を使用",
+  "keyHint": "アカウントのパスワード。空欄なら保存済みの情報を保持します。",
   "displayName": "表示名",
   "sshHost": "SSH ホスト",
   "username": "ユーザー名",
@@ -229,7 +229,6 @@
   "buildOK": "ビルド成功。警告 0 件、エラー 0 件",
   "demoTest": "成功 86    失敗 0    スキップ 2",
   "action": "操作",
-  "copied": "コピー済み",
   "lockedClipboard": "他のアプリが使用中",
   "minimize": "最小化",
   "maximize": "最大化・元に戻す",
@@ -612,12 +611,14 @@
   "cpuCount": "CPU 数 {0}",
   "maximizeWindow": "最大化",
   "restoreWindow": "元に戻す",
-  "identityFile": "SSH 秘密鍵",
+  "identityFile": "SSH 秘密鍵（任意）",
   "identityHint": "OpenSSH の秘密鍵を選択します。パスフレーズ付きの鍵は先に ssh-agent に登録してください。",
   "clearIdentity": "鍵の選択を解除",
   "missingIdentity": "ローカルの OpenSSH 秘密鍵ファイルを選択してください。",
   "identityFailed": "鍵認証に失敗しました。アカウントと秘密鍵を確認し、必要なら ssh-agent に登録してください。",
   "nodeAccess": "このアカウントには計算ノードの照会権限がありません。",
   "nodeTimeout": "計算ノードの照会がタイムアウトしました。",
-  "capacityOnly": "パーティションの集計のみ取得でき、割り当てノードは表示できません。"
+  "capacityOnly": "パーティションの集計のみ取得でき、割り当てノードは表示できません。",
+  "cutFailed": "切り取れませんでした。元の文字は保持されています。",
+  "pasteFailed": "テキストを貼り付けられません。"
 }

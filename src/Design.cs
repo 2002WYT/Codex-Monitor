@@ -277,13 +277,13 @@ public static partial class Design
     {
         var window = Window.GetWindow(b);
         if (window == null) return;
+        HoverHint.Close();
         CopyResult result;
-        try { result = await ClipboardWriter.SystemWriter.Write(new WindowInteropHelper(window).Handle, read); }
+        try { result = await ((window as FrameWindow)?.Transfers ?? ClipboardWriter.SystemWriter).Write(new WindowInteropHelper(window).Handle, read); }
         catch (Exception) { result = CopyResult.Failed; }
-        if (!b.IsVisible || !window.IsActive || result == CopyResult.Superseded) return;
+        if (!b.IsVisible || !window.IsActive || result is CopyResult.Superseded or CopyResult.Copied) return;
         HoverHint.Show(b, result switch
         {
-            CopyResult.Copied => L("copied"),
             CopyResult.Empty => L("emptyCopy"),
             CopyResult.Locked => L("lockedClipboard"),
             _ => L("failedCopy")
@@ -329,7 +329,7 @@ internal static class HoverHint
         owner = element;
         feedback = result.HasValue;
         timer.Interval = TimeSpan.FromMilliseconds(feedback ? 1700 : 7000);
-        var message = T(text, 13, result == null ? Paper : result == CopyResult.Copied ? Mint : Amber); message.MaxWidth = 440; message.TextWrapping = TextWrapping.Wrap;
+        var message = T(text, 13, result == null ? Paper : Amber); message.MaxWidth = 440; message.TextWrapping = TextWrapping.Wrap;
         hint = new Popup
         {
             PlacementTarget = owner,
@@ -371,6 +371,7 @@ public partial class FrameWindow : Window
     [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
     [DllImport("user32.dll")] static extern IntPtr MonitorFromPoint(POINT p, uint flags);
     [StructLayout(LayoutKind.Sequential)] struct POINT { public int x, y; }
+    internal ClipboardWriter Transfers { get; init; } = ClipboardWriter.SystemWriter;
     public readonly DockPanel Root = new() { LastChildFill = true };
     public readonly DockPanel Bar = new() { Height = 54, Background = C("#0F1012"), LastChildFill = true };
     public readonly StackPanel Right = H();

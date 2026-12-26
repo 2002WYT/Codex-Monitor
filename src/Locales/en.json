@@ -40,7 +40,7 @@
   "defaultHost": "Leave blank to use the hostname",
   "hostHint": "Address or OpenSSH alias",
   "configHint": "Leave blank to use your SSH config",
-  "keyHint": "Leave blank to use a key or saved credentials",
+  "keyHint": "Account password. Leave blank to keep saved credentials.",
   "displayName": "Display name",
   "sshHost": "SSH host",
   "username": "Username",
@@ -229,7 +229,6 @@
   "buildOK": "Build succeeded.  0 warnings, 0 errors",
   "demoTest": "Passed  86    Failed  0    Skipped  2",
   "action": "Action",
-  "copied": "Copied",
   "lockedClipboard": "Clipboard in use",
   "minimize": "Minimize",
   "maximize": "Maximize or restore",
@@ -612,12 +611,14 @@
   "cpuCount": "CPUs  {0}",
   "maximizeWindow": "Maximize",
   "restoreWindow": "Restore",
-  "identityFile": "SSH private key",
+  "identityFile": "SSH key (optional)",
   "identityHint": "Select an OpenSSH private key. For a passphrase, load the key into ssh-agent first.",
   "clearIdentity": "Clear key selection",
   "missingIdentity": "Select a local OpenSSH private key file.",
   "identityFailed": "SSH key rejected. Check the account and key. For a protected key, use ssh-agent.",
   "nodeAccess": "This account cannot query compute nodes.",
   "nodeTimeout": "Compute node query timed out.",
-  "capacityOnly": "Only partition totals are available. Assigned nodes are not visible."
+  "capacityOnly": "Only partition totals are available. Assigned nodes are not visible.",
+  "cutFailed": "Couldn’t cut. Text kept.",
+  "pasteFailed": "Couldn’t paste text."
 }

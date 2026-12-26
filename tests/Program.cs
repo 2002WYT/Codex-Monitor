@@ -176,6 +176,7 @@ partial class Test
     [STAThread]
     public static int Main(string[] args)
     {
+        if (args is ["--editor"]) return EditorChecks.Run();
         if (args is ["--clipboard"]) return ClipboardChecks.Run();
         if (args is ["--published-release"])
         {

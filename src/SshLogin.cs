@@ -43,12 +43,16 @@ public record SshLogin(string Key, string User)
         { return null; }
     }
     internal static bool HasIdentity(Source source) => !string.IsNullOrEmpty(source.IdentityFile);
+    internal static bool MayUsePassword(Source source) => !HasIdentity(source) || source.UsePasswordWithKey;
     internal static void AddAuthentication(List<string> flags, Source source, bool saved)
     {
         if (HasIdentity(source))
         {
-            flags.AddRange(["-o", "BatchMode=yes", "-o", "PreferredAuthentications=publickey",
-                "-o", "IdentitiesOnly=yes", "-o", "PubkeyAuthentication=yes", "-o", "PasswordAuthentication=no",
+            bool combined = saved && source.UsePasswordWithKey;
+            flags.AddRange(["-o", combined ? "BatchMode=no" : "BatchMode=yes",
+                "-o", combined ? "PreferredAuthentications=publickey,password" : "PreferredAuthentications=publickey",
+                "-o", "IdentitiesOnly=yes", "-o", "PubkeyAuthentication=yes",
+                "-o", combined ? "PasswordAuthentication=yes" : "PasswordAuthentication=no",
                 "-o", "KbdInteractiveAuthentication=no"]);
         }
         else if (saved) flags.AddRange(["-o", "BatchMode=no", "-o", "PreferredAuthentications=password"]);
@@ -122,7 +126,8 @@ public sealed class AskPass : IDisposable
         if (name == null || !Regex.IsMatch(name, @"^cm-ssh-[a-f0-9]{32}$")) return false;
         try
         {
-            if (!string.Join(" ", args).Contains("password", StringComparison.OrdinalIgnoreCase)) { Environment.ExitCode = 1; return true; }
+            var prompt = string.Join(" ", args);
+            if (prompt.Contains("passphrase", StringComparison.OrdinalIgnoreCase) || !prompt.Contains("password", StringComparison.OrdinalIgnoreCase)) { Environment.ExitCode = 1; return true; }
             using var client = new NamedPipeClientStream(".", name, PipeDirection.In, PipeOptions.CurrentUserOnly);
             client.Connect(5000);
             using var output = Console.OpenStandardOutput();
