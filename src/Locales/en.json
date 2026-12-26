@@ -1,4 +1,12 @@
 {
+  "commandGuide": "Command explanations",
+  "guideDisplay": "Explanation display",
+  "guideSteps": "Explain steps",
+  "guideClose": "Hide steps",
+  "partialGuide": "Some steps could not be identified.",
+  "unknownGuide": "No recognized operations.",
+  "guideHover": "On hover",
+  "guideAlways": "Always show",
   "showImportance": "Show command importance",
   "rankHigh": "High",
   "rankNormal": "Medium",

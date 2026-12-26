@@ -70,6 +70,8 @@ public sealed partial class Preferences
     int draftSize;
     Dictionary<string, int> draftOverrides = new();
     bool draftCompact, draftImportance;
+    string draftGuide = "hover";
+    bool draftExplanations;
     int draftLimit;
     readonly Pane? scope;
     internal Slider? SizeSlider;
@@ -81,6 +83,8 @@ public sealed partial class Preferences
         draftOverrides = new(main.Opt.Fonts);
         draftCompact = main.Opt.Compact;
         draftImportance = main.Opt.ShowImportance;
+        draftExplanations = main.Opt.ShowExplanations;
+        draftGuide = main.Opt.GuideMode;
         draftLimit = main.Opt.RecentLimit;
     }
     void SaveDraft()
@@ -91,6 +95,8 @@ public sealed partial class Preferences
         main.Opt.Fonts = draftOverrides;
         main.Opt.Compact = draftCompact;
         main.Opt.RecentLimit = draftLimit;
+        main.Opt.ShowExplanations = draftExplanations;
+        main.Opt.GuideMode = draftGuide;
         if (main.Opt.ShowImportance != draftImportance)
         {
             main.Opt.ShowImportance = draftImportance;
@@ -187,7 +193,7 @@ public sealed partial class Preferences
         editor.Add(T(L("commandList"), 21, Paper, true));
         CheckBox Toggle(string title, bool initial)
         {
-            var line = editor.Add(new DockPanel { MinHeight = 50 });
+            var line = editor.Add(new DockPanel { MinHeight = 46 });
             var toggle = line.Add(new CheckBox { IsChecked = initial, VerticalAlignment = VerticalAlignment.Center }, Dock.Right);
             System.Windows.Automation.AutomationProperties.SetName(toggle, title);
             var text = line.Add(T(title, 15).M(0, 6, 12, 6));
@@ -199,9 +205,28 @@ public sealed partial class Preferences
         }
         var compact = Toggle(L("trimFinished"), draftCompact);
         var importance = Toggle(L("showImportance"), draftImportance);
-        editor.Add(T(L("listSize"), 15, Paper, true).M(0, 22, 0, 12));
-        var ranges = editor.Add(new UniformGrid { Rows = 1, Columns = 3 }.M(-4, 0, -4, 0));
         var sample = new StackPanel();
+        string[] modes = ["hover", "always"];
+        string[] modeLabels = [L("guideHover"), L("guideAlways")];
+        var guideLine = editor.Add(new DockPanel { MinHeight = 46 });
+        var toggleGuide = guideLine.Add(new CheckBox { IsChecked = draftExplanations, VerticalAlignment = VerticalAlignment.Center }, Dock.Right);
+        System.Windows.Automation.AutomationProperties.SetName(toggleGuide, L("commandGuide"));
+        var guideMenu = guideLine.Add(Pick(modeLabels[Array.IndexOf(modes, draftGuide)], modeLabels, value =>
+        {
+            int index = Array.FindIndex(modeLabels, t => Locale.Resolve(t) == value);
+            if (index >= 0) { draftGuide = modes[index]; Preview(); }
+        }), Dock.Right);
+        guideMenu.Width = 166;
+        guideMenu.Margin = new(0, 0, 8, 0);
+        guideMenu.Visibility = draftExplanations ? Visibility.Visible : Visibility.Collapsed;
+        System.Windows.Automation.AutomationProperties.SetName(guideMenu, L("guideDisplay"));
+        var guideTitle = guideLine.Add(T(L("commandGuide"), 15).M(0, 6, 12, 6));
+        guideTitle.TextWrapping = TextWrapping.Wrap;
+        guideTitle.Cursor = Cursors.Hand;
+        guideTitle.MouseLeftButtonUp += (_, _) => toggleGuide.IsChecked = toggleGuide.IsChecked != true;
+        editor.Add(Box(null, BorderColor, 0)).Height = 1;
+        editor.Add(T(L("listSize"), 15, Paper, true).M(0, 15, 0, 10));
+        var ranges = editor.Add(new UniformGrid { Rows = 1, Columns = 3 }.M(-4, 0, -4, 0));
         void Preview()
         {
             sample.Children.Clear();
@@ -209,23 +234,31 @@ public sealed partial class Preferences
             string[] results = [" M src/Monitor.cs", L("built"), L("testsPassed")];
             for (int i = draftLimit == 1 ? 2 : 0; i < 3; i++)
             {
-                if (sample.Children.Count > 0) sample.Add(Box(null, BorderColor, 0).M(0, 10, 0, 10)).Height = 1;
+                if (sample.Children.Count > 0) sample.Add(Box(null, BorderColor, 0).M(0, 8, 0, 8)).Height = 1;
                 var row = sample.Add(new DockPanel());
                 if (draftImportance)
                 {
                     var level = i == 0 ? Importance.Low : Importance.Normal;
                     row.Add(new ImportanceLabel(level, CommandRank.Label(level)).M(12), Dock.Right);
                 }
-                row.Add(T("›  " + examples[i], 14, Paper, false, true));
+                var command = row.Add(T("›  " + examples[i], 14, Paper, false, true));
+                if (draftExplanations && CommandGuide.Explain(examples[i], language) is { } guide)
+                {
+                    if (draftGuide == "hover") command.ToolTip = guide.Display;
+                    else sample.Add(T(guide.Display, 13, Blue).M(21, 2));
+                }
                 if (!draftCompact || i == 2) sample.Add(T("   " + results[i], 13, Muted, false, true).M(0, 3));
             }
         }
         compact.Checked += Changed; compact.Unchecked += Changed;
         importance.Checked += Changed; importance.Unchecked += Changed;
+        toggleGuide.Checked += Changed; toggleGuide.Unchecked += Changed;
         void Changed(object sender, RoutedEventArgs e)
         {
             draftCompact = compact.IsChecked == true;
             draftImportance = importance.IsChecked == true;
+            draftExplanations = toggleGuide.IsChecked == true;
+            guideMenu.Visibility = draftExplanations ? Visibility.Visible : Visibility.Collapsed;
             Preview();
         }
         foreach (var (n, name) in new[] { (1, L("latestOne")), (8, L("latestEight")), (0, L("all")) })
@@ -241,7 +274,7 @@ public sealed partial class Preferences
             if (n != draftLimit) b.Background = C(Raised);
         }
         ranges.ToolTip = L("keepRunning");
-        editor.Add(T(L("listPreview"), 15, Paper, true).M(0, 24, 0, 12));
+        editor.Add(T(L("listPreview"), 15, Paper, true).M(0, 16, 0, 10));
         editor.Add(Box(sample, Ink, 6, 16, BorderColor));
         Preview();
         editor.Add(note.M(0, 8));

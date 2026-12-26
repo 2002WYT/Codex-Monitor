@@ -1,4 +1,12 @@
 {
+  "commandGuide": "コマンド解説",
+  "guideDisplay": "解説の表示方法",
+  "guideSteps": "手順を表示",
+  "guideClose": "手順を隠す",
+  "partialGuide": "一部の手順を認識できません。",
+  "unknownGuide": "認識できる操作がありません。",
+  "guideHover": "マウスオーバー時",
+  "guideAlways": "常に表示",
   "showImportance": "コマンドの重要度を表示",
   "rankHigh": "高",
   "rankNormal": "中",

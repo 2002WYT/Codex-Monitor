@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.7.0
+
+- Offline command explanations are enabled by default. Hover over a command, switch to inline descriptions, or turn them off under **Settings → Command list**.
+- View individual steps for compound commands. Explanations follow all eight interface languages, while original commands and output stay unchanged.
+- Recognize local executables such as `./stencil`, Windows paths, scripts, toolchains, SSH and WSL wrappers, pipelines, Slurm resource requests and MPI and PETSc options.
+- Highlight recognized operations that may delete, overwrite or cancel work. Unsupported commands retain their original text.
+
 ## 1.6.6
 
 - Command importance is off by default on new installs and upgrades. Enable **Show command importance** under **Settings → Command list** to preview and save the labels and filter.

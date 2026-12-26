@@ -1,4 +1,12 @@
 {
+  "commandGuide": "Befehle erklären",
+  "guideDisplay": "Anzeige der Erklärung",
+  "guideSteps": "Schritte anzeigen",
+  "guideClose": "Schritte ausblenden",
+  "partialGuide": "Einige Schritte wurden nicht erkannt.",
+  "unknownGuide": "Keine erkannten Aktionen.",
+  "guideHover": "Bei Mauszeiger",
+  "guideAlways": "Immer anzeigen",
   "showImportance": "Befehlspriorität anzeigen",
   "rankHigh": "Hoch",
   "rankNormal": "Mittel",

@@ -1,0 +1,600 @@
+查看系统时间	查看系统时间	Show system time	顯示系統時間	現在時刻を表示	시스템 시간 표시	Systemzeit anzeigen	Afficher l’heure	Mostrar la hora
+查看当前目录	查看当前目录	Show working directory	顯示工作目錄	作業ディレクトリを表示	작업 폴더 표시	Arbeitsordner anzeigen	Afficher le dossier courant	Ver el directorio actual
+查找可用命令及其路径	查找可用命令及其路径	Locate commands	尋找命令位置	コマンドの場所を検索	명령 위치 찾기	Befehle suchen	Localiser des commandes	Localizar comandos
+查找命令路径	查找命令路径	Locate commands	尋找命令位置	コマンドの場所を検索	명령 위치 찾기	Befehle suchen	Localiser des commandes	Localizar comandos
+查找命令	查找命令	Locate commands	尋找命令位置	コマンドの場所を検索	명령 위치 찾기	Befehle suchen	Localiser des commandes	Localizar comandos
+查看文件或目录属性	查看文件或目录属性	Inspect properties	查看屬性	属性を表示	속성 확인	Eigenschaften anzeigen	Afficher les propriétés	Ver propiedades
+查询指定项目的属性	查询指定项目的属性	Inspect properties	查看屬性	属性を表示	속성 확인	Eigenschaften anzeigen	Afficher les propriétés	Ver propiedades
+查看文件元数据	查看文件元数据	Inspect properties	查看屬性	属性を表示	속성 확인	Eigenschaften anzeigen	Afficher les propriétés	Ver propiedades
+查看指定项目	查看指定项目	Inspect properties	查看屬性	属性を表示	속성 확인	Eigenschaften anzeigen	Afficher les propriétés	Ver propiedades
+查看系统服务	查看系统服务	List services	列出服務	サービスを一覧表示	서비스 목록	Dienste anzeigen	Lister les services	Listar servicios
+查看服务	查看服务	List services	列出服務	サービスを一覧表示	서비스 목록	Dienste anzeigen	Lister les services	Listar servicios
+查询系统管理信息	查询系统管理信息	Inspect system information	查看系統資訊	システム情報を表示	시스템 정보 확인	Systeminformationen anzeigen	Afficher les données système	Consultar el sistema
+查看系统和硬件信息	查看系统和硬件信息	Inspect system information	查看系統資訊	システム情報を表示	시스템 정보 확인	Systeminformationen anzeigen	Afficher les données système	Consultar el sistema
+查询系统配置	查询系统配置	Inspect system information	查看系統資訊	システム情報を表示	시스템 정보 확인	Systeminformationen anzeigen	Afficher les données système	Consultar el sistema
+读取系统环境信息	读取系统环境信息	Inspect system information	查看系統資訊	システム情報を表示	시스템 정보 확인	Systeminformationen anzeigen	Afficher les données système	Consultar el sistema
+查询 Windows 事件日志	查询 Windows 事件日志	Read event logs	讀取事件記錄	イベントログを確認	이벤트 로그 읽기	Ereignisprotokoll lesen	Lire le journal des événements	Leer registros de eventos
+读取事件日志	读取事件日志	Read event logs	讀取事件記錄	イベントログを確認	이벤트 로그 읽기	Ereignisprotokoll lesen	Lire le journal des événements	Leer registros de eventos
+查看 TCP 连接	查看 TCP 连接	Inspect network connections	查看網路連線	ネットワーク接続を表示	네트워크 연결 확인	Netzwerkverbindungen anzeigen	Afficher les connexions	Ver conexiones de red
+查询网络套接字	查询网络套接字	Inspect network connections	查看網路連線	ネットワーク接続を表示	네트워크 연결 확인	Netzwerkverbindungen anzeigen	Afficher les connexions	Ver conexiones de red
+查看网络连接信息	查看网络连接信息	Inspect network connections	查看網路連線	ネットワーク接続を表示	네트워크 연결 확인	Netzwerkverbindungen anzeigen	Afficher les connexions	Ver conexiones de red
+计算文件哈希值	计算文件哈希值	Check file hashes	檢查檔案雜湊值	ファイルのハッシュを確認	파일 해시 확인	Dateihashes prüfen	Vérifier les empreintes	Comprobar hashes
+计算或核验文件的 SHA256 校验值	计算或核验文件的 SHA256 校验值	Check file hashes	檢查檔案雜湊值	ファイルのハッシュを確認	파일 해시 확인	Dateihashes prüfen	Vérifier les empreintes	Comprobar hashes
+查看变量	查看变量	Show variables	顯示變數	変数を表示	변수 보기	Variablen anzeigen	Afficher les variables	Ver variables
+输出环境变量	输出环境变量	Show variables	顯示變數	変数を表示	변수 보기	Variablen anzeigen	Afficher les variables	Ver variables
+在文本中搜索匹配内容	在文本中搜索匹配内容	Search text	搜尋文字	テキストを検索	텍스트 검색	Text suchen	Rechercher du texte	Buscar texto
+搜索匹配的文本	搜索匹配的文本	Search text	搜尋文字	テキストを検索	텍스트 검색	Text suchen	Rechercher du texte	Buscar texto
+在 Git 文件中搜索文本	在 Git 文件中搜索文本	Search text	搜尋文字	テキストを検索	텍스트 검색	Text suchen	Rechercher du texte	Buscar texto
+搜索文本内容	搜索文本内容	Search text	搜尋文字	テキストを検索	텍스트 검색	Text suchen	Rechercher du texte	Buscar texto
+按原文搜索匹配行	按原文搜索匹配行	Search text	搜尋文字	テキストを検索	텍스트 검색	Text suchen	Rechercher du texte	Buscar texto
+检查路径是否存在	检查路径是否存在	Check whether a path exists	檢查路徑是否存在	パスの存在を確認	경로 존재 여부 확인	Pfad auf Existenz prüfen	Vérifier si le chemin existe	Verificar si existe la ruta
+检查文件或目录是否存在	检查文件或目录是否存在	Check whether a path exists	檢查路徑是否存在	パスの存在を確認	경로 존재 여부 확인	Pfad auf Existenz prüfen	Vérifier si le chemin existe	Verificar si existe la ruta
+解析路径	解析路径	Resolve a path	解析路徑	パスを解決	경로 확인	Pfad auflösen	Résoudre le chemin	Resolver la ruta
+解析文件的绝对路径	解析文件的绝对路径	Resolve a path	解析路徑	パスを解決	경로 확인	Pfad auflösen	Résoudre le chemin	Resolver la ruta
+读取链接或解析路径	读取链接或解析路径	Resolve a path	解析路徑	パスを解決	경로 확인	Pfad auflösen	Résoudre le chemin	Resolver la ruta
+拼接路径	拼接路径	Process path components	處理路徑	パスを処理	경로 처리	Pfadteile bearbeiten	Traiter le chemin	Procesar la ruta
+提取路径末段	提取路径末段	Process path components	處理路徑	パスを処理	경로 처리	Pfadteile bearbeiten	Traiter le chemin	Procesar la ruta
+提取父目录路径	提取父目录路径	Process path components	處理路徑	パスを処理	경로 처리	Pfadteile bearbeiten	Traiter le chemin	Procesar la ruta
+处理文件路径	处理文件路径	Process path components	處理路徑	パスを処理	경로 처리	Pfadteile bearbeiten	Traiter le chemin	Procesar la ruta
+按条件筛选	按条件筛选	Filter results	篩選結果	結果を絞り込む	결과 필터링	Ergebnisse filtern	Filtrer les résultats	Filtrar resultados
+分组统计	分组统计	Group data	分組資料	データをグループ化	데이터 그룹화	Daten gruppieren	Grouper les données	Agrupar datos
+按条件分组	按条件分组	Group data	分組資料	データをグループ化	데이터 그룹화	Daten gruppieren	Grouper les données	Agrupar datos
+统计数据	统计数据	Compute statistics	統計資料	集計する	통계 계산	Statistik berechnen	Calculer les statistiques	Calcular estadísticas
+统计文本数量	统计文本数量	Compute statistics	統計資料	集計する	통계 계산	Statistik berechnen	Calculer les statistiques	Calcular estadísticas
+统计	统计	Compute statistics	統計資料	集計する	통계 계산	Statistik berechnen	Calculer les statistiques	Calcular estadísticas
+按表格显示	按表格显示	Format as a table	以表格顯示	表形式で表示	표로 표시	Als Tabelle anzeigen	Afficher en tableau	Mostrar en tabla
+按表格显示结果	按表格显示结果	Format as a table	以表格顯示	表形式で表示	표로 표시	Als Tabelle anzeigen	Afficher en tableau	Mostrar en tabla
+按列表显示	按列表显示	Format as a list	以清單顯示	リスト形式で表示	목록으로 표시	Als Liste anzeigen	Afficher en liste	Mostrar en lista
+按列表显示结果	按列表显示结果	Format as a list	以清單顯示	リスト形式で表示	목록으로 표시	Als Liste anzeigen	Afficher en liste	Mostrar en lista
+转为文本	转为文本	Convert to text	轉為文字	文字列に変換	문자열로 변환	In Text umwandeln	Convertir en texte	Convertir a texto
+解析 JSON 数据	解析 JSON 数据	Read JSON data	讀取 JSON 資料	JSON データを読み込む	JSON 데이터 읽기	JSON-Daten lesen	Lire les données JSON	Leer datos JSON
+将 CSV 文本解析为对象	将 CSV 文本解析为对象	Read CSV data	讀取 CSV 資料	CSV データを読み込む	CSV 데이터 읽기	CSV-Daten lesen	Lire les données CSV	Leer datos CSV
+读取 CSV 表格	读取 CSV 表格	Read CSV data	讀取 CSV 資料	CSV データを読み込む	CSV 데이터 읽기	CSV-Daten lesen	Lire les données CSV	Leer datos CSV
+读取 Excel 表格	读取 Excel 表格	Read Excel data	讀取 Excel 資料	Excel データを読み込む	Excel 데이터 읽기	Excel-Daten lesen	Lire les données Excel	Leer datos Excel
+读取 Parquet 表格	读取 Parquet 表格	Read Parquet data	讀取 Parquet 資料	Parquet データを読み込む	Parquet 데이터 읽기	Parquet-Daten lesen	Lire les données Parquet	Leer datos Parquet
+查看 HDF5 文件内容	查看 HDF5 文件内容	Read HDF5 data	讀取 HDF5 資料	HDF5 データを読み込む	HDF5 데이터 읽기	HDF5-Daten lesen	Lire les données HDF5	Leer datos HDF5
+查看 NetCDF 文件内容	查看 NetCDF 文件内容	Read NetCDF data	讀取 NetCDF 資料	NetCDF データを読み込む	NetCDF 데이터 읽기	NetCDF-Daten lesen	Lire les données NetCDF	Leer datos NetCDF
+转换为 JSON	转换为 JSON	Export JSON data	匯出 JSON 資料	JSON データを出力	JSON 데이터 내보내기	JSON-Daten exportieren	Exporter en JSON	Exportar datos JSON
+将对象转换为 CSV 文本	将对象转换为 CSV 文本	Export CSV data	匯出 CSV 資料	CSV データを出力	CSV 데이터 내보내기	CSV-Daten exportieren	Exporter en CSV	Exportar datos CSV
+将数据写入 CSV 文件	将数据写入 CSV 文件	Export CSV data	匯出 CSV 資料	CSV データを出力	CSV 데이터 내보내기	CSV-Daten exportieren	Exporter en CSV	Exportar datos CSV
+导出 CSV 表格	导出 CSV 表格	Export CSV data	匯出 CSV 資料	CSV データを出力	CSV 데이터 내보내기	CSV-Daten exportieren	Exporter en CSV	Exportar datos CSV
+导出 Excel 表格	导出 Excel 表格	Export Excel data	匯出 Excel 資料	Excel データを出力	Excel 데이터 내보내기	Excel-Daten exportieren	Exporter en Excel	Exportar datos Excel
+写入 Parquet 文件	写入 Parquet 文件	Export Parquet data	匯出 Parquet 資料	Parquet データを出力	Parquet 데이터 내보내기	Parquet-Daten exportieren	Exporter en Parquet	Exportar datos Parquet
+输出内容	输出内容	Print output	輸出文字	テキストを出力	텍스트 출력	Text ausgeben	Afficher du texte	Mostrar texto
+在终端显示信息	在终端显示信息	Print output	輸出文字	テキストを出力	텍스트 출력	Text ausgeben	Afficher du texte	Mostrar texto
+输出文本	输出文本	Print output	輸出文字	テキストを出力	텍스트 출력	Text ausgeben	Afficher du texte	Mostrar texto
+打印结果	打印结果	Print output	輸出文字	テキストを出力	텍스트 출력	Text ausgeben	Afficher du texte	Mostrar texto
+启动进程	启动进程	Start a process	啟動處理程序	プロセスを開始	프로세스 시작	Prozess starten	Démarrer un processus	Iniciar un proceso
+启动外部程序	启动外部程序	Start a process	啟動處理程序	プロセスを開始	프로세스 시작	Prozess starten	Démarrer un processus	Iniciar un proceso
+运行外部程序	运行外部程序	Start a process	啟動處理程序	プロセスを開始	프로세스 시작	Prozess starten	Démarrer un processus	Iniciar un proceso
+暂停执行	暂停执行	Pause execution	暫停執行	実行を一時停止	실행 일시 중지	Ausführung anhalten	Suspendre l’exécution	Pausar la ejecución
+创建项目	创建项目	Create or update an item	建立或更新項目	項目を作成・更新	항목 생성 또는 갱신	Eintrag anlegen oder ändern	Créer ou modifier un élément	Crear o actualizar un elemento
+更新时间戳或创建空文件	更新时间戳或创建空文件	Create or update an item	建立或更新項目	項目を作成・更新	항목 생성 또는 갱신	Eintrag anlegen oder ändern	Créer ou modifier un élément	Crear o actualizar un elemento
+追加写入内容	追加写入内容	Append to a file	附加至檔案	ファイルに追記	파일에 추가	An Datei anhängen	Ajouter au fichier	Añadir al archivo
+把输出追加到文件	把输出追加到文件	Append to a file	附加至檔案	ファイルに追記	파일에 추가	An Datei anhängen	Ajouter au fichier	Añadir al archivo
+追加写入文件	追加写入文件	Append to a file	附加至檔案	ファイルに追記	파일에 추가	An Datei anhängen	Ajouter au fichier	Añadir al archivo
+追加写入输出内容	追加写入输出内容	Append to a file	附加至檔案	ファイルに追記	파일에 추가	An Datei anhängen	Ajouter au fichier	Añadir al archivo
+复制文件或目录	复制文件或目录	Copy files	複製檔案	ファイルをコピー	파일 복사	Dateien kopieren	Copier des fichiers	Copiar archivos
+复制文件	复制文件	Copy files	複製檔案	ファイルをコピー	파일 복사	Dateien kopieren	Copier des fichiers	Copiar archivos
+移动文件或目录	移动文件或目录	Move or rename files	移動或重新命名檔案	移動または名前変更	파일 이동 또는 이름 변경	Verschieben oder umbenennen	Déplacer ou renommer	Mover o renombrar
+重命名文件或目录	重命名文件或目录	Move or rename files	移動或重新命名檔案	移動または名前変更	파일 이동 또는 이름 변경	Verschieben oder umbenennen	Déplacer ou renommer	Mover o renombrar
+移动或重命名文件或目录	移动或重命名文件或目录	Move or rename files	移動或重新命名檔案	移動または名前変更	파일 이동 또는 이름 변경	Verschieben oder umbenennen	Déplacer ou renommer	Mover o renombrar
+列出目录内容	列出目录内容	List directory contents	列出目錄內容	ディレクトリの内容を表示	폴더 내용 보기	Ordnerinhalt anzeigen	Lister le contenu du dossier	Listar el directorio
+列出目录中的文件	列出目录中的文件	List directory contents	列出目錄內容	ディレクトリの内容を表示	폴더 내용 보기	Ordnerinhalt anzeigen	Lister le contenu du dossier	Listar el directorio
+切换工作目录	切换工作目录	Change directory	切換目錄	ディレクトリを移動	폴더 변경	Verzeichnis wechseln	Changer de dossier	Cambiar de directorio
+输出文件内容	输出文件内容	Read a file	讀取檔案	ファイルを読み込む	파일 읽기	Datei lesen	Lire un fichier	Leer un archivo
+读取文件内容	读取文件内容	Read a file	讀取檔案	ファイルを読み込む	파일 읽기	Datei lesen	Lire un fichier	Leer un archivo
+整段读取文件内容	整段读取文件内容	Read a file	讀取檔案	ファイルを読み込む	파일 읽기	Datei lesen	Lire un fichier	Leer un archivo
+读取文本文件	读取文本文件	Read a file	讀取檔案	ファイルを読み込む	파일 읽기	Datei lesen	Lire un fichier	Leer un archivo
+读取二进制文件	读取二进制文件	Read a file	讀取檔案	ファイルを読み込む	파일 읽기	Datei lesen	Lire un fichier	Leer un archivo
+读取文件	读取文件	Read a file	讀取檔案	ファイルを読み込む	파일 읽기	Datei lesen	Lire un fichier	Leer un archivo
+读取开头的内容	读取开头的内容	Read the beginning	讀取開頭	先頭を読む	시작 부분 읽기	Anfang lesen	Lire le début	Leer el inicio
+读取末尾的内容	读取末尾的内容	Read the end	讀取結尾	末尾を読む	끝부분 읽기	Ende lesen	Lire la fin	Leer el final
+创建目录	创建目录	Create a directory	建立目錄	ディレクトリを作成	폴더 만들기	Ordner erstellen	Créer un dossier	Crear un directorio
+查看主机名	查看主机名	Show the host name	顯示主機名稱	ホスト名を表示	호스트 이름 표시	Hostnamen anzeigen	Afficher le nom d’hôte	Ver nombre del equipo
+查看当前用户	查看当前用户	Identify the current user	查看目前使用者	現在のユーザーを確認	현재 사용자 확인	Benutzer anzeigen	Identifier l’utilisateur	Ver el usuario actual
+查看用户及组标识	查看用户及组标识	Identify the current user	查看目前使用者	現在のユーザーを確認	현재 사용자 확인	Benutzer anzeigen	Identifier l’utilisateur	Ver el usuario actual
+查看可用的处理器数量	查看可用的处理器数量	Check CPU resources	查看 CPU 資源	CPU リソースを確認	CPU 리소스 확인	CPU-Ressourcen prüfen	Vérifier les ressources CPU	Ver recursos de CPU
+查看处理器和 CPU 拓扑信息	查看处理器和 CPU 拓扑信息	Check CPU resources	查看 CPU 資源	CPU リソースを確認	CPU 리소스 확인	CPU-Ressourcen prüfen	Vérifier les ressources CPU	Ver recursos de CPU
+查看系统运行时间和负载	查看系统运行时间和负载	Check system load	查看系統負載	システム負荷を確認	시스템 부하 확인	Systemlast prüfen	Vérifier la charge système	Ver carga del sistema
+实时查看系统负载和进程	实时查看系统负载和进程	Check system load	查看系統負載	システム負荷を確認	시스템 부하 확인	Systemlast prüfen	Vérifier la charge système	Ver carga del sistema
+查看文件系统空间	查看文件系统空间	Check storage	查看儲存空間	ストレージを確認	저장 공간 확인	Speicherplatz prüfen	Vérifier le stockage	Comprobar almacenamiento
+统计磁盘占用	统计磁盘占用	Check storage	查看儲存空間	ストレージを確認	저장 공간 확인	Speicherplatz prüfen	Vérifier le stockage	Comprobar almacenamiento
+查询磁盘信息	查询磁盘信息	Check storage	查看儲存空間	ストレージを確認	저장 공간 확인	Speicherplatz prüfen	Vérifier le stockage	Comprobar almacenamiento
+查询存储卷	查询存储卷	Check storage	查看儲存空間	ストレージを確認	저장 공간 확인	Speicherplatz prüfen	Vérifier le stockage	Comprobar almacenamiento
+查看内存使用情况	查看内存使用情况	Check memory use	查看記憶體用量	メモリ使用量を確認	메모리 사용량 확인	RAM-Auslastung prüfen	Consulter la mémoire utilisée	Ver uso de memoria
+查看进程	查看进程	List processes	列出處理程序	プロセスを一覧表示	프로세스 목록	Prozesse anzeigen	Lister les processus	Listar procesos
+列出进程	列出进程	List processes	列出處理程序	プロセスを一覧表示	프로세스 목록	Prozesse anzeigen	Lister les processus	Listar procesos
+输出并写入文件	输出并写入文件	Write to a file	寫入檔案	ファイルに書き込む	파일 쓰기	Datei schreiben	Écrire un fichier	Escribir en un archivo
+写入文本文件	写入文本文件	Write to a file	寫入檔案	ファイルに書き込む	파일 쓰기	Datei schreiben	Écrire un fichier	Escribir en un archivo
+写入二进制文件	写入二进制文件	Write to a file	寫入檔案	ファイルに書き込む	파일 쓰기	Datei schreiben	Écrire un fichier	Escribir en un archivo
+写入文件	写入文件	Write to a file	寫入檔案	ファイルに書き込む	파일 쓰기	Datei schreiben	Écrire un fichier	Escribir en un archivo
+通过 SSH 复制文件	通过 SSH 复制文件	Copy files over SSH	透過 SSH 複製檔案	SSH でファイルをコピー	SSH 파일 복사	Über SSH kopieren	Copier via SSH	Copiar por SSH
+打开安全文件传输会话	打开安全文件传输会话	Open SFTP session	開啟 SFTP 工作階段	SFTP 接続を開始	SFTP 세션 시작	SFTP-Sitzung öffnen	Ouvrir une session SFTP	Abrir sesión SFTP
+查看 Slurm 分区和节点状态	查看 Slurm 分区和节点状态	Check Slurm resources	查看 Slurm 資源	Slurm リソースを確認	Slurm 자원 확인	Slurm-Ressourcen prüfen	Vérifier les ressources Slurm	Ver recursos de Slurm
+按节点查看 Slurm 资源状态	按节点查看 Slurm 资源状态	Check Slurm resources	查看 Slurm 資源	Slurm リソースを確認	Slurm 자원 확인	Slurm-Ressourcen prüfen	Vérifier les ressources Slurm	Ver recursos de Slurm
+查询 Slurm 资源信息	查询 Slurm 资源信息	Check Slurm resources	查看 Slurm 資源	Slurm リソースを確認	Slurm 자원 확인	Slurm-Ressourcen prüfen	Vérifier les ressources Slurm	Ver recursos de Slurm
+查询 Slurm 作业记账记录	查询 Slurm 作业记账记录	Query Slurm accounting	查詢 Slurm 作業記錄	Slurm ジョブ履歴を照会	Slurm 작업 이력 확인	Slurm-Abrechnung abfragen	Consulter l’historique Slurm	Ver historial de Slurm
+查看运行中作业步骤的资源使用量	查看运行中作业步骤的资源使用量	Inspect active job steps	查看執行中作業步驟	実行中のステップを確認	실행 중인 작업 단계 확인	Aktive Jobschritte prüfen	Voir les étapes actives	Ver pasos activos
+申请交互式计算资源	申请交互式计算资源	Request Slurm resources	申請 Slurm 資源	Slurm リソースを要求	Slurm 자원 요청	Slurm-Ressourcen anfordern	Demander des ressources Slurm	Solicitar recursos de Slurm
+申请 Slurm 资源分配	申请 Slurm 资源分配	Request Slurm resources	申請 Slurm 資源	Slurm リソースを要求	Slurm 자원 요청	Slurm-Ressourcen anfordern	Demander des ressources Slurm	Solicitar recursos de Slurm
+通过 Slurm 启动作业步骤	通过 Slurm 启动作业步骤	Launch a Slurm job step	啟動 Slurm 作業步驟	Slurm ジョブステップを開始	Slurm 작업 단계 시작	Slurm-Jobschritt starten	Lancer une étape Slurm	Iniciar paso de Slurm
+提交 Slurm 批处理作业	提交 Slurm 批处理作业	Submit a Slurm batch job	提交 Slurm 批次作業	Slurm バッチジョブを投入	Slurm 배치 작업 제출	Slurm-Batchjob einreichen	Soumettre un job Slurm	Enviar trabajo por lotes a Slurm
+使用 NVIDIA 编译器构建 CUDA 程序	使用 NVIDIA 编译器构建 CUDA 程序	Build with CUDA	使用 CUDA 建置	CUDA でビルド	CUDA 빌드	Mit CUDA bauen	Compiler avec CUDA	Compilar con CUDA
+使用 GCC 编译 C 程序	使用 GCC 编译 C 程序	Build with C (GCC)	使用 C (GCC) 建置	C (GCC) でビルド	C (GCC) 빌드	Mit C (GCC) bauen	Compiler avec C (GCC)	Compilar con C (GCC)
+使用 GCC 编译 C++ 程序	使用 GCC 编译 C++ 程序	Build with C++ (GCC)	使用 C++ (GCC) 建置	C++ (GCC) でビルド	C++ (GCC) 빌드	Mit C++ (GCC) bauen	Compiler avec C++ (GCC)	Compilar con C++ (GCC)
+使用 Clang 编译程序	使用 Clang 编译程序	Build with Clang	使用 Clang 建置	Clang でビルド	Clang 빌드	Mit Clang bauen	Compiler avec Clang	Compilar con Clang
+使用 Clang 编译 C++ 程序	使用 Clang 编译 C++ 程序	Build with C++ (Clang)	使用 C++ (Clang) 建置	C++ (Clang) でビルド	C++ (Clang) 빌드	Mit C++ (Clang) bauen	Compiler avec C++ (Clang)	Compilar con C++ (Clang)
+使用 MPI 编译器封装工具构建 C 程序	使用 MPI 编译器封装工具构建 C 程序	Build with MPI C	使用 MPI C 建置	MPI C でビルド	MPI C 빌드	Mit MPI C bauen	Compiler avec MPI C	Compilar con MPI C
+使用 MPI 编译器封装工具构建 C++ 程序	使用 MPI 编译器封装工具构建 C++ 程序	Build with MPI C++	使用 MPI C++ 建置	MPI C++ でビルド	MPI C++ 빌드	Mit MPI C++ bauen	Compiler avec MPI C++	Compilar con MPI C++
+构建 .NET 项目	构建 .NET 项目	Build with .NET	使用 .NET 建置	.NET でビルド	.NET 빌드	Mit .NET bauen	Compiler avec .NET	Compilar con .NET
+以 O3 优化级别构建 CUDA 程序	以 O3 优化级别构建 CUDA 程序	Build with CUDA -O3	使用 CUDA -O3 建置	CUDA -O3 でビルド	CUDA -O3 빌드	Mit CUDA -O3 bauen	Compiler avec CUDA -O3	Compilar con CUDA -O3
+构建容器镜像	构建容器镜像	Build with Docker	使用 Docker 建置	Docker でビルド	Docker 빌드	Mit Docker bauen	Compiler avec Docker	Compilar con Docker
+使用 MSBuild 构建项目	使用 MSBuild 构建项目	Build with MSBuild	使用 MSBuild 建置	MSBuild でビルド	MSBuild 빌드	Mit MSBuild bauen	Compiler avec MSBuild	Compilar con MSBuild
+构建 Rust 项目	构建 Rust 项目	Build with Rust	使用 Rust 建置	Rust でビルド	Rust 빌드	Mit Rust bauen	Compiler avec Rust	Compilar con Rust
+构建 Go 程序	构建 Go 程序	Build with Go	使用 Go 建置	Go でビルド	Go 빌드	Mit Go bauen	Compiler avec Go	Compilar con Go
+调用 Rust 编译器	调用 Rust 编译器	Build with Rust	使用 Rust 建置	Rust でビルド	Rust 빌드	Mit Rust bauen	Compiler avec Rust	Compilar con Rust
+编译 Java 源码	编译 Java 源码	Build with Java	使用 Java 建置	Java でビルド	Java 빌드	Mit Java bauen	Compiler avec Java	Compilar con Java
+执行 Maven 构建任务	执行 Maven 构建任务	Build with Maven	使用 Maven 建置	Maven でビルド	Maven 빌드	Mit Maven bauen	Compiler avec Maven	Compilar con Maven
+使用项目的 Maven 包装器执行任务	使用项目的 Maven 包装器执行任务	Build with Maven	使用 Maven 建置	Maven でビルド	Maven 빌드	Mit Maven bauen	Compiler avec Maven	Compilar con Maven
+运行 Gradle 任务	运行 Gradle 任务	Build with Gradle	使用 Gradle 建置	Gradle でビルド	Gradle 빌드	Mit Gradle bauen	Compiler avec Gradle	Compilar con Gradle
+运行项目的 Gradle 任务	运行项目的 Gradle 任务	Build with Gradle	使用 Gradle 建置	Gradle でビルド	Gradle 빌드	Mit Gradle bauen	Compiler avec Gradle	Compilar con Gradle
+编译 Fortran 程序	编译 Fortran 程序	Build with Fortran	使用 Fortran 建置	Fortran でビルド	Fortran 빌드	Mit Fortran bauen	Compiler avec Fortran	Compilar con Fortran
+构建 MPI Fortran 程序	构建 MPI Fortran 程序	Build with MPI Fortran	使用 MPI Fortran 建置	MPI Fortran でビルド	MPI Fortran 빌드	Mit MPI Fortran bauen	Compiler avec MPI Fortran	Compilar con MPI Fortran
+构建 CMake 项目	构建 CMake 项目	Build with CMake	使用 CMake 建置	CMake でビルド	CMake 빌드	Mit CMake bauen	Compiler avec CMake	Compilar con CMake
+构建前端项目	构建前端项目	Build with Web	使用 Web 建置	Web でビルド	Web 빌드	Mit Web bauen	Compiler avec Web	Compilar con Web
+执行前端构建脚本	执行前端构建脚本	Build with Web	使用 Web 建置	Web でビルド	Web 빌드	Mit Web bauen	Compiler avec Web	Compilar con Web
+编译 Python 字节码	编译 Python 字节码	Build with Python	使用 Python 建置	Python でビルド	Python 빌드	Mit Python bauen	Compiler avec Python	Compilar con Python
+列出块设备和挂载点	列出块设备和挂载点	List devices	列出裝置	デバイス一覧	장치 목록	Geräte anzeigen	Lister les périphériques	Listar dispositivos
+列出 PCI 设备	列出 PCI 设备	List devices	列出裝置	デバイス一覧	장치 목록	Geräte anzeigen	Lister les périphériques	Listar dispositivos
+查看操作系统和内核信息	查看操作系统和内核信息	Check OS and kernel	查看作業系統和核心	OS とカーネルを確認	OS 및 커널 확인	System und Kernel anzeigen	Afficher le système et le noyau	Ver sistema y núcleo
+持续跟踪文件末尾的变化	持续跟踪文件末尾的变化	Follow file updates	追蹤檔案更新	ファイル更新を追跡	파일 변경 추적	Dateiänderungen verfolgen	Suivre le fichier	Seguir cambios del archivo
+持续跟踪文件追加的内容	持续跟踪文件追加的内容	Follow file updates	追蹤檔案更新	ファイル更新を追跡	파일 변경 추적	Dateiänderungen verfolgen	Suivre le fichier	Seguir cambios del archivo
+比较文件内容	比较文件内容	Compare contents	比較內容	内容を比較	내용 비교	Inhalte vergleichen	Comparer le contenu	Comparar contenidos
+逐字节比较文件	逐字节比较文件	Compare contents	比較內容	内容を比較	내용 비교	Inhalte vergleichen	Comparer le contenu	Comparar contenidos
+比较两组对象	比较两组对象	Compare contents	比較內容	内容を比較	내용 비교	Inhalte vergleichen	Comparer le contenu	Comparar contenidos
+查看 Slurm 作业队列	查看 Slurm 作业队列	Show Slurm queue	查看 Slurm 作業佇列	Slurm キューを表示	Slurm 대기열 확인	Slurm-Warteschlange anzeigen	Afficher la file Slurm	Ver cola de Slurm
+运行 Python 测试	运行 Python 测试	Run Python tests	執行 Python 測試	Python テストを実行	Python 테스트 실행	Python-Tests ausführen	Exécuter les tests Python	Ejecutar pruebas de Python
+运行 CTest 测试	运行 CTest 测试	Run CTest tests	執行 CTest 測試	CTest テストを実行	CTest 테스트 실행	CTest-Tests ausführen	Exécuter les tests CTest	Ejecutar pruebas de CTest
+运行 .NET 测试	运行 .NET 测试	Run .NET tests	執行 .NET 測試	.NET テストを実行	.NET 테스트 실행	.NET-Tests ausführen	Exécuter les tests .NET	Ejecutar pruebas de .NET
+运行 Rust 测试	运行 Rust 测试	Run Rust tests	執行 Rust 測試	Rust テストを実行	Rust 테스트 실행	Rust-Tests ausführen	Exécuter les tests Rust	Ejecutar pruebas de Rust
+运行 Go 测试	运行 Go 测试	Run Go tests	執行 Go 測試	Go テストを実行	Go 테스트 실행	Go-Tests ausführen	Exécuter les tests Go	Ejecutar pruebas de Go
+运行 Vitest 测试	运行 Vitest 测试	Run Vitest tests	執行 Vitest 測試	Vitest テストを実行	Vitest 테스트 실행	Vitest-Tests ausführen	Exécuter les tests Vitest	Ejecutar pruebas de Vitest
+运行 Jest 测试	运行 Jest 测试	Run Jest tests	執行 Jest 測試	Jest テストを実行	Jest 테스트 실행	Jest-Tests ausführen	Exécuter les tests Jest	Ejecutar pruebas de Jest
+运行 Node.js 测试	运行 Node.js 测试	Run Node.js tests	執行 Node.js 測試	Node.js テストを実行	Node.js 테스트 실행	Node.js-Tests ausführen	Exécuter les tests Node.js	Ejecutar pruebas de Node.js
+还原 .NET 依赖	还原 .NET 依赖	Install .NET dependencies	安裝 .NET 相依套件	.NET の依存関係をインストール	.NET 의존성 설치	.NET-Abhängigkeiten installieren	Installer les dépendances .NET	Instalar dependencias de .NET
+安装 Node.js 依赖	安装 Node.js 依赖	Install Node.js dependencies	安裝 Node.js 相依套件	Node.js の依存関係をインストール	Node.js 의존성 설치	Node.js-Abhängigkeiten installieren	Installer les dépendances Node.js	Instalar dependencias de Node.js
+安装 Python 软件包	安装 Python 软件包	Install Python dependencies	安裝 Python 相依套件	Python の依存関係をインストール	Python 의존성 설치	Python-Abhängigkeiten installieren	Installer les dépendances Python	Instalar dependencias de Python
+安装 Conda 软件包	安装 Conda 软件包	Install Conda dependencies	安裝 Conda 相依套件	Conda の依存関係をインストール	Conda 의존성 설치	Conda-Abhängigkeiten installieren	Installer les dépendances Conda	Instalar dependencias de Conda
+安装 Python 项目依赖	安装 Python 项目依赖	Install Python dependencies	安裝 Python 相依套件	Python の依存関係をインストール	Python 의존성 설치	Python-Abhängigkeiten installieren	Installer les dépendances Python	Instalar dependencias de Python
+安装 JavaScript 项目依赖	安装 JavaScript 项目依赖	Install JavaScript dependencies	安裝 JavaScript 相依套件	JavaScript の依存関係をインストール	JavaScript 의존성 설치	JavaScript-Abhängigkeiten installieren	Installer les dépendances JavaScript	Instalar dependencias de JavaScript
+生成 .NET 发布文件	生成 .NET 发布文件	Prepare .NET release files	產生 .NET 發行檔案	.NET 配布ファイルを生成	.NET 배포 파일 생성	.NET-Veröffentlichung erstellen	Préparer la distribution .NET	Generar distribución .NET
+运行 .NET 项目	运行 .NET 项目	Run .NET code	執行 .NET 程式碼	.NET コードを実行	.NET 코드 실행	.NET-Code ausführen	Exécuter du code .NET	Ejecutar código .NET
+构建并运行 Rust 程序	构建并运行 Rust 程序	Run Rust code	執行 Rust 程式碼	Rust コードを実行	Rust 코드 실행	Rust-Code ausführen	Exécuter du code Rust	Ejecutar código Rust
+编译并运行 Go 程序	编译并运行 Go 程序	Run Go code	執行 Go 程式碼	Go コードを実行	Go 코드 실행	Go-Code ausführen	Exécuter du code Go	Ejecutar código Go
+运行 Java 程序	运行 Java 程序	Run Java code	執行 Java 程式碼	Java コードを実行	Java 코드 실행	Java-Code ausführen	Exécuter du code Java	Ejecutar código Java
+在 Poetry 环境中运行命令	在 Poetry 环境中运行命令	Run Poetry code	執行 Poetry 程式碼	Poetry コードを実行	Poetry 코드 실행	Poetry-Code ausführen	Exécuter du code Poetry	Ejecutar código Poetry
+调用 Ruby 解释器	调用 Ruby 解释器	Run Ruby code	執行 Ruby 程式碼	Ruby コードを実行	Ruby 코드 실행	Ruby-Code ausführen	Exécuter du code Ruby	Ejecutar código Ruby
+调用 PHP 解释器	调用 PHP 解释器	Run PHP code	執行 PHP 程式碼	PHP コードを実行	PHP 코드 실행	PHP-Code ausführen	Exécuter du code PHP	Ejecutar código PHP
+运行 R 脚本	运行 R 脚本	Run R code	執行 R 程式碼	R コードを実行	R 코드 실행	R-Code ausführen	Exécuter du code R	Ejecutar código R
+调用 Shell 解释器	调用 Shell 解释器	Run Shell code	執行 Shell 程式碼	Shell コードを実行	Shell 코드 실행	Shell-Code ausführen	Exécuter du code Shell	Ejecutar código Shell
+调用 Windows 命令处理器	调用 Windows 命令处理器	Run CMD code	執行 CMD 程式碼	CMD コードを実行	CMD 코드 실행	CMD-Code ausführen	Exécuter du code CMD	Ejecutar código CMD
+调用 PowerShell	调用 PowerShell	Run PowerShell code	執行 PowerShell 程式碼	PowerShell コードを実行	PowerShell 코드 실행	PowerShell-Code ausführen	Exécuter du code PowerShell	Ejecutar código PowerShell
+运行 CMake 脚本	运行 CMake 脚本	Run CMake code	執行 CMake 程式碼	CMake コードを実行	CMake 코드 실행	CMake-Code ausführen	Exécuter du code CMake	Ejecutar código CMake
+运行内嵌 Python 代码	运行内嵌 Python 代码	Run Python code	執行 Python 程式碼	Python コードを実行	Python 코드 실행	Python-Code ausführen	Exécuter du code Python	Ejecutar código Python
+运行内嵌 JavaScript 代码	运行内嵌 JavaScript 代码	Run JavaScript code	執行 JavaScript 程式碼	JavaScript コードを実行	JavaScript 코드 실행	JavaScript-Code ausführen	Exécuter du code JavaScript	Ejecutar código JavaScript
+运行 Python 模块	运行 Python 模块	Run Python code	執行 Python 程式碼	Python コードを実行	Python 코드 실행	Python-Code ausführen	Exécuter du code Python	Ejecutar código Python
+调用 Python 解释器	调用 Python 解释器	Run Python code	執行 Python 程式碼	Python コードを実行	Python 코드 실행	Python-Code ausführen	Exécuter du code Python	Ejecutar código Python
+调用 JavaScript 运行时	调用 JavaScript 运行时	Run JavaScript code	執行 JavaScript 程式碼	JavaScript コードを実行	JavaScript 코드 실행	JavaScript-Code ausführen	Exécuter du code JavaScript	Ejecutar código JavaScript
+运行标准输入中的 Python 代码	运行标准输入中的 Python 代码	Run Python code	執行 Python 程式碼	Python コードを実行	Python 코드 실행	Python-Code ausführen	Exécuter du code Python	Ejecutar código Python
+运行标准输入中的 JavaScript 代码	运行标准输入中的 JavaScript 代码	Run JavaScript code	執行 JavaScript 程式碼	JavaScript コードを実行	JavaScript 코드 실행	JavaScript-Code ausführen	Exécuter du code JavaScript	Ejecutar código JavaScript
+运行 Python 脚本	运行 Python 脚本	Run Python code	執行 Python 程式碼	Python コードを実行	Python 코드 실행	Python-Code ausführen	Exécuter du code Python	Ejecutar código Python
+运行 JavaScript 脚本	运行 JavaScript 脚本	Run JavaScript code	執行 JavaScript 程式碼	JavaScript コードを実行	JavaScript 코드 실행	JavaScript-Code ausführen	Exécuter du code JavaScript	Ejecutar código JavaScript
+运行项目测试	运行项目测试	Run project tests	執行專案測試	プロジェクトのテストを実行	프로젝트 테스트 실행	Projekttests ausführen	Lancer les tests	Ejecutar pruebas
+运行项目脚本	运行项目脚本	Run a project command	執行專案命令	プロジェクトのコマンドを実行	프로젝트 명령 실행	Projektbefehl ausführen	Exécuter une commande du projet	Ejecutar comando del proyecto
+在项目环境中运行命令	在项目环境中运行命令	Run a project command	執行專案命令	プロジェクトのコマンドを実行	프로젝트 명령 실행	Projektbefehl ausführen	Exécuter une commande du projet	Ejecutar comando del proyecto
+运行 Node.js 包提供的命令	运行 Node.js 包提供的命令	Run a project command	執行專案命令	プロジェクトのコマンドを実行	프로젝트 명령 실행	Projektbefehl ausführen	Exécuter une commande du projet	Ejecutar comando del proyecto
+调用自定义项目脚本	调用自定义项目脚本	Run a project command	執行專案命令	プロジェクトのコマンドを実行	프로젝트 명령 실행	Projektbefehl ausführen	Exécuter une commande du projet	Ejecutar comando del proyecto
+查看提交历史	查看提交历史	Inspect Git history and changes	查看 Git 記錄與變更	Git の履歴と変更を確認	Git 기록과 변경 확인	Git-Verlauf und Änderungen prüfen	Voir l’historique Git	Revisar historial de Git
+查看 Git 对象及变更	查看 Git 对象及变更	Inspect Git history and changes	查看 Git 記錄與變更	Git の履歴と変更を確認	Git 기록과 변경 확인	Git-Verlauf und Änderungen prüfen	Voir l’historique Git	Revisar historial de Git
+查看工作区和暂存区状态	查看工作区和暂存区状态	Check working tree and staging area	查看工作區與暫存區狀態	作業ツリーとステージを確認	작업 트리와 스테이징 상태 확인	Arbeitsbaum und Index prüfen	Voir l’état du dépôt et de l’index	Ver estado del árbol de trabajo y del índice
+简要查看 Git 工作区和暂存区状态	简要查看 Git 工作区和暂存区状态	Check working tree and staging area	查看工作區與暫存區狀態	作業ツリーとステージを確認	작업 트리와 스테이징 상태 확인	Arbeitsbaum und Index prüfen	Voir l’état du dépôt et de l’index	Ver estado del árbol de trabajo y del índice
+将改动加入暂存区	将改动加入暂存区	Stage changes	暫存變更	変更をステージ	변경 사항 스테이징	Änderungen vormerken	Indexer les modifications	Preparar cambios
+创建本地提交	创建本地提交	Create a local commit	建立本機提交	ローカルでコミット	로컬 커밋 생성	Lokal committen	Créer un commit local	Crear commit local
+推送本地引用到远程仓库	推送本地引用到远程仓库	Push to the remote repository	推送至遠端儲存庫	リモートにプッシュ	원격 저장소로 푸시	Zum Remote-Repository pushen	Envoyer au dépôt distant	Enviar al repositorio remoto
+获取远程仓库更新	获取远程仓库更新	Fetch remote updates	擷取遠端更新	リモートの更新を取得	원격 변경 가져오기	Remote-Änderungen abrufen	Récupérer les mises à jour	Obtener cambios remotos
+获取并整合远程更新	获取并整合远程更新	Fetch and integrate remote changes	擷取並整合遠端變更	リモートの変更を取得して統合	원격 변경 가져와 통합	Remote-Änderungen integrieren	Récupérer et intégrer les changements	Obtener e integrar cambios
+克隆仓库	克隆仓库	Clone repository	複製儲存庫	リポジトリを複製	저장소 복제	Repository klonen	Cloner le dépôt	Clonar repositorio
+列出 Git 记录的文件	列出 Git 记录的文件	List tracked files	列出追蹤的檔案	追跡中のファイルを表示	추적 파일 목록	Versionierte Dateien auflisten	Lister les fichiers suivis	Listar archivos rastreados
+查询远程仓库引用	查询远程仓库引用	Resolve Git references	查詢 Git 參照	Git 参照を確認	Git 참조 확인	Git-Referenzen prüfen	Vérifier les références Git	Consultar referencias Git
+解析 Git 引用或仓库信息	解析 Git 引用或仓库信息	Resolve Git references	查詢 Git 參照	Git 参照を確認	Git 참조 확인	Git-Referenzen prüfen	Vérifier les références Git	Consultar referencias Git
+读取当前提交标识	读取当前提交标识	Resolve Git references	查詢 Git 參照	Git 参照を確認	Git 참조 확인	Git-Referenzen prüfen	Vérifier les références Git	Consultar referencias Git
+切换分支	切换分支	Check out a branch or revision	切換分支或版本	ブランチやリビジョンを切り替え	브랜치 또는 버전 전환	Branch oder Version auschecken	Changer de branche ou version	Cambiar de rama o versión
+检出 Git 分支、提交或文件	检出 Git 分支、提交或文件	Check out a branch or revision	切換分支或版本	ブランチやリビジョンを切り替え	브랜치 또는 버전 전환	Branch oder Version auschecken	Changer de branche ou version	Cambiar de rama o versión
+查看 GitHub 发布信息	查看 GitHub 发布信息	Inspect GitHub releases	查看 GitHub 發行版本	GitHub リリースを確認	GitHub 릴리스 확인	GitHub-Releases anzeigen	Consulter les versions GitHub	Ver versiones de GitHub
+列出 GitHub 发布版本	列出 GitHub 发布版本	Inspect GitHub releases	查看 GitHub 發行版本	GitHub リリースを確認	GitHub 릴리스 확인	GitHub-Releases anzeigen	Consulter les versions GitHub	Ver versiones de GitHub
+上传发布附件	上传发布附件	Upload release assets	上傳發行附件	リリースにファイルを添付	릴리스 파일 업로드	Release-Dateien hochladen	Ajouter les fichiers de distribution	Subir archivos de la versión
+创建 GitHub 发布版本	创建 GitHub 发布版本	Create GitHub release	建立 GitHub 發行版本	GitHub リリースを作成	GitHub 릴리스 생성	GitHub-Release erstellen	Créer une version GitHub	Crear versión de GitHub
+向 PowerShell 加载类型定义	向 PowerShell 加载类型定义	Load PowerShell components	載入 PowerShell 元件	PowerShell コンポーネントを読み込む	PowerShell 구성 요소 로드	PowerShell-Komponenten laden	Charger des composants PowerShell	Cargar componentes de PowerShell
+导入 PowerShell 模块	导入 PowerShell 模块	Load PowerShell components	載入 PowerShell 元件	PowerShell コンポーネントを読み込む	PowerShell 구성 요소 로드	PowerShell-Komponenten laden	Charger des composants PowerShell	Cargar componentes de PowerShell
+查询 PowerShell 模块	查询 PowerShell 模块	Inspect PowerShell settings	查看 PowerShell 設定	PowerShell 設定を確認	PowerShell 설정 확인	PowerShell-Einstellungen prüfen	Voir la configuration PowerShell	Consultar configuración de PowerShell
+查看 PowerShell 执行策略	查看 PowerShell 执行策略	Inspect PowerShell settings	查看 PowerShell 設定	PowerShell 設定を確認	PowerShell 설정 확인	PowerShell-Einstellungen prüfen	Voir la configuration PowerShell	Consultar configuración de PowerShell
+查看 PowerShell 驱动器	查看 PowerShell 驱动器	Inspect PowerShell settings	查看 PowerShell 設定	PowerShell 設定を確認	PowerShell 설정 확인	PowerShell-Einstellungen prüfen	Voir la configuration PowerShell	Consultar configuración de PowerShell
+查看 PowerShell 软件源	查看 PowerShell 软件源	Inspect PowerShell settings	查看 PowerShell 設定	PowerShell 設定を確認	PowerShell 설정 확인	PowerShell-Einstellungen prüfen	Voir la configuration PowerShell	Consultar configuración de PowerShell
+查看当前会话的命令历史	查看当前会话的命令历史	Inspect command history	查看命令記錄	コマンド履歴を確認	명령 기록 확인	Befehlsverlauf prüfen	Consulter l’historique	Consultar historial de comandos
+查看或管理命令历史	查看或管理命令历史	Inspect command history	查看命令記錄	コマンド履歴を確認	명령 기록 확인	Befehlsverlauf prüfen	Consulter l’historique	Consultar historial de comandos
+读取剪贴板内容	读取剪贴板内容	Read clipboard	讀取剪貼簿	クリップボードを読む	클립보드 읽기	Zwischenablage lesen	Lire le presse-papiers	Leer portapapeles
+写入文件，已有内容会被替换	写入文件，已有内容会被替换	Write output, possibly overwriting a file	寫入輸出，可能覆寫檔案	出力先のファイルを上書きする可能性あり	출력 파일을 덮어쓸 수 있음	Ausgabe kann Dateien überschreiben	Écriture avec risque d’écrasement	La salida puede sobrescribir archivos
+重定向输出，已有目标文件可能被覆盖	重定向输出，已有目标文件可能被覆盖	Write output, possibly overwriting a file	寫入輸出，可能覆寫檔案	出力先のファイルを上書きする可能性あり	출력 파일을 덮어쓸 수 있음	Ausgabe kann Dateien überschreiben	Écriture avec risque d’écrasement	La salida puede sobrescribir archivos
+写入文件，已有内容可能被覆盖	写入文件，已有内容可能被覆盖	Write output, possibly overwriting a file	寫入輸出，可能覆寫檔案	出力先のファイルを上書きする可能性あり	출력 파일을 덮어쓸 수 있음	Ausgabe kann Dateien überschreiben	Écriture avec risque d’écrasement	La salida puede sobrescribir archivos
+输出到文件，已有内容可能被覆盖	输出到文件，已有内容可能被覆盖	Write output, possibly overwriting a file	寫入輸出，可能覆寫檔案	出力先のファイルを上書きする可能性あり	출력 파일을 덮어쓸 수 있음	Ausgabe kann Dateien überschreiben	Écriture avec risque d’écrasement	La salida puede sobrescribir archivos
+请求停止进程	请求停止进程	Request process termination	要求停止處理程序	プロセス終了を要求	프로세스 종료 요청	Prozess beenden	Demander l’arrêt du processus	Solicitar fin del proceso
+请求终止进程	请求终止进程	Request process termination	要求停止處理程序	プロセス終了を要求	프로세스 종료 요청	Prozess beenden	Demander l’arrêt du processus	Solicitar fin del proceso
+跳过构建，直接运行 .NET 测试	跳过构建，直接运行 .NET 测试	Run .NET tests without building	略過建置並執行 .NET 測試	ビルドせず .NET テストを実行	빌드 없이 .NET 테스트	.NET-Tests ohne Build ausführen	Tester .NET sans compilation	Probar .NET sin compilar
+列出 NVIDIA 显卡	列出 NVIDIA 显卡	Check NVIDIA GPUs	查看 NVIDIA 顯示卡	NVIDIA GPU を確認	NVIDIA GPU 확인	NVIDIA-GPUs prüfen	Vérifier les GPU NVIDIA	Ver GPU NVIDIA
+查询 NVIDIA 显卡状态	查询 NVIDIA 显卡状态	Check NVIDIA GPUs	查看 NVIDIA 顯示卡	NVIDIA GPU を確認	NVIDIA GPU 확인	NVIDIA-GPUs prüfen	Vérifier les GPU NVIDIA	Ver GPU NVIDIA
+按字段处理文本	按字段处理文本	Transform text	處理文字	テキストを変換	텍스트 변환	Text verarbeiten	Transformer du texte	Procesar texto
+提取文本列	提取文本列	Transform text	處理文字	テキストを変換	텍스트 변환	Text verarbeiten	Transformer du texte	Procesar texto
+转换或移除字符	转换或移除字符	Transform text	處理文字	テキストを変換	텍스트 변환	Text verarbeiten	Transformer du texte	Procesar texto
+提取可打印字符串	提取可打印字符串	Transform text	處理文字	テキストを変換	텍스트 변환	Text verarbeiten	Transformer du texte	Procesar texto
+替换文本	替换文本	Transform text	處理文字	テキストを変換	텍스트 변환	Text verarbeiten	Transformer du texte	Procesar texto
+拆分字符串	拆分字符串	Transform text	處理文字	テキストを変換	텍스트 변환	Text verarbeiten	Transformer du texte	Procesar texto
+使用 sed 处理文本流	使用 sed 处理文本流	Transform text	處理文字	テキストを変換	텍스트 변환	Text verarbeiten	Transformer du texte	Procesar texto
+替换内容	替换内容	Transform text	處理文字	テキストを変換	텍스트 변환	Text verarbeiten	Transformer du texte	Procesar texto
+按行拆分文本	按行拆分文本	Transform text	處理文字	テキストを変換	텍스트 변환	Text verarbeiten	Transformer du texte	Procesar texto
+处理相邻重复行	处理相邻重复行	Identify unique items	找出不重複的項目	重複しない項目を取得	고유 항목 찾기	Eindeutige Einträge ermitteln	Identifier les éléments uniques	Identificar elementos únicos
+筛出相邻不同项	筛出相邻不同项	Identify unique items	找出不重複的項目	重複しない項目を取得	고유 항목 찾기	Eindeutige Einträge ermitteln	Identifier les éléments uniques	Identificar elementos únicos
+去除重复项	去除重复项	Identify unique items	找出不重複的項目	重複しない項目を取得	고유 항목 찾기	Eindeutige Einträge ermitteln	Identifier les éléments uniques	Identificar elementos únicos
+对输入排序	对输入排序	Sort input	排序輸入資料	入力を並べ替え	입력 정렬	Eingabe sortieren	Trier les données	Ordenar datos
+按属性排序	按属性排序	Sort input	排序輸入資料	入力を並べ替え	입력 정렬	Eingabe sortieren	Trier les données	Ordenar datos
+将输入转换为其他命令的参数	将输入转换为其他命令的参数	Pass input as command arguments	將輸入傳為命令參數	入力をコマンド引数に渡す	입력을 명령 인수로 전달	Eingabe als Argumente übergeben	Transmettre les données en arguments	Pasar datos como argumentos
+按条件查找文件	按条件查找文件	Find matching files	尋找符合的檔案	一致するファイルを検索	일치하는 파일 검색	Passende Dateien suchen	Rechercher des fichiers	Buscar archivos coincidentes
+递归匹配文件	递归匹配文件	Find matching files	尋找符合的檔案	一致するファイルを検索	일치하는 파일 검색	Passende Dateien suchen	Rechercher des fichiers	Buscar archivos coincidentes
+按模式匹配路径	按模式匹配路径	Find matching files	尋找符合的檔案	一致するファイルを検索	일치하는 파일 검색	Passende Dateien suchen	Rechercher des fichiers	Buscar archivos coincidentes
+识别文件类型	识别文件类型	Identify file type	識別檔案類型	ファイル形式を確認	파일 형식 확인	Dateityp bestimmen	Détecter le type de fichier	Identificar tipo de archivo
+分页查看文本	分页查看文本	Page through text	分頁檢視文字	ページ単位で表示	페이지별 보기	Text seitenweise lesen	Lire par pages	Leer por páginas
+列出目录树	列出目录树	Show directory tree	顯示目錄樹	ディレクトリツリーを表示	폴더 트리 보기	Verzeichnisbaum anzeigen	Afficher l’arborescence	Ver árbol de carpetas
+创建文件链接	创建文件链接	Create a link	建立連結	リンクを作成	링크 생성	Link erstellen	Créer un lien	Crear enlace
+处理 gzip 压缩文件	处理 gzip 压缩文件	Inspect or process an archive	檢視或處理封存檔	アーカイブを処理	압축 파일 처리	Archiv bearbeiten	Traiter une archive	Procesar archivo comprimido
+解压或查看 ZIP 归档	解压或查看 ZIP 归档	Inspect or process an archive	檢視或處理封存檔	アーカイブを処理	압축 파일 처리	Archiv bearbeiten	Traiter une archive	Procesar archivo comprimido
+查看或处理 tar 归档	查看或处理 tar 归档	Inspect or process an archive	檢視或處理封存檔	アーカイブを処理	압축 파일 처리	Archiv bearbeiten	Traiter une archive	Procesar archivo comprimido
+创建或更新 ZIP 归档	创建或更新 ZIP 归档	Create an archive	建立封存檔	アーカイブを作成	압축 파일 생성	Archiv erstellen	Créer une archive	Crear archivo comprimido
+创建压缩包	创建压缩包	Create an archive	建立封存檔	アーカイブを作成	압축 파일 생성	Archiv erstellen	Créer une archive	Crear archivo comprimido
+创建归档文件	创建归档文件	Create an archive	建立封存檔	アーカイブを作成	압축 파일 생성	Archiv erstellen	Créer une archive	Crear archivo comprimido
+同步文件和目录	同步文件和目录	Sync files	同步檔案	ファイルを同期	파일 동기화	Dateien synchronisieren	Synchroniser les fichiers	Sincronizar archivos
+查询或转换 JSON 数据	查询或转换 JSON 数据	Process structured data	處理結構化資料	構造化データを処理	구조화 데이터 처리	Strukturierte Daten verarbeiten	Traiter les données structurées	Procesar datos estructurados
+查询或转换结构化数据	查询或转换结构化数据	Process structured data	處理結構化資料	構造化データを処理	구조화 데이터 처리	Strukturierte Daten verarbeiten	Traiter les données structurées	Procesar datos estructurados
+解析序列化数据	解析序列化数据	Process structured data	處理結構化資料	構造化データを処理	구조화 데이터 처리	Strukturierte Daten verarbeiten	Traiter les données structurées	Procesar datos estructurados
+生成序列化数据	生成序列化数据	Process structured data	處理結構化資料	構造化データを処理	구조화 데이터 처리	Strukturierte Daten verarbeiten	Traiter les données structurées	Procesar datos estructurados
+查看或设置系统日期	查看或设置系统日期	Read or set the date	查看或設定日期	日付を確認・設定	날짜 확인 또는 설정	Datum anzeigen oder setzen	Lire ou régler la date	Consultar o ajustar la fecha
+设置或列出导出的环境变量	设置或列出导出的环境变量	Set environment variables	設定環境變數	環境変数を設定	환경 변수 설정	Umgebungsvariablen setzen	Définir les variables d’environnement	Definir variables de entorno
+设置当前进程的环境变量	设置当前进程的环境变量	Set environment variables	設定環境變數	環境変数を設定	환경 변수 설정	Umgebungsvariablen setzen	Définir les variables d’environnement	Definir variables de entorno
+查看进程打开的文件	查看进程打开的文件	List open files	列出開啟的檔案	開いているファイルを表示	열린 파일 목록	Offene Dateien anzeigen	Lister les fichiers ouverts	Listar archivos abiertos
+查看或更新网络配置	查看或更新网络配置	Inspect network settings	查看網路設定	ネットワーク設定を確認	네트워크 설정 확인	Netzwerkeinstellungen prüfen	Voir les paramètres réseau	Ver configuración de red
+查看网络适配器	查看网络适配器	Inspect network settings	查看網路設定	ネットワーク設定を確認	네트워크 설정 확인	Netzwerkeinstellungen prüfen	Voir les paramètres réseau	Ver configuración de red
+查询 IP 地址配置	查询 IP 地址配置	Inspect network settings	查看網路設定	ネットワーク設定を確認	네트워크 설정 확인	Netzwerkeinstellungen prüfen	Voir les paramètres réseau	Ver configuración de red
+测试网络连通性	测试网络连通性	Test connectivity	測試網路連線	接続をテスト	연결 테스트	Verbindung testen	Tester la connexion	Probar conexión
+检查网络连接	检查网络连接	Test connectivity	測試網路連線	接続をテスト	연결 테스트	Verbindung testen	Tester la connexion	Probar conexión
+查询 DNS 记录	查询 DNS 记录	Query DNS	查詢 DNS	DNS を照会	DNS 조회	DNS abfragen	Interroger le DNS	Consultar DNS
+列出容器	列出容器	Inspect containers or images	查看容器或映像檔	コンテナやイメージを確認	컨테이너 및 이미지 확인	Container oder Images prüfen	Voir les conteneurs ou images	Ver contenedores o imágenes
+列出容器镜像	列出容器镜像	Inspect containers or images	查看容器或映像檔	コンテナやイメージを確認	컨테이너 및 이미지 확인	Container oder Images prüfen	Voir les conteneurs ou images	Ver contenedores o imágenes
+查询容器或镜像信息	查询容器或镜像信息	Inspect containers or images	查看容器或映像檔	コンテナやイメージを確認	컨테이너 및 이미지 확인	Container oder Images prüfen	Voir les conteneurs ou images	Ver contenedores o imágenes
+拉取容器镜像	拉取容器镜像	Pull a container image	下載容器映像檔	イメージを取得	컨테이너 이미지 받기	Image herunterladen	Télécharger une image	Descargar imagen
+推送镜像至仓库	推送镜像至仓库	Push a container image	推送容器映像檔	イメージをプッシュ	컨테이너 이미지 푸시	Image hochladen	Publier une image	Subir imagen
+创建并启动容器	创建并启动容器	Start a container	啟動容器	コンテナを起動	컨테이너 시작	Container starten	Démarrer un conteneur	Iniciar contenedor
+启动已有容器	启动已有容器	Start a container	啟動容器	コンテナを起動	컨테이너 시작	Container starten	Démarrer un conteneur	Iniciar contenedor
+在运行中的容器内执行命令	在运行中的容器内执行命令	Run a command inside a container	在容器內執行命令	コンテナ内で実行	컨테이너 내 명령 실행	Befehl im Container ausführen	Exécuter dans un conteneur	Ejecutar en un contenedor
+在 Kubernetes 容器内执行命令	在 Kubernetes 容器内执行命令	Run a command inside a container	在容器內執行命令	コンテナ内で実行	컨테이너 내 명령 실행	Befehl im Container ausführen	Exécuter dans un conteneur	Ejecutar en un contenedor
+查看容器日志	查看容器日志	Read container logs	查看容器記錄	コンテナログを表示	컨테이너 로그 확인	Container-Logs lesen	Lire les journaux du conteneur	Leer registros del contenedor
+读取 Kubernetes 容器日志	读取 Kubernetes 容器日志	Read container logs	查看容器記錄	コンテナログを表示	컨테이너 로그 확인	Container-Logs lesen	Lire les journaux du conteneur	Leer registros del contenedor
+停止容器	停止容器	Stop a container	停止容器	コンテナを停止	컨테이너 중지	Container stoppen	Arrêter un conteneur	Detener contenedor
+查询 Kubernetes 资源	查询 Kubernetes 资源	Inspect cluster resources	查看叢集資源	クラスタのリソースを確認	클러스터 리소스 확인	Cluster-Ressourcen prüfen	Inspecter les ressources du cluster	Ver recursos del clúster
+查看 Kubernetes 资源详情	查看 Kubernetes 资源详情	Inspect cluster resources	查看叢集資源	クラスタのリソースを確認	클러스터 리소스 확인	Cluster-Ressourcen prüfen	Inspecter les ressources du cluster	Ver recursos del clúster
+列出 Helm 发布记录	列出 Helm 发布记录	Inspect cluster resources	查看叢集資源	クラスタのリソースを確認	클러스터 리소스 확인	Cluster-Ressourcen prüfen	Inspecter les ressources du cluster	Ver recursos del clúster
+应用 Kubernetes 资源配置	应用 Kubernetes 资源配置	Apply Kubernetes configuration	套用 Kubernetes 設定	Kubernetes 設定を適用	Kubernetes 설정 적용	Kubernetes-Konfiguration anwenden	Appliquer la configuration Kubernetes	Aplicar configuración de Kubernetes
+预览基础设施变更	预览基础设施变更	Preview planned changes	預覽變更	変更をプレビュー	변경 미리 보기	Änderungen ansehen	Prévisualiser les changements	Previsualizar cambios
+预览构建步骤	预览构建步骤	Preview planned changes	預覽變更	変更をプレビュー	변경 미리 보기	Änderungen ansehen	Prévisualiser les changements	Previsualizar cambios
+初始化 Terraform 工作目录	初始化 Terraform 工作目录	Initialize workspace	初始化工作區	作業環境を初期化	작업 공간 초기화	Arbeitsbereich initialisieren	Initialiser l’espace de travail	Inicializar espacio de trabajo
+初始化 Git 仓库	初始化 Git 仓库	Initialize workspace	初始化工作區	作業環境を初期化	작업 공간 초기화	Arbeitsbereich initialisieren	Initialiser l’espace de travail	Inicializar espacio de trabajo
+管理暂存的工作区改动	管理暂存的工作区改动	Manage stashed changes	管理擱置的變更	スタッシュを管理	스태시 관리	Stashes verwalten	Gérer les changements remisés	Gestionar cambios guardados
+应用指定提交	应用指定提交	Integrate Git changes	整合 Git 變更	Git の変更を統合	Git 변경 통합	Git-Änderungen integrieren	Intégrer des changements Git	Integrar cambios Git
+合并 Git 历史	合并 Git 历史	Integrate Git changes	整合 Git 變更	Git の変更を統合	Git 변경 통합	Git-Änderungen integrieren	Intégrer des changements Git	Integrar cambios Git
+创建抵消已有改动的提交	创建抵消已有改动的提交	Revert a commit	撤銷提交	コミットを打ち消す	커밋 되돌리기	Commit rückgängig machen	Annuler un commit	Revertir un commit
+查看或管理 Git 标签	查看或管理 Git 标签	Manage Git repository settings	管理 Git 儲存庫設定	Git リポジトリを管理	Git 저장소 관리	Git-Repository verwalten	Gérer le dépôt Git	Gestionar repositorio Git
+管理 Git 工作树	管理 Git 工作树	Manage Git repository settings	管理 Git 儲存庫設定	Git リポジトリを管理	Git 저장소 관리	Git-Repository verwalten	Gérer le dépôt Git	Gestionar repositorio Git
+读取或修改 Git 配置	读取或修改 Git 配置	Manage Git repository settings	管理 Git 儲存庫設定	Git リポジトリを管理	Git 저장소 관리	Git-Repository verwalten	Gérer le dépôt Git	Gestionar repositorio Git
+管理远程仓库配置	管理远程仓库配置	Manage Git repository settings	管理 Git 儲存庫設定	Git リポジトリを管理	Git 저장소 관리	Git-Repository verwalten	Gérer le dépôt Git	Gestionar repositorio Git
+管理 Git 子模块	管理 Git 子模块	Manage Git repository settings	管理 Git 儲存庫設定	Git リポジトリを管理	Git 저장소 관리	Git-Repository verwalten	Gérer le dépôt Git	Gestionar repositorio Git
+追踪每行代码的最近修改	追踪每行代码的最近修改	Trace line authorship	追蹤逐行變更	行ごとの変更元を確認	줄별 변경 이력 확인	Zeilenhistorie prüfen	Voir l’origine des lignes	Ver autoría por línea
+查看 GitHub 拉取请求	查看 GitHub 拉取请求	Inspect pull requests	查看提取要求	プルリクエストを確認	풀 리퀘스트 확인	Pull Requests anzeigen	Voir les demandes de tirage	Ver solicitudes de cambios
+列出拉取请求	列出拉取请求	Inspect pull requests	查看提取要求	プルリクエストを確認	풀 리퀘스트 확인	Pull Requests anzeigen	Voir les demandes de tirage	Ver solicitudes de cambios
+新建拉取请求	新建拉取请求	Create a pull request	建立提取要求	プルリクエストを作成	풀 리퀘스트 생성	Pull Request erstellen	Créer une demande de tirage	Crear solicitud de cambios
+修改发布版本	修改发布版本	Edit a release	修改發行版本	リリースを編集	릴리스 편집	Release bearbeiten	Modifier une version	Editar versión
+列出工作流运行记录	列出工作流运行记录	Inspect workflow runs	查看工作流程執行記錄	ワークフロー実行を確認	워크플로 실행 확인	Workflow-Läufe prüfen	Voir les exécutions	Ver ejecuciones del flujo
+查看工作流运行结果	查看工作流运行结果	Inspect workflow runs	查看工作流程執行記錄	ワークフロー実行を確認	워크플로 실행 확인	Workflow-Läufe prüfen	Voir les exécutions	Ver ejecuciones del flujo
+读取性能计数器	读取性能计数器	Show performance statistics	查看效能統計	性能統計を表示	성능 통계 확인	Leistungsdaten anzeigen	Afficher les performances	Ver rendimiento
+输出性能统计	输出性能统计	Show performance statistics	查看效能統計	性能統計を表示	성능 통계 확인	Leistungsdaten anzeigen	Afficher les performances	Ver rendimiento
+查看 PowerShell 帮助	查看 PowerShell 帮助	Show command help	查看命令說明	ヘルプを表示	도움말 보기	Hilfe anzeigen	Afficher l’aide	Mostrar ayuda
+查看命令帮助	查看命令帮助	Show command help	查看命令說明	ヘルプを表示	도움말 보기	Hilfe anzeigen	Afficher l’aide	Mostrar ayuda
+查看 Git 命令帮助	查看 Git 命令帮助	Show command help	查看命令說明	ヘルプを表示	도움말 보기	Hilfe anzeigen	Afficher l’aide	Mostrar ayuda
+查看解释器帮助	查看解释器帮助	Show command help	查看命令說明	ヘルプを表示	도움말 보기	Hilfe anzeigen	Afficher l’aide	Mostrar ayuda
+读取访问控制信息	读取访问控制信息	Inspect access permissions	查看存取權限	アクセス権を確認	접근 권한 확인	Zugriffsrechte prüfen	Voir les autorisations	Ver permisos
+丢弃管道输出	丢弃管道输出	Discard pipeline output	捨棄輸出	出力を破棄	출력 버리기	Ausgabe verwerfen	Ignorer la sortie	Descartar salida
+读入 CSV 文件	读入 CSV 文件	Read CSV file	讀取 CSV 檔案	CSV を読み込む	CSV 읽기	CSV lesen	Lire le CSV	Leer CSV
+解压文件	解压文件	Extract an archive	解壓縮檔案	アーカイブを展開	압축 풀기	Archiv entpacken	Extraire une archive	Extraer archivo
+解包归档文件	解包归档文件	Extract an archive	解壓縮檔案	アーカイブを展開	압축 풀기	Archiv entpacken	Extraire une archive	Extraer archivo
+写入剪贴板	写入剪贴板	Write to clipboard	寫入剪貼簿	クリップボードに書き込む	클립보드 쓰기	In Zwischenablage schreiben	Écrire dans le presse-papiers	Escribir en el portapapeles
+查询后台任务	查询后台任务	Inspect background jobs	查看背景工作	バックグラウンドジョブを確認	백그라운드 작업 확인	Hintergrundjobs prüfen	Voir les tâches en arrière-plan	Ver tareas en segundo plano
+读取后台任务结果	读取后台任务结果	Inspect background jobs	查看背景工作	バックグラウンドジョブを確認	백그라운드 작업 확인	Hintergrundjobs prüfen	Voir les tâches en arrière-plan	Ver tareas en segundo plano
+启动后台任务	启动后台任务	Start a background job	啟動背景工作	バックグラウンドジョブを開始	백그라운드 작업 시작	Hintergrundjob starten	Lancer une tâche en arrière-plan	Iniciar tarea en segundo plano
+等待后台任务完成	等待后台任务完成	Wait for completion	等待完成	完了を待機	완료 대기	Auf Abschluss warten	Attendre la fin	Esperar a que termine
+等待进程退出	等待进程退出	Wait for completion	等待完成	完了を待機	완료 대기	Auf Abschluss warten	Attendre la fin	Esperar a que termine
+重启系统服务	重启系统服务	Restart a service	重新啟動服務	サービスを再起動	서비스 다시 시작	Dienst neu starten	Redémarrer un service	Reiniciar servicio
+清理 .NET 构建产物	清理 .NET 构建产物	Clean build output	清理建置產物	ビルド生成物を削除	빌드 결과 정리	Build-Ausgabe bereinigen	Nettoyer les fichiers générés	Limpiar archivos generados
+请求清理构建产物	请求清理构建产物	Clean build output	清理建置產物	ビルド生成物を削除	빌드 결과 정리	Build-Ausgabe bereinigen	Nettoyer les fichiers générés	Limpiar archivos generados
+创建 NuGet 包	创建 NuGet 包	Create a NuGet package	建立 NuGet 套件	NuGet パッケージを作成	NuGet 패키지 생성	NuGet-Paket erstellen	Créer un paquet NuGet	Crear paquete NuGet
+使用模板生成 .NET 项目	使用模板生成 .NET 项目	Create a .NET project	建立 .NET 專案	.NET プロジェクトを作成	.NET 프로젝트 생성	.NET-Projekt erstellen	Créer un projet .NET	Crear proyecto .NET
+查看 .NET 运行环境	查看 .NET 运行环境	Check tool version	查看工具版本	バージョンを確認	버전 확인	Version prüfen	Vérifier la version	Ver versión
+查看工具版本	查看工具版本	Check tool version	查看工具版本	バージョンを確認	버전 확인	Version prüfen	Vérifier la version	Ver versión
+查看解释器版本	查看解释器版本	Check tool version	查看工具版本	バージョンを確認	버전 확인	Version prüfen	Vérifier la version	Ver versión
+检查 Rust 代码	检查 Rust 代码	Check Rust code	檢查 Rust 程式碼	Rust コードを検査	Rust 코드 검사	Rust-Code prüfen	Vérifier le code Rust	Revisar código Rust
+检查 Rust 代码质量	检查 Rust 代码质量	Check Rust code	檢查 Rust 程式碼	Rust コードを検査	Rust 코드 검사	Rust-Code prüfen	Vérifier le code Rust	Revisar código Rust
+检查 Go 代码中的可疑用法	检查 Go 代码中的可疑用法	Check Go code	檢查 Go 程式碼	Go コードを検査	Go 코드 검사	Go-Code prüfen	Vérifier le code Go	Revisar código Go
+检查 Python 代码质量	检查 Python 代码质量	Check Python code	檢查 Python 程式碼	Python コードを検査	Python 코드 검사	Python-Code prüfen	Vérifier le code Python	Revisar código Python
+检查 Python 类型注解	检查 Python 类型注解	Check Python code	檢查 Python 程式碼	Python コードを検査	Python 코드 검사	Python-Code prüfen	Vérifier le code Python	Revisar código Python
+使用 TypeScript 编译器检查或生成代码	使用 TypeScript 编译器检查或生成代码	Check TypeScript code	檢查 TypeScript 程式碼	TypeScript コードを検査	TypeScript 코드 검사	TypeScript-Code prüfen	Vérifier le code TypeScript	Revisar código TypeScript
+检查 JavaScript 或 TypeScript 代码	检查 JavaScript 或 TypeScript 代码	Check JS/TS code	檢查 JS/TS 程式碼	JS/TS コードを検査	JS/TS 코드 검사	JS/TS-Code prüfen	Vérifier le code JS/TS	Revisar código JS/TS
+调用 TypeScript 编译器	调用 TypeScript 编译器	Check TypeScript code	檢查 TypeScript 程式碼	TypeScript コードを検査	TypeScript 코드 검사	TypeScript-Code prüfen	Vérifier le code TypeScript	Revisar código TypeScript
+检查 JavaScript 语法	检查 JavaScript 语法	Check JavaScript code	檢查 JavaScript 程式碼	JavaScript コードを検査	JavaScript 코드 검사	JavaScript-Code prüfen	Vérifier le code JavaScript	Revisar código JavaScript
+格式化 Rust 源码	格式化 Rust 源码	Format Rust files	格式化 Rust 檔案	Rust を整形	Rust 파일 형식 정리	Rust formatieren	Formater les fichiers Rust	Formatear Rust
+格式化 Go 代码	格式化 Go 代码	Format Go files	格式化 Go 檔案	Go を整形	Go 파일 형식 정리	Go formatieren	Formater les fichiers Go	Formatear Go
+格式化 C 或 C++ 代码	格式化 C 或 C++ 代码	Format C/C++ files	格式化 C/C++ 檔案	C/C++ を整形	C/C++ 파일 형식 정리	C/C++ formatieren	Formater les fichiers C/C++	Formatear C/C++
+格式化 Python 代码	格式化 Python 代码	Format Python files	格式化 Python 檔案	Python を整形	Python 파일 형식 정리	Python formatieren	Formater les fichiers Python	Formatear Python
+校验并格式化 JSON	校验并格式化 JSON	Format JSON files	格式化 JSON 檔案	JSON を整形	JSON 파일 형식 정리	JSON formatieren	Formater les fichiers JSON	Formatear JSON
+管理 Go 模块依赖	管理 Go 模块依赖	Manage dependencies	管理相依套件	依存関係を管理	의존성 관리	Abhängigkeiten verwalten	Gérer les dépendances	Gestionar dependencias
+管理 Python 软件包	管理 Python 软件包	Manage dependencies	管理相依套件	依存関係を管理	의존성 관리	Abhängigkeiten verwalten	Gérer les dépendances	Gestionar dependencias
+分析程序运行时行为	分析程序运行时行为	Analyze runtime behavior	分析執行狀況	実行時の動作を解析	런타임 동작 분석	Laufzeitverhalten prüfen	Analyser l’exécution	Analizar ejecución
+启动原生程序调试器	启动原生程序调试器	Start debugger	啟動偵錯工具	デバッガーを起動	디버거 시작	Debugger starten	Lancer le débogueur	Iniciar depurador
+启动 LLDB 调试器	启动 LLDB 调试器	Start debugger	啟動偵錯工具	デバッガーを起動	디버거 시작	Debugger starten	Lancer le débogueur	Iniciar depurador
+列出 Python 软件包	列出 Python 软件包	Inspect installed packages	查看已安裝的套件	インストール済みパッケージを確認	설치된 패키지 확인	Installierte Pakete prüfen	Voir les paquets installés	Ver paquetes instalados
+查询 Python 包信息	查询 Python 包信息	Inspect installed packages	查看已安裝的套件	インストール済みパッケージを確認	설치된 패키지 확인	Installierte Pakete prüfen	Voir les paquets installés	Ver paquetes instalados
+列出 Conda 软件包	列出 Conda 软件包	Inspect installed packages	查看已安裝的套件	インストール済みパッケージを確認	설치된 패키지 확인	Installierte Pakete prüfen	Voir les paquets installés	Ver paquetes instalados
+列出已安装依赖	列出已安装依赖	Inspect installed packages	查看已安裝的套件	インストール済みパッケージを確認	설치된 패키지 확인	Installierte Pakete prüfen	Voir les paquets installés	Ver paquetes instalados
+导出 Python 包版本列表	导出 Python 包版本列表	Export package versions	匯出套件版本	パッケージのバージョンを出力	패키지 버전 내보내기	Paketversionen exportieren	Exporter les versions	Exportar versiones
+激活 Conda 环境	激活 Conda 环境	Activate environment	啟用環境	環境を有効化	환경 활성화	Umgebung aktivieren	Activer l’environnement	Activar entorno
+创建 Conda 环境	创建 Conda 环境	Create a virtual environment	建立虛擬環境	仮想環境を作成	가상 환경 생성	Virtuelle Umgebung erstellen	Créer un environnement virtuel	Crear entorno virtual
+创建 Python 虚拟环境	创建 Python 虚拟环境	Create a virtual environment	建立虛擬環境	仮想環境を作成	가상 환경 생성	Virtuelle Umgebung erstellen	Créer un environnement virtuel	Crear entorno virtual
+同步 Python 项目环境	同步 Python 项目环境	Sync project environment	同步專案環境	プロジェクト環境を同期	프로젝트 환경 동기화	Projektumgebung synchronisieren	Synchroniser l’environnement	Sincronizar entorno
+管理 Jupyter 环境或启动交互式工具	管理 Jupyter 环境或启动交互式工具	Open Jupyter tools	開啟 Jupyter 工具	Jupyter ツールを開く	Jupyter 도구 열기	Jupyter aufrufen	Ouvrir Jupyter	Abrir Jupyter
+格式化源码	格式化源码	Format source code	格式化原始碼	ソースを整形	코드 서식 정리	Quellcode formatieren	Formater le code	Formatear código
+预览前端构建产物	预览前端构建产物	Preview the build	預覽建置結果	ビルドをプレビュー	빌드 미리 보기	Build-Vorschau öffnen	Prévisualiser la compilation	Previsualizar compilación
+启动 PostgreSQL 客户端	启动 PostgreSQL 客户端	Open PostgreSQL client	開啟 PostgreSQL 用戶端	PostgreSQL クライアントを起動	PostgreSQL 클라이언트 시작	PostgreSQL-Client öffnen	Ouvrir le client PostgreSQL	Abrir cliente PostgreSQL
+启动 MySQL 客户端	启动 MySQL 客户端	Open MySQL client	開啟 MySQL 用戶端	MySQL クライアントを起動	MySQL 클라이언트 시작	MySQL-Client öffnen	Ouvrir le client MySQL	Abrir cliente MySQL
+打开 SQLite 数据库工具	打开 SQLite 数据库工具	Open SQLite client	開啟 SQLite 用戶端	SQLite クライアントを起動	SQLite 클라이언트 시작	SQLite-Client öffnen	Ouvrir le client SQLite	Abrir cliente SQLite
+调用 Redis 客户端	调用 Redis 客户端	Open Redis client	開啟 Redis 用戶端	Redis クライアントを起動	Redis 클라이언트 시작	Redis-Client öffnen	Ouvrir le client Redis	Abrir cliente Redis
+启动 MongoDB Shell	启动 MongoDB Shell	Open MongoDB client	開啟 MongoDB 用戶端	MongoDB クライアントを起動	MongoDB 클라이언트 시작	MongoDB-Client öffnen	Ouvrir le client MongoDB	Abrir cliente MongoDB
+查看媒体文件信息	查看媒体文件信息	Inspect media information	查看媒體資訊	メディア情報を確認	미디어 정보 확인	Medieninformationen prüfen	Examiner le média	Ver información multimedia
+前一步成功后	前一步成功后	On success	上一步成功後	成功時	성공 시	Bei Erfolg	Si succès	Si tiene éxito
+前一步失败后	前一步失败后	On failure	失敗時	失敗時	실패 시	Bei Fehler	En cas d’échec	Si falla
+出错时	出错时	On failure	失敗時	失敗時	실패 시	Bei Fehler	En cas d’échec	Si falla
+另行	另行	Separately	另外	別途	별도로	Separat	Séparément	Por separado
+设置 PowerShell 的错误处理方式	设置 PowerShell 的错误处理方式	Set PowerShell error handling	設定 PowerShell 錯誤處理	エラー処理を設定	오류 처리 설정	Fehlerbehandlung festlegen	Configurer la gestion des erreurs	Configurar manejo de errores
+设置外部程序的文本编码	设置外部程序的文本编码	Configure text encoding	設定文字編碼	文字コードを設定	텍스트 인코딩 설정	Textcodierung festlegen	Régler l’encodage	Configurar codificación
+设置终端文本编码	设置终端文本编码	Configure text encoding	設定文字編碼	文字コードを設定	텍스트 인코딩 설정	Textcodierung festlegen	Régler l’encodage	Configurar codificación
+处理文本编码	处理文本编码	Configure text encoding	設定文字編碼	文字コードを設定	텍스트 인코딩 설정	Textcodierung festlegen	Régler l’encodage	Configurar codificación
+定义函数或类型	定义函数或类型	Define functions or types	定義函式或類型	関数や型を定義	함수 또는 형식 정의	Funktionen oder Typen definieren	Définir des fonctions ou types	Definir funciones o tipos
+循环中	循环中	For each iteration	每次迴圈	反復ごと	반복마다	Je Durchlauf	À chaque itération	En cada iteración
+对每一项	对每一项	For each iteration	每次迴圈	反復ごと	반복마다	Je Durchlauf	À chaque itération	En cada iteración
+结束时	结束时	On completion	結束時	終了時	완료 시	Zum Abschluss	À la fin	Al terminar
+尝试	尝试	Try	嘗試	試行	시도	Versuch	Tentative	Intento
+按条件	按条件	Conditionally	依條件	条件に応じて	조건부	Bedingt	Sous condition	Según condición
+以 sudo 身份	以 sudo 身份	Via sudo	透過 sudo	sudo 経由	sudo 사용	Über sudo	Via sudo	Con sudo
+逐项提取或转换数据	逐项提取或转换数据	Process each item	逐項處理	項目ごとに処理	항목별 처리	Einzeln verarbeiten	Traiter chaque élément	Procesar cada elemento
+逐项处理结果	逐项处理结果	Process each item	逐項處理	項目ごとに処理	항목별 처리	Einzeln verarbeiten	Traiter chaque élément	Procesar cada elemento
+查询 SSH 客户端信息	查询 SSH 客户端信息	Inspect SSH client	查看 SSH 用戶端	SSH クライアントを確認	SSH 클라이언트 확인	SSH-Client prüfen	Vérifier le client SSH	Consultar cliente SSH
+建立 SSH 连接，不启动远程命令	建立 SSH 连接，不启动远程命令	Connect without a remote command	連線但不執行遠端命令	リモートコマンドなしで接続	원격 명령 없이 연결	Ohne Remote-Befehl verbinden	Connexion sans commande distante	Conectar sin comando remoto
+打开交互式 SSH 会话	打开交互式 SSH 会话	Start interactive SSH session	開啟互動式 SSH 連線	対話型 SSH を開始	대화형 SSH 시작	Interaktive SSH-Sitzung starten	Ouvrir une session SSH interactive	Abrir sesión SSH interactiva
+在 SSH 远端	在 SSH 远端	Remote SSH	SSH 遠端	SSH 接続先	SSH 원격	SSH-Server	Serveur SSH	Servidor SSH
+查看 WSL 配置或发行版状态	查看 WSL 配置或发行版状态	Inspect WSL status	查看 WSL 狀態	WSL の状態を確認	WSL 상태 확인	WSL-Status prüfen	Vérifier WSL	Ver estado de WSL
+注销 WSL 发行版，删除对应数据	注销 WSL 发行版，删除对应数据	Unregister WSL distribution and delete its data	註銷 WSL 發行版並刪除資料	WSL 登録とデータを削除	WSL 배포판 등록 해제 및 데이터 삭제	WSL-Distribution und Daten löschen	Désinscrire la distribution WSL et supprimer ses données	Quitar distribución WSL y borrar datos
+请求停止 WSL 实例	请求停止 WSL 实例	Stop WSL	停止 WSL	WSL を停止	WSL 중지	WSL stoppen	Arrêter WSL	Detener WSL
+启动 WSL	启动 WSL	Start WSL	啟動 WSL	WSL を起動	WSL 시작	WSL starten	Démarrer WSL	Iniciar WSL
+在 WSL 中	在 WSL 中	In WSL	WSL 內	WSL 内	WSL에서	In WSL	Dans WSL	En WSL
+请求运行编码后的 PowerShell 脚本	请求运行编码后的 PowerShell 脚本	Run encoded PowerShell code	執行編碼的 PowerShell 指令碼	エンコード済み PowerShell を実行	인코딩된 PowerShell 코드 실행	Codiertes PowerShell-Skript ausführen	Exécuter du PowerShell encodé	Ejecutar PowerShell codificado
+使用正则表达式处理文本	使用正则表达式处理文本	Match a regular expression	比對規則運算式	正規表現で照合	정규식 일치 검색	Regulären Ausdruck prüfen	Rechercher par expression régulière	Buscar con expresión regular
+用正则表达式搜索匹配行	用正则表达式搜索匹配行	Match a regular expression	比對規則運算式	正規表現で照合	정규식 일치 검색	Regulären Ausdruck prüfen	Rechercher par expression régulière	Buscar con expresión regular
+进行数值计算	进行数值计算	Calculate values	數值計算	数値計算	수치 계산	Werte berechnen	Calculer des valeurs	Calcular valores
+解码 Base64 数据	解码 Base64 数据	Decode Base64	解碼 Base64	Base64 を復号	Base64 디코딩	Base64 decodieren	Décoder Base64	Decodificar Base64
+将数据编码为 Base64	将数据编码为 Base64	Encode as Base64	編碼為 Base64	Base64 に変換	Base64 인코딩	Base64 codieren	Encoder en Base64	Codificar en Base64
+请求删除文件或目录	请求删除文件或目录	Delete specified items	刪除指定項目	指定項目を削除	지정 항목 삭제	Angegebene Elemente löschen	Supprimer les éléments ciblés	Eliminar elementos indicados
+请求删除指定项目	请求删除指定项目	Delete specified items	刪除指定項目	指定項目を削除	지정 항목 삭제	Angegebene Elemente löschen	Supprimer les éléments ciblés	Eliminar elementos indicados
+删除文件	删除文件	Delete specified items	刪除指定項目	指定項目を削除	지정 항목 삭제	Angegebene Elemente löschen	Supprimer les éléments ciblés	Eliminar elementos indicados
+删除指定路径	删除指定路径	Delete specified items	刪除指定項目	指定項目を削除	지정 항목 삭제	Angegebene Elemente löschen	Supprimer les éléments ciblés	Eliminar elementos indicados
+预估 Slurm 作业调度，不提交作业	预估 Slurm 作业调度，不提交作业	Simulate Slurm scheduling only	僅模擬 Slurm 排程	Slurm のスケジュールを試算	Slurm 일정 모의 실행	Slurm-Planung simulieren	Simuler la planification Slurm	Simular planificación Slurm
+试算 Slurm 调度，不启动任务	试算 Slurm 调度，不启动任务	Simulate Slurm scheduling only	僅模擬 Slurm 排程	Slurm のスケジュールを試算	Slurm 일정 모의 실행	Slurm-Planung simulieren	Simuler la planification Slurm	Simular planificación Slurm
+通过 Slurm 启动交互式任务	通过 Slurm 启动交互式任务	Start interactive Slurm task	啟動互動式 Slurm 工作	Slurm 対話型タスクを起動	대화형 Slurm 작업 시작	Interaktiven Slurm-Task starten	Lancer une tâche Slurm interactive	Iniciar tarea Slurm interactiva
+请求 # 个节点	请求 # 个节点	Nodes #	節點數 #	ノード数 #	노드 수 #	Knoten #	Nœuds #	Nodos #
+请求 # 个任务	请求 # 个任务	Tasks #	工作數 #	タスク数 #	태스크 수 #	Tasks #	Tâches #	Tareas #
+每节点 # 个任务	每节点 # 个任务	Tasks per node #	每節點工作數 #	ノード当たりのタスク数 #	노드당 태스크 #	Tasks pro Knoten #	Tâches par nœud #	Tareas por nodo #
+每任务 # 个 CPU	每任务 # 个 CPU	CPUs per task #	每工作 CPU 數 #	タスク当たりの CPU 数 #	태스크당 CPU #	CPUs pro Task #	CPU par tâche #	CPU por tarea #
+请求 # 块 GPU	请求 # 块 GPU	GPUs #	GPU 數 #	GPU 数 #	GPU 수 #	GPUs #	GPU #	GPU #
+每节点 # 块 GPU	每节点 # 块 GPU	GPUs per node #	每節點 GPU 數 #	ノード当たりの GPU 数 #	노드당 GPU #	GPUs pro Knoten #	GPU par nœud #	GPU por nodo #
+每节点申请 # 块 GPU	每节点申请 # 块 GPU	GPUs per node #	每節點 GPU 數 #	ノード当たりの GPU 数 #	노드당 GPU #	GPUs pro Knoten #	GPU par nœud #	GPU por nodo #
+每任务 # 块 GPU	每任务 # 块 GPU	GPUs per task #	每工作 GPU 數 #	タスク当たりの GPU 数 #	태스크당 GPU #	GPUs pro Task #	GPU par tâche #	GPU por tarea #
+请求节点全部可用内存	请求节点全部可用内存	All node memory	節點全部記憶體	ノードの全メモリ	노드 메모리 전체	Gesamter Knotenspeicher	Toute la mémoire du nœud	Toda la memoria del nodo
+每节点内存 #	每节点内存 #	Memory per node #	每節點記憶體 #	ノード当たりのメモリ #	노드당 메모리 #	Speicher pro Knoten #	Mémoire par nœud #	Memoria por nodo #
+请求不设时间上限	请求不设时间上限	No time limit requested	不設時間上限	時間制限なしを要求	시간 무제한 요청	Ohne Zeitlimit	Sans limite de temps	Sin límite de tiempo
+时限 #	时限 #	Time limit #	時限 #	制限時間 #	시간 제한 #	Zeitlimit #	Durée maximale #	Límite de tiempo #
+申请独占资源	申请独占资源	Request exclusive resources	申請獨佔資源	占有リソースを要求	독점 자원 요청	Exklusive Ressourcen anfordern	Demander des ressources exclusives	Solicitar recursos exclusivos
+使用作业数组	使用作业数组	Job array	作業陣列	ジョブ配列	작업 배열	Job-Array	Tableau de jobs	Matriz de trabajos
+设置作业依赖	设置作业依赖	Set job dependencies	設定作業相依性	ジョブの依存関係を設定	작업 의존성 설정	Jobabhängigkeiten festlegen	Définir les dépendances	Definir dependencias
+启动 MPI 并行程序	启动 MPI 并行程序	Launch MPI processes	啟動 MPI 平行程序	MPI 並列実行	MPI 병렬 실행	MPI-Prozesse starten	Lancer des processus MPI	Iniciar procesos MPI
+请求 # 个进程	请求 # 个进程	Processes #	處理程序數 #	プロセス数 #	프로세스 수 #	Prozesse #	Processus #	Procesos #
+允许进程数超过可用槽位	允许进程数超过可用槽位	Allow oversubscription	允許超額配置	オーバーサブスクライブを許可	초과 할당 허용	Überbelegung erlauben	Autoriser la surallocation	Permitir sobreasignación
+使用 PETSc 求解参数	使用 PETSc 求解参数	Use PETSc solver options	使用 PETSc 求解器參數	PETSc 設定を使用	PETSc 솔버 설정	PETSc-Optionen verwenden	Utiliser les options PETSc	Usar opciones de PETSc
+使用共轭梯度法	使用共轭梯度法	Solver CG	求解器 CG	解法 CG	솔버 CG	Löser CG	Solveur CG	Método CG
+使用 GMRES 迭代	使用 GMRES 迭代	Solver GMRES	求解器 GMRES	解法 GMRES	솔버 GMRES	Löser GMRES	Solveur GMRES	Método GMRES
+使用灵活 GMRES 迭代	使用灵活 GMRES 迭代	Solver FGMRES	求解器 FGMRES	解法 FGMRES	솔버 FGMRES	Löser FGMRES	Solveur FGMRES	Método FGMRES
+使用 BiCGStab 迭代	使用 BiCGStab 迭代	Solver BiCGStab	求解器 BiCGStab	解法 BiCGStab	솔버 BiCGStab	Löser BiCGStab	Solveur BiCGStab	Método BiCGStab
+指定 Krylov 求解方法	指定 Krylov 求解方法	Solver Krylov	求解器 Krylov	解法 Krylov	솔버 Krylov	Löser Krylov	Solveur Krylov	Método Krylov
+只应用预条件器	只应用预条件器	Preconditioner only	僅套用預條件器	前処理のみ	전처리만 적용	Nur Vorkonditionierer	Préconditionneur seul	Solo precondicionador
+禁用预条件	禁用预条件	Disable preconditioning	停用預條件器	前処理を無効化	전처리 끄기	Vorkonditionierung deaktivieren	Désactiver le préconditionnement	Desactivar precondicionamiento
+使用 Jacobi 预条件	使用 Jacobi 预条件	Preconditioner Jacobi	預條件器 Jacobi	前処理 Jacobi	전처리 Jacobi	Vorkonditionierer Jacobi	Préconditionneur Jacobi	Precondicionador Jacobi
+使用不完全 LU 预条件	使用不完全 LU 预条件	Preconditioner ILU	預條件器 ILU	前処理 ILU	전처리 ILU	Vorkonditionierer ILU	Préconditionneur ILU	Precondicionador ILU
+使用 LU 分解	使用 LU 分解	Preconditioner LU	預條件器 LU	前処理 LU	전처리 LU	Vorkonditionierer LU	Préconditionneur LU	Precondicionador LU
+使用代数多重网格预条件	使用代数多重网格预条件	Preconditioner AMG	預條件器 AMG	前処理 AMG	전처리 AMG	Vorkonditionierer AMG	Préconditionneur AMG	Precondicionador AMG
+使用 HYPRE 预条件	使用 HYPRE 预条件	Preconditioner HYPRE	預條件器 HYPRE	前処理 HYPRE	전처리 HYPRE	Vorkonditionierer HYPRE	Préconditionneur HYPRE	Precondicionador HYPRE
+使用加性 Schwarz 预条件	使用加性 Schwarz 预条件	Preconditioner Schwarz	預條件器 Schwarz	前処理 Schwarz	전처리 Schwarz	Vorkonditionierer Schwarz	Préconditionneur Schwarz	Precondicionador Schwarz
+指定预条件器	指定预条件器	Preconditioner PETSc	預條件器 PETSc	前処理 PETSc	전처리 PETSc	Vorkonditionierer PETSc	Préconditionneur PETSc	Precondicionador PETSc
+相对容差 #	相对容差 #	Relative tolerance #	相對容許誤差 #	相対許容誤差 #	상대 허용 오차 #	Relative Toleranz #	Tolérance relative #	Tolerancia relativa #
+最多迭代 # 次	最多迭代 # 次	Maximum iterations #	最大迭代次數 #	最大反復回数 #	최대 반복 횟수 #	Max. Iterationen #	Itérations max. #	Iteraciones máx. #
+输出 PETSc 真残差	输出 PETSc 真残差	Report true PETSc residual	輸出 PETSc 真實殘差	PETSc の真の残差を出力	PETSc 실제 잔차 출력	Wahres PETSc-Residuum ausgeben	Afficher le résidu réel PETSc	Mostrar residuo real de PETSc
+输出 PETSc 迭代残差	输出 PETSc 迭代残差	Monitor solver residuals	監視求解殘差	残差を監視	잔차 모니터링	Residuen überwachen	Suivre les résidus	Supervisar residuos
+监视非线性求解残差	监视非线性求解残差	Monitor solver residuals	監視求解殘差	残差を監視	잔차 모니터링	Residuen überwachen	Suivre les résidus	Supervisar residuos
+监视时间步进	监视时间步进	Monitor time steps	監視時間步進	時間ステップを監視	시간 단계 모니터링	Zeitschritte überwachen	Suivre les pas de temps	Supervisar pasos temporales
+输出收敛或发散原因	输出收敛或发散原因	Report convergence reason	輸出收斂原因	収束理由を出力	수렴 이유 출력	Konvergenzgrund ausgeben	Indiquer la raison de convergence	Mostrar motivo de convergencia
+预览 PowerShell 操作的影响	预览 PowerShell 操作的影响	Preview changes only	僅預覽變更	変更のプレビューのみ	변경 미리 보기만	Nur Vorschau	Aperçu uniquement	Solo vista previa
+预览 Git 操作	预览 Git 操作	Preview changes only	僅預覽變更	変更のプレビューのみ	변경 미리 보기만	Nur Vorschau	Aperçu uniquement	Solo vista previa
+查看 Slurm 作业 # 的队列状态	查看 Slurm 作业 # 的队列状态	Check Slurm job #	查詢 Slurm 作業 #	Slurm ジョブ # を確認	Slurm 작업 # 조회	Slurm-Job # prüfen	Voir le job Slurm #	Ver trabajo Slurm #
+查询排队中的 Slurm 作业	查询排队中的 Slurm 作业	List pending jobs	列出排隊作業	待機ジョブを表示	대기 작업 확인	Wartende Jobs anzeigen	Lister les jobs en attente	Ver trabajos en espera
+查询运行中的 Slurm 作业	查询运行中的 Slurm 作业	List running jobs	列出執行中作業	実行中のジョブを表示	실행 중인 작업 확인	Laufende Jobs anzeigen	Lister les jobs actifs	Ver trabajos activos
+查询当前用户的 Slurm 作业	查询当前用户的 Slurm 作业	Show my jobs	查看自己的作業	自分のジョブを表示	내 작업 표시	Eigene Jobs anzeigen	Voir mes jobs	Ver mis trabajos
+查询指定用户的 Slurm 作业	查询指定用户的 Slurm 作业	Show jobs for a user	查看指定使用者的作業	指定ユーザーのジョブを確認	지정 사용자 작업 확인	Jobs eines Benutzers anzeigen	Voir les jobs de l’utilisateur	Ver trabajos de un usuario
+查看 Slurm 作业 # 的记账记录	查看 Slurm 作业 # 的记账记录	Read accounting for job #	查看作業 # 的記錄	ジョブ # の履歴を表示	작업 # 이력 조회	Abrechnung für Job # prüfen	Voir l’historique du job #	Ver historial del trabajo #
+向指定 Slurm 作业发送信号	向指定 Slurm 作业发送信号	Send a signal	傳送訊號	シグナルを送信	신호 전송	Signal senden	Envoyer un signal	Enviar señal
+向进程发送信号	向进程发送信号	Send a signal	傳送訊號	シグナルを送信	신호 전송	Signal senden	Envoyer un signal	Enviar señal
+请求取消符合用户筛选条件的 Slurm 作业	请求取消符合用户筛选条件的 Slurm 作业	Cancel matching Slurm jobs	取消符合條件的 Slurm 作業	該当する Slurm ジョブを取消	해당 Slurm 작업 취소	Passende Slurm-Jobs abbrechen	Annuler les jobs Slurm ciblés	Cancelar trabajos Slurm seleccionados
+请求取消指定的 Slurm 作业	请求取消指定的 Slurm 作业	Cancel matching Slurm jobs	取消符合條件的 Slurm 作業	該当する Slurm ジョブを取消	해당 Slurm 작업 취소	Passende Slurm-Jobs abbrechen	Annuler les jobs Slurm ciblés	Cancelar trabajos Slurm seleccionados
+请求取消 Slurm 作业 #	请求取消 Slurm 作业 #	Cancel Slurm job #	取消 Slurm 作業 #	Slurm ジョブ # を取消	Slurm 작업 # 취소	Slurm-Job # abbrechen	Annuler le job Slurm #	Cancelar trabajo Slurm #
+查询 Slurm 作业详情	查询 Slurm 作业详情	Inspect Slurm job details	查看 Slurm 作業詳情	Slurm ジョブ詳細を表示	Slurm 작업 상세 조회	Slurm-Jobdetails prüfen	Voir les détails du job Slurm	Ver detalles del trabajo Slurm
+查询 Slurm 计算节点详情	查询 Slurm 计算节点详情	Inspect cluster configuration	查看叢集設定	クラスタ設定を確認	클러스터 설정 조회	Clusterkonfiguration prüfen	Vérifier le cluster	Consultar configuración del clúster
+查看 Slurm 分区配置	查看 Slurm 分区配置	Inspect cluster configuration	查看叢集設定	クラスタ設定を確認	클러스터 설정 조회	Clusterkonfiguration prüfen	Vérifier le cluster	Consultar configuración del clúster
+请求修改 Slurm 配置或作业属性	请求修改 Slurm 配置或作业属性	Change Slurm configuration	修改 Slurm 設定	Slurm 設定を変更	Slurm 설정 변경	Slurm-Konfiguration ändern	Modifier Slurm	Cambiar configuración de Slurm
+暂挂排队作业	暂挂排队作业	Hold or suspend a job	暫停作業	ジョブを保留・停止	작업 보류 또는 중지	Job anhalten	Suspendre le job	Suspender trabajo
+暂停 Slurm 作业	暂停 Slurm 作业	Hold or suspend a job	暫停作業	ジョブを保留・停止	작업 보류 또는 중지	Job anhalten	Suspendre le job	Suspender trabajo
+解除作业暂挂	解除作业暂挂	Release or resume a job	恢復作業	ジョブを再開	작업 재개	Job freigeben oder fortsetzen	Reprendre le job	Reanudar trabajo
+恢复 Slurm 作业	恢复 Slurm 作业	Release or resume a job	恢復作業	ジョブを再開	작업 재개	Job freigeben oder fortsetzen	Reprendre le job	Reanudar trabajo
+请求将作业重新排队	请求将作业重新排队	Requeue a job	將作業重新排隊	ジョブを再投入	작업 다시 대기	Job erneut einreihen	Remettre en file	Volver a encolar
+加载软件模块	加载软件模块	Load environment modules	載入環境模組	環境モジュールを読み込む	환경 모듈 로드	Module laden	Charger les modules	Cargar módulos
+卸载当前环境中的软件模块	卸载当前环境中的软件模块	Unload environment modules	卸載環境模組	環境モジュールを解除	환경 모듈 해제	Module entladen	Décharger les modules	Descargar módulos
+卸载指定软件模块	卸载指定软件模块	Unload environment modules	卸載環境模組	環境モジュールを解除	환경 모듈 해제	Module entladen	Décharger les modules	Descargar módulos
+列出已加载的模块	列出已加载的模块	Inspect environment modules	查看環境模組	環境モジュールを確認	환경 모듈 확인	Module anzeigen	Voir les modules	Consultar módulos
+搜索可用软件模块	搜索可用软件模块	Inspect environment modules	查看環境模組	環境モジュールを確認	환경 모듈 확인	Module anzeigen	Voir les modules	Consultar módulos
+@local	运行当前目录下的程序 #	Run # from the current directory	執行目前目錄的 #	現在のフォルダーから # を実行	현재 폴더에서 # 실행	# im Arbeitsordner starten	Exécuter # du dossier courant	Ejecutar # desde la carpeta actual
+@binary	运行程序 #	Run program #	執行程式 #	プログラム # を実行	프로그램 # 실행	Programm # starten	Lancer le programme #	Ejecutar programa #
+@unnamed	按路径运行程序	Run a program by path	透過路徑執行程式	パス指定でプログラムを実行	경로로 프로그램 실행	Programm per Pfad starten	Exécuter un programme par son chemin	Ejecutar programa por ruta
+@size	规模参数 #	Size argument #	規模參數 #	サイズ引数 #	크기 인수 #	Größenparameter #	Paramètre de taille #	Parámetro de tamaño #
+@verify	传入校验选项	Pass the verification flag	傳入驗證選項	検証オプションを渡す	검증 옵션 전달	Prüfoption übergeben	Passer l’option de vérification	Pasar opción de verificación
+@threads	线程数参数 #	Thread count argument #	執行緒數參數 #	スレッド数の引数 #	스레드 수 인수 #	Thread-Anzahl #	Nombre de threads #	Número de hilos #
+@script	运行 # 脚本	Run a # script	執行 # 指令碼	# スクリプトを実行	# 스크립트 실행	#-Skript ausführen	Exécuter un script #	Ejecutar script #
+@compile	编译 # 代码	Compile # code	編譯 # 程式碼	# コードをコンパイル	# 코드 컴파일	#-Code kompilieren	Compiler du code #	Compilar código #
+@run	运行 # 程序	Run a # program	執行 # 程式	# プログラムを実行	# 프로그램 실행	#-Programm starten	Exécuter un programme #	Ejecutar programa #
+@build	构建 # 项目	Build a # project	建置 # 專案	# プロジェクトをビルド	# 프로젝트 빌드	#-Projekt bauen	Compiler un projet #	Compilar proyecto #
+@test	运行 # 测试	Run # tests	執行 # 測試	# テストを実行	# 테스트 실행	#-Tests ausführen	Exécuter les tests #	Ejecutar pruebas de #
+@check	检查 # 代码	Check # code	檢查 # 程式碼	# コードを検査	# 코드 검사	#-Code prüfen	Vérifier le code #	Comprobar código #
+@install	安装 # 软件包	Install # packages	安裝 # 套件	# パッケージをインストール	# 패키지 설치	#-Pakete installieren	Installer les paquets #	Instalar paquetes de #
+@more	共 # 项操作	# actions in total	共 # 項操作	合計 # 操作	총 #개 작업	# Schritte insgesamt	# opérations au total	# operaciones en total
+@partial	部分操作	Partial	部分操作	一部のみ	일부 작업	Teilweise	Analyse partielle	Análisis parcial
+读取文件最后 # 行	读取文件最后 # 行	Read last # lines	讀取最後 # 行	末尾 # 行を読む	마지막 #줄 읽기	Letzte # Zeilen lesen	Lire les # dernières lignes	Leer últimas # líneas
+读取末尾 # 行	读取末尾 # 行	Read last # lines	讀取最後 # 行	末尾 # 行を読む	마지막 #줄 읽기	Letzte # Zeilen lesen	Lire les # dernières lignes	Leer últimas # líneas
+读取文件开头 # 行	读取文件开头 # 行	Read first # lines	讀取開頭 # 行	先頭 # 行を読む	처음 #줄 읽기	Erste # Zeilen lesen	Lire les # premières lignes	Leer primeras # líneas
+读取开头 # 行	读取开头 # 行	Read first # lines	讀取開頭 # 行	先頭 # 行を読む	처음 #줄 읽기	Erste # Zeilen lesen	Lire les # premières lignes	Leer primeras # líneas
+跳过前 # 项，取接下来的 # 项	跳过前 # 项，取接下来的 # 项	Skip # items and take #	略過 # 項後取得 # 項	# 件飛ばして # 件取得	#개 건너뛰고 #개 선택	# überspringen und # auswählen	Ignorer # éléments puis prendre #	Omitir # y tomar #
+取前 # 项	取前 # 项	Select first # items	取前 # 項	先頭 # 件を選択	처음 #개 선택	Erste # auswählen	Sélectionner les # premiers	Elegir los primeros #
+取最后 # 项	取最后 # 项	Select last # items	取最後 # 項	末尾 # 件を選択	마지막 #개 선택	Letzte # auswählen	Sélectionner les # derniers	Elegir los últimos #
+跳过前 # 项	跳过前 # 项	Skip # items	略過 # 項	# 件飛ばす	#개 건너뛰기	# überspringen	Ignorer # éléments	Omitir # elementos
+提取指定属性的值	提取指定属性的值	Select properties or records	選取屬性或記錄	プロパティや項目を選択	속성 또는 레코드 선택	Eigenschaften oder Einträge auswählen	Sélectionner les propriétés ou éléments	Seleccionar propiedades o registros
+选取指定的属性或记录	选取指定的属性或记录	Select properties or records	選取屬性或記錄	プロパティや項目を選択	속성 또는 레코드 선택	Eigenschaften oder Einträge auswählen	Sélectionner les propriétés ou éléments	Seleccionar propiedades o registros
+暂停 # 秒	暂停 # 秒	Wait # s	暫停 # 秒	# 秒待機	#초 대기	# s warten	Attendre # s	Esperar # s
+暂停 # 毫秒	暂停 # 毫秒	Wait # ms	暫停 # 毫秒	# ミリ秒待機	#ms 대기	# ms warten	Attendre # ms	Esperar # ms
+下载数据并写入文件，可能覆盖原内容	下载数据并写入文件，可能覆盖原内容	Download to disk, possibly overwriting a file	下載至本機，可能覆寫檔案	ダウンロード時に上書きの可能性あり	다운로드 시 기존 파일 덮어쓰기 가능	Download kann Datei überschreiben	Téléchargement avec risque d’écrasement	Descarga con posible sobrescritura
+请求网络资源并写入本地文件	请求网络资源并写入本地文件	Download to disk, possibly overwriting a file	下載至本機，可能覆寫檔案	ダウンロード時に上書きの可能性あり	다운로드 시 기존 파일 덮어쓰기 가능	Download kann Datei überschreiben	Téléchargement avec risque d’écrasement	Descarga con posible sobrescritura
+发送 HTTP 删除请求	发送 HTTP 删除请求	Send HTTP DELETE request	傳送 HTTP DELETE 要求	HTTP DELETE を送信	HTTP DELETE 요청 전송	HTTP DELETE senden	Envoyer une requête DELETE	Enviar solicitud DELETE
+向服务发送 HTTP 请求	向服务发送 HTTP 请求	Request a network resource	請求網路資源	ネットワークリソースを要求	네트워크 리소스 요청	Netzwerkressource anfordern	Demander une ressource réseau	Solicitar recurso de red
+从网络请求数据	从网络请求数据	Request a network resource	請求網路資源	ネットワークリソースを要求	네트워크 리소스 요청	Netzwerkressource anfordern	Demander une ressource réseau	Solicitar recurso de red
+请求网络资源	请求网络资源	Request a network resource	請求網路資源	ネットワークリソースを要求	네트워크 리소스 요청	Netzwerkressource anfordern	Demander une ressource réseau	Solicitar recurso de red
+向网络服务提交数据	向网络服务提交数据	Submit data to a service	傳送資料至服務	サービスにデータを送信	서비스로 데이터 전송	Daten an Dienst senden	Envoyer les données au service	Enviar datos al servicio
+请求递归删除指定路径及其内容	请求递归删除指定路径及其内容	Delete a directory and its contents	刪除目錄及其內容	ディレクトリと中身を削除	폴더와 내용 삭제	Ordner samt Inhalt löschen	Supprimer le dossier et son contenu	Eliminar carpeta y contenido
+递归删除目录	递归删除目录	Delete a directory and its contents	刪除目錄及其內容	ディレクトリと中身を削除	폴더와 내용 삭제	Ordner samt Inhalt löschen	Supprimer le dossier et son contenu	Eliminar carpeta y contenido
+列出可搜索的文件	列出可搜索的文件	List matching files	列出相符檔案	対象ファイルを表示	일치하는 파일 표시	Passende Dateien auflisten	Lister les fichiers correspondants	Listar archivos coincidentes
+列出包含匹配内容的文件	列出包含匹配内容的文件	List matching files	列出相符檔案	対象ファイルを表示	일치하는 파일 표시	Passende Dateien auflisten	Lister les fichiers correspondants	Listar archivos coincidentes
+统计各文件的匹配行数	统计各文件的匹配行数	Count matching lines	統計相符行數	一致する行数を集計	일치하는 줄 수 계산	Trefferzeilen zählen	Compter les lignes trouvées	Contar líneas coincidentes
+搜索文本并显示行号	搜索文本并显示行号	Search text with line numbers	搜尋文字並顯示行號	行番号付きで検索	줄 번호와 함께 검색	Mit Zeilennummern suchen	Rechercher avec numéros de ligne	Buscar con números de línea
+使用 sed 原地修改文件	使用 sed 原地修改文件	Edit files in place with sed	使用 sed 直接修改檔案	sed で直接書き換え	sed로 파일 직접 수정	Mit sed direkt bearbeiten	Modifier les fichiers avec sed	Modificar archivos con sed
+检查改动中的空白错误和冲突标记	检查改动中的空白错误和冲突标记	Check whitespace and conflict markers	檢查空白與衝突標記	空白と競合マーカーを検査	공백과 충돌 표시 검사	Leerraum und Konfliktmarken prüfen	Vérifier espaces et conflits	Comprobar espacios y conflictos
+查看已暂存的改动	查看已暂存的改动	Inspect staged changes	查看暫存變更	ステージ済みの変更を確認	스테이징된 변경 확인	Vorgemerkte Änderungen prüfen	Voir les changements indexés	Ver cambios preparados
+比较 Git 文件差异	比较 Git 文件差异	Compare Git changes	比較 Git 變更	Git の差分を比較	Git 변경 비교	Git-Änderungen vergleichen	Comparer les changements Git	Comparar cambios Git
+，仅列出文件名	，仅列出文件名	File names only	僅檔名	ファイル名のみ	파일 이름만	Nur Dateinamen	Noms de fichiers seuls	Solo nombres
+修改最近的 Git 提交	修改最近的 Git 提交	Amend the latest commit	修改最新提交	直前のコミットを修正	최근 커밋 수정	Letzten Commit ändern	Modifier le dernier commit	Modificar último commit
+回退到上一提交，丢弃已跟踪文件中未提交的修改	回退到上一提交，丢弃已跟踪文件中未提交的修改	Move back one commit and discard uncommitted tracked changes	回退一個提交並捨棄已追蹤檔案的未提交變更	1 コミット戻り追跡中の未コミット変更を破棄	한 커밋 되돌리고 추적 파일의 미커밋 변경 삭제	Einen Commit zurücksetzen und lokale Änderungen verwerfen	Reculer d’un commit et perdre les modifications suivies non validées	Retroceder un commit y descartar cambios locales en archivos rastreados
+重置工作区和暂存区，丢弃已跟踪文件中未提交的修改	重置工作区和暂存区，丢弃已跟踪文件中未提交的修改	Reset the index and discard uncommitted tracked changes	重設暫存區並捨棄已追蹤檔案的未提交變更	インデックスをリセットし未コミット変更を破棄	인덱스 초기화 및 추적 중인 변경 삭제	Index zurücksetzen und lokale Änderungen verwerfen	Réinitialiser l’index et abandonner les changements locaux suivis	Restablecer índice y descartar cambios locales en archivos rastreados
+移动分支指针，保留暂存区和工作区	移动分支指针，保留暂存区和工作区	Move HEAD without changing the index or working tree	移動 HEAD 並保留暫存區與工作區	作業ツリーとインデックスを保ち HEAD を移動	인덱스와 작업 트리를 유지하고 HEAD 이동	HEAD verschieben und Arbeitsbaum und Index behalten	Déplacer HEAD en conservant l’index et les fichiers	Mover HEAD conservando índice y archivos
+重置 Git 引用或暂存区	重置 Git 引用或暂存区	Reset Git references or index	重設 Git 參照或暫存區	Git 参照またはインデックスをリセット	Git 참조 또는 인덱스 재설정	Git-Referenzen oder Index zurücksetzen	Réinitialiser les références ou l’index	Restablecer referencias o índice
+请求删除远程引用	请求删除远程引用	Delete remote reference	刪除遠端參照	リモート参照を削除	원격 참조 삭제	Remote-Referenz löschen	Supprimer la référence distante	Eliminar referencia remota
+请求强制推送，可能改写远程分支历史	请求强制推送，可能改写远程分支历史	Force push may rewrite remote history	強制推送可能改寫遠端歷史	強制プッシュで履歴を上書きする可能性あり	강제 푸시로 원격 기록 변경 가능	Force-Push kann Remote-Verlauf überschreiben	L’envoi forcé peut réécrire l’historique distant	El envío forzado puede reescribir el historial remoto
+预览要清理的未跟踪文件	预览要清理的未跟踪文件	Preview cleanup without deleting files	預覽清理，不刪除檔案	削除せずクリーンアップを確認	삭제 없이 정리 미리 보기	Bereinigung ohne Löschen anzeigen	Prévisualiser sans supprimer	Previsualizar sin eliminar
+请求清理未跟踪文件，包括被忽略的内容	请求清理未跟踪文件，包括被忽略的内容	Delete untracked and ignored files	刪除未追蹤與忽略的檔案	未追跡ファイルと無視ファイルを削除	미추적 및 무시 파일 삭제	Unversionierte und ignorierte Dateien löschen	Supprimer les fichiers non suivis et ignorés	Borrar archivos sin seguimiento e ignorados
+请求清理未跟踪文件	请求清理未跟踪文件	Delete untracked files	刪除未追蹤的檔案	未追跡ファイルを削除	미추적 파일 삭제	Unversionierte Dateien löschen	Supprimer les fichiers non suivis	Borrar archivos sin seguimiento
+查看当前 Git 分支	查看当前 Git 分支	Show current branch	查看目前分支	現在のブランチを表示	현재 브랜치 확인	Aktuellen Branch anzeigen	Afficher la branche actuelle	Ver rama actual
+请求删除本地分支	请求删除本地分支	Delete local branch	刪除本機分支	ローカルブランチを削除	로컬 브랜치 삭제	Lokalen Branch löschen	Supprimer la branche locale	Eliminar rama local
+列出 Git 分支	列出 Git 分支	Inspect or manage branches	檢視或管理分支	ブランチを確認・管理	브랜치 확인 및 관리	Branches verwalten	Gérer les branches	Gestionar ramas
+管理 Git 分支	管理 Git 分支	Inspect or manage branches	檢視或管理分支	ブランチを確認・管理	브랜치 확인 및 관리	Branches verwalten	Gérer les branches	Gestionar ramas
+还原工作区文件，可能丢失本地改动	还原工作区文件，可能丢失本地改动	Restore files, possibly discarding local changes	還原檔案，可能捨棄本機變更	ファイル復元でローカル変更を失う可能性あり	파일 복원 시 로컬 변경 손실 가능	Wiederherstellen kann lokale Änderungen verwerfen	La restauration peut écraser les changements locaux	Restaurar puede descartar cambios locales
+从暂存区撤回改动	从暂存区撤回改动	Remove from the index and keep local files	從暫存區移除並保留本機檔案	ファイルを残してインデックスから削除	로컬 파일을 유지하고 인덱스에서 제거	Aus Index entfernen und lokale Dateien behalten	Retirer de l’index en gardant les fichiers	Quitar del índice y conservar archivos
+从 Git 索引移除文件，保留工作区副本	从 Git 索引移除文件，保留工作区副本	Remove from the index and keep local files	從暫存區移除並保留本機檔案	ファイルを残してインデックスから削除	로컬 파일을 유지하고 인덱스에서 제거	Aus Index entfernen und lokale Dateien behalten	Retirer de l’index en gardant les fichiers	Quitar del índice y conservar archivos
+从 Git 索引和工作区移除文件	从 Git 索引和工作区移除文件	Remove files from Git and disk	從 Git 和磁碟移除檔案	Git とディスクからファイルを削除	Git 및 디스크에서 파일 삭제	Dateien aus Git und vom Datenträger löschen	Supprimer les fichiers de Git et du disque	Eliminar archivos de Git y del disco
+中止 Git 变基	中止 Git 变基	Abort Git rebase	中止 Git 重定基底	リベースを中止	리베이스 중단	Rebase abbrechen	Annuler le rebasage	Abortar rebase
+执行变基，可能改写提交历史	执行变基，可能改写提交历史	Rebase may rewrite commit history	重定基底可能改寫歷史	リベースで履歴を変更する可能性あり	리베이스로 기록 변경 가능	Rebase kann Verlauf ändern	Le rebasage peut réécrire l’historique	Rebase puede reescribir el historial
+安装 CMake 项目	安装 CMake 项目	Install CMake project	安裝 CMake 專案	CMake プロジェクトをインストール	CMake 프로젝트 설치	CMake-Projekt installieren	Installer le projet CMake	Instalar proyecto CMake
+配置 CMake 项目并生成构建文件	配置 CMake 项目并生成构建文件	Configure CMake and generate build files	設定 CMake 並產生建置檔案	CMake で設定とビルドファイル生成	CMake 설정 및 빌드 파일 생성	CMake konfigurieren und Builddateien erzeugen	Configurer CMake et générer les fichiers	Configurar CMake y generar archivos
+运行构建工具	运行构建工具	Run build tool	執行建置工具	ビルドツールを実行	빌드 도구 실행	Build-Tool ausführen	Lancer la compilation	Ejecutar herramienta de compilación
+最多并行执行 # 个任务	最多并行执行 # 个任务	Up to # parallel tasks	最多 # 個平行工作	最大 # 並列	최대 #개 병렬 작업	Bis zu # parallele Tasks	Jusqu’à # tâches parallèles	Hasta # tareas paralelas
+请求删除 GitHub 发布版本	请求删除 GitHub 发布版本	Delete GitHub release	刪除 GitHub 發行版	GitHub リリースを削除	GitHub 릴리스 삭제	GitHub-Release löschen	Supprimer la version GitHub	Eliminar versión de GitHub
+调用 GitHub 接口	调用 GitHub 接口	Call GitHub API	呼叫 GitHub API	GitHub API を呼び出す	GitHub API 호출	GitHub-API aufrufen	Appeler l’API GitHub	Usar API de GitHub
+查找并删除匹配的文件或目录	查找并删除匹配的文件或目录	Find and delete matching items	搜尋並刪除相符項目	検索した項目を削除	검색된 항목 삭제	Treffer suchen und löschen	Rechercher et supprimer les résultats	Buscar y borrar coincidencias
+更改文件访问权限	更改文件访问权限	Change permissions or ownership	變更權限或擁有者	アクセス権や所有者を変更	권한 또는 소유자 변경	Rechte oder Besitzer ändern	Changer droits ou propriétaire	Cambiar permisos o propietario
+更改文件所有者	更改文件所有者	Change permissions or ownership	變更權限或擁有者	アクセス権や所有者を変更	권한 또는 소유자 변경	Rechte oder Besitzer ändern	Changer droits ou propriétaire	Cambiar permisos o propietario
+请求关机或重启系统	请求关机或重启系统	Request shutdown or restart	要求關機或重啟	終了または再起動を要求	종료 또는 재시작 요청	Herunterfahren oder neu starten	Arrêter ou redémarrer	Apagar o reiniciar
+请求清理容器或镜像资源	请求清理容器或镜像资源	Delete container resources	清除容器資源	コンテナ資源を削除	컨테이너 리소스 삭제	Containerressourcen löschen	Supprimer les ressources de conteneur	Eliminar recursos de contenedor
+绘制曲线	绘制曲线	Plot data	繪製圖表	データをプロット	그래프 그리기	Daten darstellen	Tracer un graphique	Graficar datos
+绘制散点图	绘制散点图	Plot data	繪製圖表	データをプロット	그래프 그리기	Daten darstellen	Tracer un graphique	Graficar datos
+保存图形	保存图形	Save figure	儲存圖形	グラフを保存	그림 저장	Grafik speichern	Enregistrer le graphique	Guardar figura
+划分训练集与测试集	划分训练集与测试集	Split training and test data	切分訓練與測試資料	訓練・テストデータに分割	학습 및 테스트 데이터 분리	Trainings- und Testdaten aufteilen	Séparer entraînement et test	Separar datos de entrenamiento y prueba
+执行反向传播	执行反向传播	Backpropagate gradients	執行反向傳播	誤差逆伝播を実行	역전파 수행	Gradienten rückpropagieren	Rétropropager les gradients	Propagar gradientes hacia atrás
+检查组件可用性	检查组件可用性	Check availability	檢查可用性	利用可否を確認	사용 가능 여부 확인	Verfügbarkeit prüfen	Vérifier la disponibilité	Comprobar disponibilidad
+建立连接	建立连接	Open connection	建立連線	接続を開く	연결 열기	Verbindung öffnen	Ouvrir une connexion	Abrir conexión
+执行数据操作	执行数据操作	Execute a data query	執行資料查詢	データクエリを実行	데이터 쿼리 실행	Abfrage ausführen	Exécuter une requête	Ejecutar consulta
+执行 SQL 查询	执行 SQL 查询	Execute a data query	執行資料查詢	データクエリを実行	데이터 쿼리 실행	Abfrage ausführen	Exécuter une requête	Ejecutar consulta
+调用 Playwright 浏览器工具	调用 Playwright 浏览器工具	Run Playwright	執行 Playwright	Playwright を実行	Playwright 실행	Playwright ausführen	Lancer Playwright	Ejecutar Playwright
+检查前端源码	检查前端源码	Check code quality	檢查程式碼品質	コード品質を検査	코드 품질 확인	Codequalität prüfen	Vérifier la qualité du code	Revisar calidad del código
+检查代码规范	检查代码规范	Check code quality	檢查程式碼品質	コード品質を検査	코드 품질 확인	Codequalität prüfen	Vérifier la qualité du code	Revisar calidad del código
+运行项目的开发脚本	运行项目的开发脚本	Run project startup script	執行專案啟動指令碼	プロジェクトの起動スクリプトを実行	프로젝트 시작 스크립트 실행	Startskript ausführen	Exécuter le script de démarrage	Ejecutar script de inicio
+运行项目启动脚本	运行项目启动脚本	Run project startup script	執行專案啟動指令碼	プロジェクトの起動スクリプトを実行	프로젝트 시작 스크립트 실행	Startskript ausführen	Exécuter le script de démarrage	Ejecutar script de inicio
+按锁文件重新安装项目依赖	按锁文件重新安装项目依赖	Reinstall dependencies from lockfile	依鎖定檔重新安裝相依套件	ロックファイルから再インストール	잠금 파일로 의존성 재설치	Abhängigkeiten laut Sperrdatei neu installieren	Réinstaller les dépendances verrouillées	Reinstalar dependencias bloqueadas
+发布软件包	发布软件包	Publish a package	發佈套件	パッケージを公開	패키지 게시	Paket veröffentlichen	Publier un paquet	Publicar paquete
+移除项目依赖	移除项目依赖	Remove project dependencies	移除專案相依套件	依存関係を削除	의존성 삭제	Abhängigkeiten entfernen	Supprimer des dépendances	Eliminar dependencias
+包含可能修改或删除数据的 SQL 操作	包含可能修改或删除数据的 SQL 操作	SQL may change or delete data	SQL 可能修改或刪除資料	SQL によるデータ変更・削除の可能性あり	SQL로 데이터 수정 또는 삭제 가능	SQL kann Daten ändern oder löschen	SQL peut modifier ou supprimer des données	SQL puede modificar o eliminar datos
+查询数据库记录	查询数据库记录	Query database records	查詢資料庫記錄	データベースを検索	데이터베이스 조회	Datenbank abfragen	Interroger la base de données	Consultar base de datos
+查看查询执行计划	查看查询执行计划	Inspect query plan	查看查詢計畫	実行計画を確認	쿼리 계획 확인	Abfrageplan prüfen	Voir le plan d’exécution	Ver plan de consulta
+向数据库写入记录	向数据库写入记录	Write to database	寫入資料庫	データベースに書き込む	데이터베이스에 쓰기	In Datenbank schreiben	Écrire dans la base	Escribir en base de datos
+创建数据库对象	创建数据库对象	Write to database	寫入資料庫	データベースに書き込む	데이터베이스에 쓰기	In Datenbank schreiben	Écrire dans la base	Escribir en base de datos
+启动 Python HTTP 文件服务	启动 Python HTTP 文件服务	Start Python HTTP file server	啟動 Python HTTP 檔案伺服器	Python HTTP サーバーを開始	Python HTTP 서버 시작	Python-HTTP-Server starten	Lancer le serveur HTTP Python	Iniciar servidor HTTP de Python
+按累计 CPU 时间降序排列	按累计 CPU 时间降序排列	Sort by CPU time, descending	按 CPU 時間遞減排序	CPU 時間の降順	CPU 시간 내림차순	CPU-Zeit absteigend	Trier par temps CPU décroissant	Ordenar por tiempo de CPU descendente
+按累计 CPU 时间升序排列	按累计 CPU 时间升序排列	Sort by CPU time, ascending	按 CPU 時間遞增排序	CPU 時間の昇順	CPU 시간 오름차순	CPU-Zeit aufsteigend	Trier par temps CPU croissant	Ordenar por tiempo de CPU ascendente
+按修改时间升序排列	按修改时间升序排列	Oldest modifications first	由最早修改開始	更新日時の昇順	오래된 수정순	Älteste Änderung zuerst	Anciens fichiers d’abord	Cambios antiguos primero
+按修改时间降序排列	按修改时间降序排列	Newest modifications first	由最近修改開始	更新日時の降順	최근 수정순	Neueste Änderung zuerst	Modifications récentes en premier	Cambios recientes primero
+按指定属性降序排列	按指定属性降序排列	Sort descending	遞減排序	降順に並べ替え	내림차순 정렬	Absteigend sortieren	Trier par ordre décroissant	Orden descendente
+按指定属性升序排列	按指定属性升序排列	Sort ascending	遞增排序	昇順に並べ替え	오름차순 정렬	Aufsteigend sortieren	Trier par ordre croissant	Orden ascendente
+列出子目录	列出子目录	List matching entries	列出相符項目	該当する項目を表示	일치 항목 나열	Passende Einträge anzeigen	Lister les éléments trouvés	Listar coincidencias
+列出文件	列出文件	List matching entries	列出相符項目	該当する項目を表示	일치 항목 나열	Passende Einträge anzeigen	Lister les éléments trouvés	Listar coincidencias
+按名称筛选目录内容	按名称筛选目录内容	List matching entries	列出相符項目	該当する項目を表示	일치 항목 나열	Passende Einträge anzeigen	Lister les éléments trouvés	Listar coincidencias
+按名称筛选文件	按名称筛选文件	List matching entries	列出相符項目	該当する項目を表示	일치 항목 나열	Passende Einträge anzeigen	Lister les éléments trouvés	Listar coincidencias
+按名称筛选子目录	按名称筛选子目录	List matching entries	列出相符項目	該当する項目を表示	일치 항목 나열	Passende Einträge anzeigen	Lister les éléments trouvés	Listar coincidencias
+递归列出文件	递归列出文件	List matching entries recursively	遞迴列出相符項目	再帰的に項目を表示	하위 항목까지 나열	Treffer rekursiv auflisten	Lister les résultats récursivement	Listar coincidencias recursivamente
+递归列出子目录	递归列出子目录	List matching entries recursively	遞迴列出相符項目	再帰的に項目を表示	하위 항목까지 나열	Treffer rekursiv auflisten	Lister les résultats récursivement	Listar coincidencias recursivamente
+递归列出目录内容	递归列出目录内容	List matching entries recursively	遞迴列出相符項目	再帰的に項目を表示	하위 항목까지 나열	Treffer rekursiv auflisten	Lister les résultats récursivement	Listar coincidencias recursivamente
+递归按名称筛选文件	递归按名称筛选文件	List matching entries recursively	遞迴列出相符項目	再帰的に項目を表示	하위 항목까지 나열	Treffer rekursiv auflisten	Lister les résultats récursivement	Listar coincidencias recursivamente
+递归按名称筛选子目录	递归按名称筛选子目录	List matching entries recursively	遞迴列出相符項目	再帰的に項目を表示	하위 항목까지 나열	Treffer rekursiv auflisten	Lister les résultats récursivement	Listar coincidencias recursivamente
+递归按名称筛选目录内容	递归按名称筛选目录内容	List matching entries recursively	遞迴列出相符項目	再帰的に項目を表示	하위 항목까지 나열	Treffer rekursiv auflisten	Lister les résultats récursivement	Listar coincidencias recursivamente
+@fallback	其他操作	Other operation	其他操作	その他の操作	기타 작업	Weitere Aktion	Autre opération	Otra operación
+@danger	可能影响数据的操作	Potentially destructive operation	可能破壞資料的操作	データに影響する可能性あり	데이터 손실 가능성	Möglicher Datenverlust	Risque de perte de données	Posible pérdida de datos

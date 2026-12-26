@@ -128,6 +128,8 @@ public class Options
     public int TextSize { get; set; } = 16;
     public bool Compact { get; set; } = true;
     public bool ShowImportance { get; set; }
+    public bool ShowExplanations { get; set; } = true;
+    public string GuideMode { get; set; } = "hover";
     public int RecentLimit { get; set; } = 8;
     public static readonly string Home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CodexMonitor");
     public static string FileName => Path.Combine(Home, "settings.json");
@@ -139,6 +141,14 @@ public class Options
     {
         var o = JsonSerializer.Deserialize<Options>(text) ?? new();
         o.Language = Locale.Normalize(o.Language);
+        if (text.Contains("\"ChineseGuide\"") && !text.Contains("\"ShowExplanations\""))
+        {
+            using var legacy = JsonDocument.Parse(text);
+            string old = legacy.RootElement.S("ChineseGuide");
+            o.ShowExplanations = old != "off";
+            if (old == "always") o.GuideMode = "always";
+        }
+        if (o.GuideMode != "always") o.GuideMode = "hover";
         o.Sources ??= [new() { Id = "local" }];
         var ids = new HashSet<string>();
         o.Sources.RemoveAll(s => s == null || s.Type is not ("Windows" or "WSL" or "SSH") || string.IsNullOrWhiteSpace(s.Id) ||

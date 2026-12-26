@@ -91,6 +91,48 @@ public static partial class Verification
                     throw new Exception("importance visibility or persistence");
             }
             await Capture(win, "demo");
+            win.ChangeLanguage("zh-CN");
+            if (!win.Opt.ShowExplanations || win.Opt.GuideMode != "hover") throw new Exception("default explanations");
+            foreach (var (mode, key) in new[] { ("hover", "guideHover"), ("always", "guideAlways"), ("off", ""), ("hover","guideHover") })
+            {
+                var settings = new Preferences(win, PreferencePage.Commands);
+                settings.Show(); await Task.Delay(160);
+                var toggle = Controls<CheckBox>(settings).Single(c =>
+                    System.Windows.Automation.AutomationProperties.GetName(c) == L("commandGuide"));
+                toggle.IsChecked = mode != "off";
+                if (mode != "off")
+                {
+                    await Task.Delay(80);
+                    await Press(ButtonNamed(settings, L("guideDisplay")));
+                    var choicesRoot = ChoicesWindow("guideAlways") ?? throw new Exception("guide menu");
+                    await Press(ButtonNamed(choicesRoot, L(key)));
+                }
+                if (mode == "always") await Capture(settings, "guide-settings");
+                await Press(ButtonNamed(settings, L("saveSettings")));
+                await Task.Delay(200);
+                var restoredGuide = Options.RestoreSettings(JsonSerializer.Serialize(win.Opt));
+                if (restoredGuide.ShowExplanations != (mode != "off") || restoredGuide.ShowExplanations && restoredGuide.GuideMode != mode)
+                    throw new Exception("guide save");
+                var guideRow = Controls<JobRow>(win.Panes["Windows"]).First(r => r.DataContext is Row x && x.Job.Command.StartsWith("git status"));
+                var hover = guideRow.CommandButton!.ToolTip?.ToString() ?? "";
+                if (hover.Contains("工作区") != (mode == "hover") || VisualText(guideRow).Contains("工作区") != (mode == "always"))
+                    throw new Exception("guide visibility");
+                if (mode == "always")
+                {
+                    await Capture(win, "guide-preview");
+                    var binary = win.Panes["SSH · gpu01"].Rows.Single(x => x.Job.Command.Contains("./stencil")).Job;
+                    var explanation = new Detail(win,binary,"SSH · gpu01");
+                    explanation.Show();
+                    await Task.Delay(240);
+                    await Press(ButtonNamed(explanation,L("guideSteps")));
+                    if (!VisualText(explanation).Contains("4096") || !VisualText(explanation).Contains("运行当前目录下的程序 stencil"))
+                        throw new Exception("local executable explanation");
+                    await Capture(explanation, "guide-executable");
+                    await Press(ButtonNamed(explanation,L("guideClose")));
+                    explanation.Close();
+                }
+            }
+            win.ChangeLanguage("en");
             CheckLabels(false);
             await SetLabels(true, false);
             CheckLabels(false);

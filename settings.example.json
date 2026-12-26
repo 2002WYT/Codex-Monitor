@@ -23,6 +23,8 @@
   "Typeface": "Consolas",
   "Compact": true,
   "ShowImportance": false,
+  "ShowExplanations": true,
+  "GuideMode": "hover",
   "RecentLimit": 8,
   "Pinned": [],
   "Days": 90,

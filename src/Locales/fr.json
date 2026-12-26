@@ -1,4 +1,12 @@
 {
+  "commandGuide": "Explication des commandes",
+  "guideDisplay": "Affichage des explications",
+  "guideSteps": "Voir les étapes",
+  "guideClose": "Masquer les étapes",
+  "partialGuide": "Certaines étapes sont inconnues.",
+  "unknownGuide": "Aucune opération reconnue.",
+  "guideHover": "Au survol",
+  "guideAlways": "Toujours afficher",
   "showImportance": "Afficher l’importance des commandes",
   "rankHigh": "Élevée",
   "rankNormal": "Moyenne",

@@ -103,6 +103,15 @@ public sealed partial class JobRow : Border
         CommandButton.MinHeight = height;
         System.Windows.Automation.AutomationProperties.SetAutomationId(CommandButton, "row-command");
         PaintSelection();
+        if (!open && main.Opt.ShowExplanations && main.Opt.GuideMode == "always" && j.Guide is { } guide)
+        {
+            var description = stack.Add(T(guide.Display, Math.Clamp(r.Size - 1, 13, 17), guide.Caution ? Amber : Blue).M(inset, 2, 0, 3));
+            description.TextWrapping = TextWrapping.Wrap;
+            description.LineHeight = description.FontSize + 6;
+            description.MaxHeight = description.LineHeight * 2;
+            description.ToolTip = guide.Display;
+            System.Windows.Automation.AutomationProperties.SetAutomationId(description, "CommandGuide");
+        }
         if (open) { ShowInline(r, stack, version); return; }
         if (terse) return;
         var preview = j.Preview.TrimEnd();

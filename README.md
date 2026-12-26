@@ -66,6 +66,18 @@ The monitor shows eight recent commands per panel by default. Running commands a
 
 Select **All** to see every retained command for the panel. When consecutive scripts share long setup lines, the row starts with an ellipsis and shows the differing lines. Expand the row to read the full script.
 
+### Offline command explanations
+
+Hover over a command to read its explanation. Under **Settings → Command list → Command explanations**, choose **Always show** to put descriptions under commands or use the switch to disable them. The initial setting is **On hover**. This setting is independent of command importance.
+
+Expand a command or open its details and select **Explain steps** to inspect a sequence. For example, `ssh gpu01 "./stencil --size 4096 --verify"` identifies an SSH launch of a program in the remote working directory, a size argument of 4096 and a verification flag. The flag alone cannot confirm that verification passed.
+
+![Localized descriptions in the demo with inline explanations and importance enabled](docs/explanations.png)
+
+The built-in rules cover PowerShell, shell pipelines, WSL and SSH, Git, common compilers, language runtimes, build and package managers, containers, database clients, and Slurm, MPI and PETSc options. An executable can be identified by its path regardless of its implementation language. The reader does not execute commands, open referenced scripts, send text to a service or use a model. Explanations use the eight interface languages.
+
+These descriptions summarize recognized syntax. They cannot establish program intent, the contents of an executable, variable values or which conditional branches ran. A partial description may omit operations. Unknown commands keep their original text. Review the command and its actual status, especially before acting on any warning.
+
 ### Command importance
 
 Command importance is off by default. Under [Settings → Command list](docs/list-settings.png), turn on **Show command importance** and save. The preview updates as you switch it on or off.

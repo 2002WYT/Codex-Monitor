@@ -1,4 +1,12 @@
 {
+  "commandGuide": "Explicación de comandos",
+  "guideDisplay": "Modo de visualización",
+  "guideSteps": "Ver pasos",
+  "guideClose": "Ocultar pasos",
+  "partialGuide": "No se reconocieron algunos pasos.",
+  "unknownGuide": "No se reconocieron operaciones.",
+  "guideHover": "Al pasar el cursor",
+  "guideAlways": "Mostrar siempre",
   "showImportance": "Mostrar la importancia de los comandos",
   "rankHigh": "Alta",
   "rankNormal": "Media",

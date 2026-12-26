@@ -1,4 +1,12 @@
 {
+  "commandGuide": "명령 설명",
+  "guideDisplay": "표시 방식",
+  "guideSteps": "단계별 설명",
+  "guideClose": "설명 접기",
+  "partialGuide": "일부 단계를 인식하지 못했습니다.",
+  "unknownGuide": "인식된 작업이 없습니다.",
+  "guideHover": "마우스를 올릴 때",
+  "guideAlways": "항상 표시",
   "showImportance": "명령 중요도 표시",
   "rankHigh": "높음",
   "rankNormal": "보통",

@@ -1,4 +1,12 @@
 {
+  "commandGuide": "命令說明",
+  "guideDisplay": "說明顯示方式",
+  "guideSteps": "逐步說明",
+  "guideClose": "收合說明",
+  "partialGuide": "無法辨識部分步驟。",
+  "unknownGuide": "無法辨識可說明的操作。",
+  "guideHover": "滑鼠停留時顯示",
+  "guideAlways": "一律顯示",
   "showImportance": "顯示命令重要度",
   "rankHigh": "高",
   "rankNormal": "中",

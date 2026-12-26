@@ -32,9 +32,19 @@ public sealed class Job
     public bool Unconfirmed;
     public Route Route = new("", "", "");
     Purpose? classification;
+    Explanation? guide;
+    string? guideLanguage;
+    internal Explanation? Guide
+    {
+        get
+        {
+            if (guideLanguage != Locale.Code) { guideLanguage = Locale.Code; guide = CommandGuide.Explain(Command, guideLanguage); }
+            return guide;
+        }
+    }
     internal Purpose Purpose => classification ??= CommandRank.Identify(Route.Inner.Length > 0 ? Route.Inner : Command);
     internal Importance Importance => CommandRank.Level(Status, Purpose);
-    internal void ResetClassification() => classification = null;
+    internal void ResetClassification() { classification = null; guideLanguage = null; guide = null; }
     public Entry? StartEntry;
     public List<Entry> Parts = new();
     public string Preview = "";

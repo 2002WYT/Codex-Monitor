@@ -188,6 +188,16 @@ public static partial class Verification
             await Inspect(win, "monitor-small", code is "de" or "fr" or "es" or "en");
             win.Width = 1120; win.Height = 770;
             await Inspect(win, "monitor");
+            string expected = CommandGuide.Explain("git status --short", code)!.Display;
+            var git = Controls<JobRow>(win.Panes["Windows"]).First(r => r.DataContext is Row x && x.Job.Command.StartsWith("git status"));
+            Require(git.CommandButton?.ToolTip is string hint && hint.Contains(expected), "localized hover");
+            Require(VisualText(detail).Contains(CommandGuide.Explain(sample.Command, code)!.Display), "translated open explanation");
+            win.Opt.GuideMode = "always";
+            foreach (var panel in win.Panes.Values) panel.UpdateAppearance();
+            await Inspect(win,"explanations");
+            Require(VisualText(win).Contains(expected), "localized inline explanation");
+            win.Opt.GuideMode = "hover";
+            foreach (var panel in win.Panes.Values) panel.UpdateAppearance();
             var marks = Controls<ImportanceLabel>(win).Where(b => b.IsVisible).ToArray();
             var ranks = marks.Select(b => ((TextBlock)b.Child).Text).ToHashSet();
             Require(ranks.SetEquals([L("rankLow"), L("rankNormal"), L("rankHigh")]) &&

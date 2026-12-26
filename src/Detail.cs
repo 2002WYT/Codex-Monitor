@@ -91,6 +91,7 @@ public sealed class Detail : FrameWindow
     void Draw()
     {
         page.Parent.SetValue(VisibilityProperty, PageCount > 1 ? Visibility.Visible : Visibility.Collapsed); index = Math.Clamp(index, 0, PageCount - 1); page.Text = $"{index + 1} / {PageCount}"; output.Children.Clear();
+        if (main.Opt.ShowExplanations && index == 0) GuidePanel.Attach(output, cmd);
         foreach (var p in pages.Skip(4 * index).Take(4))
         {
             int size = Math.Clamp(main.Opt.Fonts.GetValueOrDefault(job.Route.Host, main.Opt.TextSize), 11, 30);

@@ -176,6 +176,7 @@ partial class Test
     [STAThread]
     public static int Main(string[] args)
     {
+        if (args is ["--guide-bench"]) return GuideBench();
         if (args is ["--editor"]) return EditorChecks.Run();
         if (args is ["--clipboard"]) return ClipboardChecks.Run();
         if (args is ["--published-release"])
@@ -196,6 +197,7 @@ partial class Test
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
         SampleTests(); Routes(); Correlation().GetAwaiter().GetResult(); PrivacyRules(); Sources().GetAwaiter().GetResult(); ActivityChecks(); Regression(); Portability(); HostKeyChecks(); UpdateChecks();
         ExecutionChecks().GetAwaiter().GetResult();
+        GuideChecks();
         var d = Linux.Discover(true).GetAwaiter().GetResult();
         Log("WSL observed " + d.Length + " (running " + d.Count(x => x.Running) + ")");
         Log($"{passed} passed, {failed} failed");

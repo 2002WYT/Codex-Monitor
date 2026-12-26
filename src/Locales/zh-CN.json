@@ -1,4 +1,12 @@
 {
+  "commandGuide": "命令解释",
+  "guideDisplay": "解释显示方式",
+  "guideSteps": "分步解释",
+  "guideClose": "收起解释",
+  "partialGuide": "有些步骤无法识别。",
+  "unknownGuide": "未识别出可解释的操作。",
+  "guideHover": "悬停显示",
+  "guideAlways": "始终显示",
   "showImportance": "显示命令重要度",
   "rankHigh": "高",
   "rankNormal": "中",

@@ -114,7 +114,13 @@ public sealed partial class JobRow
         Background = selected ? C("#162D2A") : Brushes.Transparent;
         CommandText.TextDecorations = selected ? TextDecorations.Underline : null;
         CommandText.Foreground = selected ? C("#95F6DA") : C(Quiet(r) ? "#D0D5DD" : Paper);
-        if (CommandButton != null) CommandButton.ToolTip = selected ? Locale.Join(L("secondClick"), "\n", L("copyCommand"), "    Ctrl+C\n", L("copyOutput"), "    Ctrl+Shift+C") : Locale.RouteLabel(r.Job.Route.Chain) + "\n" + r.Job.Dir + "\n" + r.Job.Start.LocalDateTime.ToString("yyyy-MM-dd HH:mm:ss");
+        if (CommandButton != null)
+        {
+            string hint = selected ? Locale.Join(L("secondClick"), "\n", L("copyCommand"), "    Ctrl+C\n", L("copyOutput"), "    Ctrl+Shift+C") :
+                Locale.RouteLabel(r.Job.Route.Chain) + "\n" + r.Job.Dir + "\n" + r.Job.Start.LocalDateTime.ToString("yyyy-MM-dd HH:mm:ss");
+            CommandButton.ToolTip = r.Owner.Main.Opt.ShowExplanations && r.Owner.Main.Opt.GuideMode == "hover" && r.Job.Guide is { } guide
+                ? guide.Display + "\n\n" + hint : hint;
+        }
     }
     static bool Quiet(Row r) => r.Owner.Main.Opt.Compact && r.Job.Done && !r.Latest && r.Filter == "" && r.Job.Status is not (Phase.Failed or Phase.Denied);
     static Button Body(Row r, TextBlock content, string name)
@@ -170,6 +176,7 @@ public sealed partial class JobRow
         if (!narrow) tools.Add(Icon("\uE8B7", 14, Muted).M(1, 0, 8));
         var folder = tools.Add(T(job.Dir.Length == 0 ? Locale.RouteLabel(job.Route.Chain) : job.Dir, 13, Muted).M(0, 0, 6));
         folder.ToolTip = Locale.RouteLabel(job.Route.Chain) + "\n" + job.Dir;
+        if (panel.Main.Opt.ShowExplanations) GuidePanel.Attach(container, data.Command);
         var body = container.Add(new StackPanel().M(0, 5));
         var footer = container.Add(new DockPanel().M(0, 6, 0, 0));
         var nav = footer.Add(H(), Dock.Right);

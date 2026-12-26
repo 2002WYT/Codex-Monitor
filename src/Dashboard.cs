@@ -672,7 +672,10 @@ public sealed partial class Dashboard : FrameWindow
         dateError = Locale.Resolve(dateError);
         if (History) HistoryFields();
         foreach (var window in Application.Current.Windows.OfType<Window>().ToArray())
+        {
             if (window is not Preferences) Locale.Translate(window);
+            if (window is Detail detail && detail.Owner == this) detail.Reflow();
+        }
         foreach (var pane in Panes.Values)
         {
             if (!pane.IsVisible) Locale.Translate(pane);
@@ -694,7 +697,7 @@ public sealed partial class Dashboard : FrameWindow
         if (machines != null) { machines.Dispose(); workspace.Children.Remove(machines); machines = null; area.Visibility = Visibility.Visible; }
         placeholder.Text = L("cmdSearch");
         MergeAll(); Panes.Clear(); area.Child = null; signature = ""; initialized = false;
-        if (on) { TrySave(); beforeDemo = Opt; Opt = new() { Language = Opt.Language, ColorMode = Opt.ColorMode, Accent = Opt.Accent, ShowImportance = Opt.ShowImportance }; DemoMode = true; data = Demo.Replay(); }
+        if (on) { TrySave(); beforeDemo = Opt; Opt = new() { Language = Opt.Language, ColorMode = Opt.ColorMode, Accent = Opt.Accent, ShowImportance = Opt.ShowImportance, ShowExplanations = Opt.ShowExplanations, GuideMode = Opt.GuideMode }; DemoMode = true; data = Demo.Replay(); }
         else { DemoMode = false; Opt = beforeDemo ?? (check ? new Options { Language = Locale.Code } : Options.Load()); beforeDemo = null; ChangeLanguage(Opt.Language); seen = -1; data = []; }
         Priority = null; UpdateImportanceButton();
         ApplyTheme(Opt.ColorMode, Opt.Accent); project.Clear(); session.Clear(); from.Clear(); until.Clear(); environment = L("anyEnvironment"); phase = L("anyStatus"); search.Clear(); Switch(false);
