@@ -1,0 +1,29 @@
+{
+  "Sources": [
+    { "Id": "local", "Type": "Windows", "Host": "", "User": "", "Root": "%USERPROFILE%\\.codex\\sessions", "Interval": 5, "Enabled": true },
+    { "Id": "example-linux", "Type": "WSL", "Host": "Ubuntu-22.04", "User": "", "Root": "\\\\wsl.localhost\\Ubuntu-22.04\\home\\example\\.codex\\sessions", "Interval": 8, "Enabled": false },
+    { "Id": "example-gpu", "Type": "SSH", "Host": "gpu01", "User": "example", "Root": "~/.codex/sessions", "Interval": 12, "Enabled": false },
+    { "Id": "example-cpu", "Type": "SSH", "Host": "cpu02", "User": "", "Root": "~/.codex/sessions", "Interval": 15, "Enabled": false }
+  ],
+  "Group": "执行环境",
+  "AutoWsl": true,
+  "AutoSsh": true,
+  "HideAfter": 0,
+  "StartPage": "monitor",
+  "ColorMode": "dark",
+  "Accent": "mint",
+  "SidebarWidth": 224,
+  "DisconnectAfter": 300,
+  "SampleSeconds": 2,
+  "Servers": [
+    { "Name": "示例集群", "Host": "cluster.example.org", "User": "example", "Port": 22 }
+  ],
+  "TextSize": 16,
+  "Typeface": "Consolas",
+  "Compact": true,
+  "RecentLimit": 8,
+  "Pinned": [],
+  "Days": 90,
+  "Locked": [],
+  "Fonts": { "Windows": 14 }
+}

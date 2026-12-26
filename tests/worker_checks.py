@@ -1,0 +1,112 @@
+"""Run the shipped read-only Slurm worker against isolated scheduler fixtures.
+No SSH, credentials, live scheduler, or user logs are used.
+"""
+import io
+import json
+import pathlib
+import sys
+from types import SimpleNamespace
+import time
+import unittest
+from unittest.mock import patch
+
+SOURCE = pathlib.Path(__file__).resolve().parents[1] / "src" / "LinuxMetrics.cs"
+WORKER = SOURCE.read_text(encoding="utf-8-sig").split('const string Python = """', 1)[1].split('""";', 1)[0]
+
+class QueueTests(unittest.TestCase):
+    def setUp(self):
+        pwd = SimpleNamespace(getpwuid=lambda uid: SimpleNamespace(pw_name="tester"))
+        state = {"json": json, "os": SimpleNamespace(cpu_count=lambda:8, getuid=lambda:15)}
+        with patch.dict(sys.modules, {"pwd":pwd}):
+            exec(compile(WORKER, "linux-probe", "exec"), state)
+        self.clock = 1800000000
+        self.raw = {"squeue":"43|solve|RUNNING|01:00|10:00|1|4|cpu|n01|n01|a|b|c|9:00|2G\n",
+                    "sacct":"43|solve|RUNNING|01:00|10:00|1|4|cpu|n01|cpu=4|a|b|c|0:0|00:03:00|2G\n",
+                    "sstat":"43.0|4|00:13|100M|120M\n"}
+        def proc(path):
+            return io.StringIO({"/proc/stat":"cpu 123 4 8 1000 0 0 0 0\n",
+                                "/proc/meminfo":"MemTotal: 16384 kB\nMemAvailable: 4096 kB\n"}[path])
+        state.update(time=SimpleNamespace(time=lambda:self.clock,localtime=time.localtime,strftime=time.strftime),
+                     shutil=SimpleNamespace(which=lambda name:name if name in self.raw else None),
+                     open=proc, capture=lambda args,*a:self.raw[args[0]])
+        self.sample=lambda **r:json.loads(state["metrics"](r))
+        self.nodes=lambda:json.loads(state["nodes"]())
+
+    def test_compute_nodes_queried_only_on_request(self):
+        self.raw["sinfo"]="n1|p|idle|0/4/0/4|0.15|4096|3762|(null)\n"
+        self.assertNotIn("nodes",self.sample())
+        self.assertIn("n1|",self.nodes()["nodes"])
+        self.raw["sinfo"]=""
+        self.clock+=2
+        self.assertIn("n1|",self.nodes()["nodes"])
+        self.clock+=61
+        self.assertEqual("",self.nodes()["nodes"])
+
+    def test_compute_nodes_failed_refresh_is_stale(self):
+        self.raw["sinfo"]="n1|p|idle|0/4/0/4|0.15|4096|3762|(null)\n"
+        first=self.nodes()
+        self.clock+=61
+        self.raw["sinfo"]=None
+        self.assertIn("n1|",self.nodes()["nodes"])
+        self.assertEqual(first["at"],self.nodes()["at"])
+        self.assertNotEqual("已更新",self.nodes()["status"])
+
+    def test_compute_nodes_unavailable(self):
+        self.assertIn("sinfo",self.nodes()["status"])
+
+    def test_explicit_refresh_bypasses_regular_cache_but_not_rapid_repeats(self):
+        self.sample()
+        self.raw["squeue"]=""
+        self.clock+=1
+        self.assertIn("solve",self.sample(refresh=True)["queue"])
+        self.clock+=11
+        self.assertEqual("",self.sample(refresh=True)["queue"])
+
+    def test_end_gets_accounting_and_discards_live_steps(self):
+        self.assertIn("43.0",self.sample(job="43")["steps"])
+        self.raw["squeue"]=""
+        self.raw["sacct"]=self.raw["sacct"].replace("RUNNING","COMPLETED")
+        self.clock+=31
+        result=self.sample(job="43")
+        self.assertIn("COMPLETED",result["account"])
+        self.assertEqual("",result["steps"])
+
+    def test_failed_refresh_preserves_last_queue_and_time_then_recovers(self):
+        first=self.sample()
+        self.raw["squeue"]=None
+        self.clock+=31
+        failed=self.sample()
+        self.assertNotEqual("已更新",failed["scheduler"])
+        self.assertEqual(first["queueAt"],failed["queueAt"])
+        self.assertEqual(first["queue"],failed["queue"])
+        self.raw["squeue"]=""
+        self.clock+=31
+        self.assertEqual("",self.sample()["queue"])
+
+    def test_initial_failure_has_no_success_time(self):
+        self.raw["squeue"]=None
+        self.assertFalse(self.sample()["queueAt"])
+
+    def test_step_data_not_reused_between_jobs(self):
+        self.sample(job="43")
+        self.assertEqual("",self.sample(job="99")["steps"])
+
+    def test_history_survives_accounting_outage(self):
+        self.sample()
+        self.raw["sacct"]=None
+        self.clock+=121
+        result=self.sample()
+        self.assertIn("solve",result["account"])
+        self.assertNotEqual("已更新",result["accountState"])
+    def test_queue_alone_never_invokes_gpu_tools(self):
+        self.raw["nvidia-smi"]="0, fixture, 70, 1, 3, 55"
+        queue=self.sample(resources=False)
+        self.assertEqual("",queue["devices"])
+        self.assertEqual(0,queue["total"])
+        self.assertTrue(queue["queue"])
+        node=self.sample(resources=True)
+        self.assertTrue(node["devices"])
+        self.assertGreater(node["total"],0)
+
+if __name__=="__main__":
+    unittest.main()
