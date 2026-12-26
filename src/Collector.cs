@@ -13,7 +13,7 @@ public sealed class Collector(Source src, ITransport transport, IndexDb db, Corr
     public Action<Health>? Report;
     public Action<Entry>? Observed;
     const int Chunk = 1024 * 1024;
-    const int MaxLine = 64 * 1024 * 1024;
+    internal int MaxLine { get; init; } = 64 * 1024 * 1024;
     int fileCount;
     DateTime? lastWrite;
     public async Task<Health> Scan(CancellationToken ct, string[]? modified = null)
@@ -46,7 +46,8 @@ public sealed class Collector(Source src, ITransport transport, IndexDb db, Corr
             try
             {
                 if (!cursors.TryGetValue(f.Path, out var cur)) cur = db.Get(src.Id, f.Path) ?? NewCursor(f);
-                if (cur.Offset > f.Size) cur = NewCursor(f);
+                if (cur.Format != Cursor.CurrentFormat || cur.Offset > f.Size ||
+                    cur.Offset == f.Size && cur.Modified != f.Modified) cur = NewCursor(f);
                 if (cur.Offset == f.Size && cur.Modified == f.Modified) { cursors[f.Path] = cur; sizes[f.Path] = (f.Size, f.Modified); continue; }
                 int batch = 0;
                 bool check = true;
@@ -55,7 +56,7 @@ public sealed class Collector(Source src, ITransport transport, IndexDb db, Corr
                     ct.ThrowIfCancellationRequested();
                     int prefix = check ? (int)Math.Min(cur.Offset, 64) : 0;
                     long start = cur.Offset - prefix;
-                    int want = (int)Math.Min(Chunk + prefix, f.Size - start);
+                    int want = (int)Math.Min(Math.Min(Chunk, MaxLine) + prefix, f.Size - start);
                     var bytes = await transport.Read(f.Path, start, want, ct);
                     if (prefix > 0 && cur.Tail != "" && (bytes.Length < prefix || Entry.Hash(bytes.AsSpan(0, prefix)) != cur.Tail))
                     {
@@ -63,9 +64,9 @@ public sealed class Collector(Source src, ITransport transport, IndexDb db, Corr
                     }
                     check = false;
                     int last = Array.LastIndexOf(bytes, (byte)'\n');
-                    while (last < prefix && start + bytes.Length < f.Size && bytes.Length < MaxLine)
+                    while (last < prefix && start + bytes.Length < f.Size && bytes.Length - prefix < MaxLine)
                     {
-                        int count = (int)Math.Min(bytes.Length + 1, f.Size - start - bytes.Length);
+                        int count = (int)Math.Min(Math.Min(bytes.Length + 1, MaxLine + prefix - bytes.Length), f.Size - start - bytes.Length);
                         var next = await transport.Read(f.Path, start + bytes.Length, count, ct);
                         if (next.Length == 0) break;
                         int old = bytes.Length; Array.Resize(ref bytes, old + next.Length); next.CopyTo(bytes, old);
@@ -73,7 +74,28 @@ public sealed class Collector(Source src, ITransport transport, IndexDb db, Corr
                     }
                     if (last < prefix)
                     {
-                        if (bytes.Length >= MaxLine) issue = L("tooLarge");
+                        if (bytes.Length - prefix >= MaxLine)
+                        {
+                            // An oversized image/tool record must not block all later commands.
+                            // Only advance after finding its actual line terminator.
+                            issue = L("tooLarge");
+                            long offset = start + bytes.Length;
+                            while (offset < f.Size)
+                            {
+                                var part = await transport.Read(f.Path, offset, (int)Math.Min(Chunk, f.Size - offset), ct);
+                                int eol = Array.IndexOf(part, (byte)'\n');
+                                if (eol < 0)
+                                {
+                                    if (part.Length == 0) break;
+                                    offset += part.Length; continue;
+                                }
+                                cur = cur with { Offset = offset + eol + 1, Modified = f.Modified, Bad = cur.Bad + 1,
+                                    Tail = eol >= 63 ? Entry.Hash(part.AsSpan(eol - 63, 64)) : "" };
+                                db.Save(src.Id, f.Path, cur, []);
+                                break;
+                            }
+                            if (cur.Offset > start + prefix && cur.Offset < f.Size) continue;
+                        }
                         break;
                     }
                     // A cursor is committed in the same transaction as its complete records.
@@ -117,13 +139,14 @@ public sealed class Collector(Source src, ITransport transport, IndexDb db, Corr
                 if (batch < 8 * Chunk || cur.Offset >= f.Size) sizes[f.Path] = (f.Size, f.Modified);
             }
             catch (FileNotFoundException) { issue = L("rotated"); }
+            catch (UnauthorizedAccessException) { issue = L("denied"); }
         }
         int recognized = cursors.Values.Sum(c => c.Valid), hits = cursors.Values.Sum(c => c.Hits), bad = cursors.Values.Sum(c => c.Bad);
         var message = issue ?? (fileCount == 0 ? L("noSession") : more ? L("indexing") : recognized == 0 && files.Any(x => x.Size > 0) ? L("incompatible") : hits == 0 ? L("noEvents") : changed ? L("updated") : L("noNewEvents"));
         if (bad > 0) message = Locale.Join(message, " · ", L("parseFailed", bad));
         return new(issue == null && !(recognized == 0 && files.Any(f => f.Size > 0)), message, fileCount, hits, lastWrite?.ToLocalTime());
     }
-    static Cursor NewCursor(LogFile file) => new() { Session = Path.GetFileNameWithoutExtension(file.Path) };
+    static Cursor NewCursor(LogFile file) => new() { Session = Path.GetFileNameWithoutExtension(file.Path), Format = Cursor.CurrentFormat };
     public static string Error(Exception ex) => ex switch
     {
         DirectoryNotFoundException or ArgumentException => L("invalidPath"),

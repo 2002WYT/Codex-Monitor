@@ -68,6 +68,24 @@ public static partial class Verification
         if (scenario == "demo")
         {
             await Capture(win, "demo");
+            await Press(ButtonNamed(win, L("importance")));
+            var levels = ChoicesWindow("priorityHigh") ?? throw new Exception("importance menu");
+            Probe.Capture(levels, Path.Combine(folder, "importance-menu.png"));
+            await Press(ButtonNamed(levels, L("priorityHigh")));
+            win.Switch(true);
+            await Task.Delay(200);
+            var records = win.Panes["全部环境"].Rows;
+            int total = 0;
+            foreach (var level in new[] { Importance.High, Importance.Normal, Importance.Low })
+            {
+                win.SetImportance(level);
+                await Task.Delay(80);
+                if (records.Count == 0 || records.Any(row => row.Job.Importance != level)) throw new Exception("importance filter");
+                total += records.Count;
+            }
+            win.SetImportance(null);
+            if (records.Count != total || total != Demo.Replay().Length) throw new Exception("importance reset");
+            win.Switch(false);
             win.Width = 1096;
             await Task.Delay(200);
             win.ShowPanelPicker(false);

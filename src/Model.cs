@@ -14,6 +14,8 @@ public sealed record Item
     public string Turn { get; set; } = "";
     public Kind Kind { get; set; }
     public DateTimeOffset At { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public DateTimeOffset? StartedAt { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Execution { get; set; }
     public string Cmd { get; set; } = "";
     public string Dir { get; set; } = "";
     public string Pid { get; set; } = "";
@@ -31,6 +33,9 @@ public sealed record Item
 }
 public record Cursor
 {
+    // Missing in pre-1.6.4 cursors. Re-read each available log once to backfill execution items.
+    public const int CurrentFormat = 1;
+    public int Format { get; set; }
     public string Session { get; set; } = "";
     public string Turn { get; set; } = "";
     public string Dir { get; set; } = "";

@@ -1,4 +1,13 @@
 {
+  "importance": "Importance",
+  "priorityAll": "Tous les niveaux",
+  "priorityHigh": "Élevée",
+  "priorityNormal": "Moyenne",
+  "priorityLow": "Faible",
+  "prioritySlurm": "Gestion des tâches",
+  "priorityChange": "Modification majeure",
+  "priorityRead": "Lecture seule",
+  "priorityGeneral": "Tâche courante",
   "noRelease": "Aucune version publique disponible.",
   "limited": "Limite de requêtes GitHub atteinte. Réessayez plus tard.",
   "gitUnavailable": "GitHub est indisponible. Réessayez plus tard.",

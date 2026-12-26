@@ -221,7 +221,8 @@ public static partial class Design
     public static void Active(Button b, bool on) { b.Background = C(on ? "#20392F" : "Transparent"); b.Foreground = C(on ? Mint : "#C1C6CD"); }
     public static TextBox Field(string text = "", double width = double.NaN) => Editor(new TextBox { Text = text, FontFamily = Sans, FontSize = 14, Width = width, MinHeight = 34 });
     public static void Choices(FrameworkElement anchor, params (string name, Action act)[] choices) => ShowChoices(anchor, null, choices);
-    static void ShowChoices(FrameworkElement anchor, string? selected, (string name, Action act)[] choices)
+    internal static void ShowChoices(FrameworkElement anchor, string? selected, (string name, Action act)[] choices,
+        Func<int, FrameworkElement>? leading = null)
     {
         if (MenuPopup.ToggleOff(anchor) || choices.Length == 0) return;
         var list = new StackPanel { MinWidth = Math.Clamp(anchor.ActualWidth - 10, 156, 370), MaxWidth = 380 };
@@ -242,6 +243,7 @@ public static partial class Design
             button.MinHeight = 36; button.HorizontalContentAlignment = HorizontalAlignment.Stretch;
             var row = new DockPanel();
             if (selected != null) row.Add(Icon(chosen ? "\uE73E" : "", 14, Mint).M(12), Dock.Right).Width = 14;
+            if (leading != null) row.Add(leading(list.Children.Count).M(0, 0, 8));
             var label = row.Add(T(name, 14, chosen ? Mint : Paper));
             if (name.Length > 22) label.ToolTip = name;
             button.Content = row; list.Add(button);

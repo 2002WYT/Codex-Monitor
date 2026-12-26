@@ -1,4 +1,13 @@
 {
+  "importance": "重要度",
+  "priorityAll": "全部等级",
+  "priorityHigh": "高重要度",
+  "priorityNormal": "中重要度",
+  "priorityLow": "低重要度",
+  "prioritySlurm": "作业控制",
+  "priorityChange": "影响较大的变更",
+  "priorityRead": "只读查询",
+  "priorityGeneral": "常规操作",
   "noRelease": "暂未找到公开的正式版本。",
   "limited": "GitHub 暂时限制了请求，请稍后再试。",
   "gitUnavailable": "GitHub 暂时不可用，请稍后再试。",

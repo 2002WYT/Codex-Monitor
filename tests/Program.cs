@@ -195,6 +195,7 @@ partial class Test
         if (args is ["--remote-check", var host]) return CheckHost(host).GetAwaiter().GetResult();
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
         SampleTests(); Routes(); Correlation().GetAwaiter().GetResult(); PrivacyRules(); Sources().GetAwaiter().GetResult(); ActivityChecks(); Regression(); Portability(); HostKeyChecks(); UpdateChecks();
+        ExecutionChecks().GetAwaiter().GetResult();
         var d = Linux.Discover(true).GetAwaiter().GetResult();
         Log("WSL observed " + d.Length + " (running " + d.Count(x => x.Running) + ")");
         Log($"{passed} passed, {failed} failed");

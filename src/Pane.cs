@@ -3,6 +3,17 @@ namespace CodexMonitor;
 public record Row(Job Job, Pane Owner, string Filter, bool Mini, bool Latest, bool ShowHost, bool HostColumn)
 {
     public int Size => Owner.Size;
+    public Job? Neighbor { get; init; }
+    internal static string DistinctLines(string command, string previous)
+    {
+        // Skip only entire, identical setup lines. Never shorten copied or expanded text.
+        int shared = command.AsSpan().CommonPrefixLength(previous);
+        if (shared < 32 || shared == command.Length) return command;
+        int newline = command.LastIndexOf('\n', shared - 1);
+        if (newline < 0) return command;
+        var tail = command[(newline + 1)..].TrimStart();
+        return tail.Length > 0 && tail != "…" ? "… " + tail : command;
+    }
 }
 public sealed partial class JobRow : Border
 {
@@ -54,6 +65,9 @@ public sealed partial class JobRow : Border
         if (!quiet) state.Add(T(label, 13, hue).M(5));
         if (quiet && narrow) state.MinWidth = 24;
         state.ToolTip = j.Unconfirmed ? L("noStatus") : j.Title + "   " + j.Duration;
+        var mark = line.Add(new RankMark(j.Importance, CommandRank.Hint(j)), Dock.Right);
+        mark.VerticalAlignment = VerticalAlignment.Top;
+        mark.Margin = new(0, (height - mark.Height) / 2, narrow ? 5 : 12, 0);
         if (!narrow)
         {
             var time = T(j.Start.LocalDateTime.ToString(j.Start.LocalDateTime.Date == DateTime.Today ? "HH:mm:ss" : "MM-dd HH:mm"), 13, Muted, false, true);
@@ -71,6 +85,8 @@ public sealed partial class JobRow : Border
         Arrow.Foreground = C(open ? Mint : "#95A3AD");
         System.Windows.Automation.AutomationProperties.SetAutomationId(Arrow, "row-toggle");
         string shown = j.Route.Host != j.Origin && j.Route.Inner != "" ? j.Route.Interactive ? L("sshSession") : j.Route.Inner : j.Command;
+        if (r.Filter == "" && shown == j.Command && r.Neighbor is { } neighbor && neighbor.Session == j.Session && neighbor.Source == j.Source)
+            shown = Row.DistinctLines(shown, neighbor.Command);
         int inset = 34;
         if (r.HostColumn)
         {
@@ -249,9 +265,9 @@ public sealed partial class Pane : Border
     }
     void EmptyState(Health h)
     {
-        bool welcome = Key == "Windows" && !Failed && !Main.DemoMode && Main.Filter == "" && !Main.History && clearAt == 0;
+        bool welcome = Key == "Windows" && !Failed && Main.Priority == null && !Main.DemoMode && Main.Filter == "" && !Main.History && clearAt == 0;
         firstSteps.Visibility = welcome ? Visibility.Visible : Visibility.Collapsed;
-        configure.Visibility = !welcome && !Main.History && !Failed ? Visibility.Visible : Visibility.Collapsed;
+        configure.Visibility = !welcome && !Main.History && !Failed && Main.Priority == null ? Visibility.Visible : Visibility.Collapsed;
         if (welcome)
         {
             bool waiting = h.Message == L("checkPending");
@@ -260,7 +276,7 @@ public sealed partial class Pane : Border
         }
         else
         {
-            emptyTitle.Text = Activity.External(Key) ? L("waitingEnv") : L("noMatches");
+            emptyTitle.Text = Activity.External(Key) && Main.Priority == null ? L("waitingEnv") : L("noMatches");
             emptyInfo.Text = "";
         }
         emptyInfo.Visibility = emptyInfo.Text == "" ? Visibility.Collapsed : Visibility.Visible;
@@ -290,7 +306,7 @@ public sealed partial class Pane : Border
             last.Live = live.Contains(last.Key);
         }
         var filtered = input.Where(j => j.Revision > clearAt && (!Failed || j.Status == Phase.Failed));
-        var jobs = history ? filtered.ToArray() : filtered.TakeLast(1500).ToArray();
+        var jobs = filtered.ToArray();
         if (!history && !Paused && !Reading && !Failed && Main.Filter.Length == 0)
             jobs = Activity.Recent(jobs, Main.Opt.RecentLimit, last);
         else if (!history && (Paused || Reading) && !Failed && Main.Filter.Length == 0 && Main.Opt.RecentLimit > 0 && Rows.Count > 0)
@@ -324,7 +340,9 @@ public sealed partial class Pane : Border
             bool showHost = differentHosts && (i == 0 || jobs[i - 1].Route.Host != jobs[i].Route.Host);
             if (i < Rows.Count && Rows[i].Job.Revision == jobs[i].Revision && Rows[i].Job.Unconfirmed == jobs[i].Unconfirmed &&
                 Rows[i].Latest == latest && Rows[i].ShowHost == showHost && Rows[i].HostColumn == differentHosts && Rows[i].Filter == Main.Filter && Rows[i].Mini == Mini) continue;
-            var row = new Row(jobs[i], this, Main.Filter, Mini, latest, showHost, differentHosts); if (i < Rows.Count) Rows[i] = row; else Rows.Add(row);
+            var row = new Row(jobs[i], this, Main.Filter, Mini, latest, showHost, differentHosts)
+                { Neighbor = i > 0 ? jobs[i - 1] : jobs.Length > 1 ? jobs[1] : null };
+            if (i < Rows.Count) Rows[i] = row; else Rows.Add(row);
         }
         if (!Paused && !history) Follow();
         if (history && common == 0 && Rows.Count > 0 && !Reading) List.ScrollIntoView(Rows[0]);

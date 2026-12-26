@@ -64,9 +64,25 @@ The copy buttons and shortcuts redact common credentials and retry briefly if an
 
 The monitor shows eight recent commands per panel by default. Running commands and recent results remain visible. Change the range under **Settings → Command list**. Search ignores the compact range. **History** covers the full retention period, with filters for environment, status, project, session and inclusive dates (`yyyy-MM-dd`). Export filtered records as redacted JSON or text.
 
+Select **All** to see every retained command for the panel. When consecutive scripts share long setup lines, the row starts with an ellipsis and shows the differing lines. Expand the row to read the full script.
+
+### Command importance
+
+Use **Importance** beside **View** to filter the monitor and history. Hover over a row’s bars to see the reason for its level. The filter starts at **All levels** and does not change collection or retention.
+
+| Bars | Level | Examples |
+| --- | --- | --- |
+| Three amber | High | Failures, approval requests, denied commands, Slurm job control, deletion and publication |
+| Two blue | Medium | Builds, tests, scripts and unrecognized operations |
+| One gray | Low | Routine queries such as `git status`, `squeue` and `Get-Date` |
+
+These are display heuristics. Check the command and its separate execution status before acting.
+
 Scroll up to pause following while collection continues. Pin, detach or maximize panels independently. The **View** menu switches between environment, host, project, session and timeline. Up to four panels fit on a page. Detached windows remember their position, support always-on-top and can switch to compact mode.
 
 ### Interpreting activity
+
+The monitor reads Codex’s structured `CommandExecution` items, including individual processes launched from saved Code Mode helpers. Distinct execution IDs stay separate even for identical commands. The first launch after upgrading from 1.6.3 or earlier rescans available logs to recover previously missed items. Older logs without structured executions use the available tool calls and results. Scripts in logs are never executed.
 
 The monitor reads tool events in Codex session logs. Commands run in unrelated terminals do not appear. A command with no recent evidence of activity becomes unknown after five minutes and stops counting as running. Later events can update it. A turn ending is not proof that every process exited.
 

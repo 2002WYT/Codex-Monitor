@@ -17,10 +17,10 @@ public static partial class Verification
         button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         await Task.Delay(125);
     }
-    static FrameworkElement? ChoicesWindow()
+    static FrameworkElement? ChoicesWindow(string label = "sec15")
     {
         foreach (PresentationSource source in PresentationSource.CurrentSources)
-            if (source.RootVisual is FrameworkElement root && root is not Window && root.IsVisible && VisualText(root).Contains(L("sec15"))) return root;
+            if (source.RootVisual is FrameworkElement root && root is not Window && root.IsVisible && VisualText(root).Contains(L(label))) return root;
         return null;
     }
     sealed class FixtureProbe(bool wait, bool capacity, bool cancelTrust = false) : IMachineProbe, IComputeProbe

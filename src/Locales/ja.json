@@ -1,4 +1,13 @@
 {
+  "importance": "重要度",
+  "priorityAll": "すべてのレベル",
+  "priorityHigh": "重要度 高",
+  "priorityNormal": "重要度 中",
+  "priorityLow": "重要度 低",
+  "prioritySlurm": "ジョブ制御",
+  "priorityChange": "影響の大きい変更",
+  "priorityRead": "読み取り専用",
+  "priorityGeneral": "通常の操作",
   "noRelease": "公開された正式版が見つかりません。",
   "limited": "GitHub のリクエスト上限に達しました。しばらくしてからお試しください。",
   "gitUnavailable": "GitHub に接続できません。しばらくしてからお試しください。",

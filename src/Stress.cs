@@ -40,12 +40,12 @@ public static partial class Verification
             var deadline = sw.ElapsedMilliseconds + 80000;
             while (!ready()) { await Task.Delay(60); if (sw.ElapsedMilliseconds > deadline) throw new TimeoutException(); }
         }
-        await Wait(() => w.Revision >= 50000 && w.Panes.Values.Any(p => p.Rows.Count == 1500));
+        await Wait(() => w.Revision >= 50000 && w.Panes.Values.Any(p => p.Rows.Count == 25000));
         await Task.Delay(450);
-        var pane = w.Panes.Values.First(p => p.Rows.Count == 1500);
+        var pane = w.Panes.Values.First(p => p.Rows.Count == 25000);
         if (w.Revision != 50000) throw new Exception("unexpected test data");
         if (pane.Rows.Any(x => x.Job.Preview.Contains("FAKE_VALUE"))) throw new Exception("leak");
-        logs.Add($"100000 JSONL lines, 25000 unique jobs, 1500 in monitor; first settled UI {sw.ElapsedMilliseconds} ms");
+        logs.Add($"100000 JSONL lines, all 25000 unique jobs in monitor; first settled UI {sw.ElapsedMilliseconds} ms");
         pane.TogglePause();
         pane.List.ScrollIntoView(pane.Rows[50]);
         await Task.Delay(200);
@@ -122,8 +122,8 @@ public static partial class Verification
             await w.Dispatcher.InvokeAsync(() => pane.List.UpdateLayout(), DispatcherPriority.ContextIdle);
         }
         zoom.Stop();
-        if (pane.Size != 30 || pane.Rows.Count != 1500) throw new Exception("zoom");
-        logs.Add($"PASS 20 consecutive font adjustments, {zoom.ElapsedMilliseconds} ms total including layout, 1500 rows");
+        if (pane.Size != 30 || pane.Rows.Count != 25001) throw new Exception("zoom");
+        logs.Add($"PASS 20 consecutive font adjustments, {zoom.ElapsedMilliseconds} ms total including layout, {pane.Rows.Count} rows");
         File.WriteAllLines(Path.Combine(folder, "stress.txt"), logs);
     }
     static string VisualText(DependencyObject el)

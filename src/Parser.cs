@@ -36,9 +36,9 @@ public static class Parser
             else p = root;
             if (type is "message" or "reasoning" or "agent_message" or "user_message" or "token_count" or "additional_tools") return [];
             var obj = p.Get("item");
-            string id = p.S("call_id", "itemId", "callId", "id"); if (id == "") id = obj.S("id");
+            string id = p.S("call_id", "itemId", "item_id", "callId", "id"); if (id == "") id = obj.S("id");
             string turn = p.S("turnId", "turn_id"); if (turn == "") turn = cur.Turn;
-            string session = p.S("threadId", "session_id_thread"); if (session == "") session = cur.Session;
+            string session = p.S("threadId", "thread_id", "session_id_thread"); if (session == "") session = cur.Session;
             DateTimeOffset at = DateTimeOffset.TryParse(root.S("timestamp", "time"), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var time) ? time : new DateTimeOffset(fallback.ToUniversalTime());
             var a = new Item { Id = id, At = at, Turn = turn, Session = session, Dir = cur.Dir, EventId = root.S("event_id", "eventId") };
             List<Item> result = [];
@@ -116,16 +116,27 @@ public static class Parser
                     break;
                 case "exec_command_begin":
                 case "item/started":
+                case "item_started":
                 case "exec_command_end":
                 case "item/completed":
-                    if (type.StartsWith("item/"))
+                case "item_completed":
+                    bool starting = type is "exec_command_begin" or "item/started" or "item_started";
+                    if (type is not ("exec_command_begin" or "exec_command_end"))
                     {
-                        if (obj.S("type") != "commandExecution") return [];
+                        // Rollout event_msg records and app-server notifications use different
+                        // casing. A Code Mode call may contain many independent item IDs.
+                        if (obj.S("type") is not ("CommandExecution" or "commandExecution" or "command_execution")) return [];
+                        if (obj.S("id", "item_id", "itemId") is { Length: > 0 } executionId) a.Id = executionId;
+                        a.Execution = true;
+                        a.StartedAt = Milliseconds(p, "started_at_ms", "startedAtMs") ?? Milliseconds(obj, "started_at_ms", "startedAtMs");
+                        a.At = starting ? a.StartedAt ?? at :
+                            Milliseconds(p, "completed_at_ms", "completedAtMs") ?? Milliseconds(obj, "completed_at_ms", "completedAtMs") ?? at;
+                        if (a.StartedAt > a.At) a.StartedAt = null;
                         p = obj;
                     }
-                    a.Cmd = p.Command(); if (p.S("cwd", "workdir") is { Length: > 0 } wd) a.Dir = wd;
+                    a.Cmd = ExecutionCommand(p); if (p.S("cwd", "workdir") is { Length: > 0 } wd) a.Dir = wd;
                     a.Pid = p.S("processId", "process_id", "session_id");
-                    if (type is "exec_command_begin" or "item/started") { a.Kind = Kind.Start; a.Status = Phase.Running; result.Add(a); }
+                    if (starting) { a.Kind = Kind.Start; a.Status = Phase.Running; result.Add(a); }
                     else { a.Summary = true; result = Structured(a, p); }
                     break;
                 case "item/commandExecution/outputDelta":
@@ -173,6 +184,28 @@ public static class Parser
             cur.Valid++; cur.Hits += result.Count; return result;
         }
         catch (Exception e) when (e is JsonException or FormatException or InvalidOperationException or ArgumentException) { cur.Bad++; return []; }
+    }
+
+    static DateTimeOffset? Milliseconds(JsonElement p, string key, string alternate) =>
+        long.TryParse(p.S(key, alternate), CultureInfo.InvariantCulture, out var ms) && ms is > 0 and <= 253402300799999
+            ? DateTimeOffset.FromUnixTimeMilliseconds(ms) : null;
+
+    static string ExecutionCommand(JsonElement p)
+    {
+        // The last argument of a shell -Command/-c invocation is the script verbatim.
+        // Avoid flattening it into a quoted argv string and then parsing that string again.
+        var argv = p.Get("command");
+        if (argv.ValueKind == JsonValueKind.Array && argv.GetArrayLength() >= 3)
+        {
+            int last = argv.GetArrayLength() - 1;
+            var shell = Path.GetFileNameWithoutExtension(argv[0].ToString()).ToLowerInvariant();
+            var flag = argv[last - 1].ToString().ToLowerInvariant();
+            if ((shell is "pwsh" or "powershell" && flag is "-command" or "-c" ||
+                shell == "cmd" && flag == "/c" ||
+                shell is "sh" or "bash" or "zsh" or "dash" or "fish" or "ksh" && flag is "-c" or "-lc" or "-ic" or "-ilc")
+                && argv[last].ToString() is { Length: > 0 } script) return script;
+        }
+        return p.Command();
     }
 
     static List<Item> Structured(Item a, JsonElement v)

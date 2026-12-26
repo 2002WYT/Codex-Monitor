@@ -14,7 +14,7 @@ public sealed record Entry(string Source, string Uid, Item Data, Link? Link)
         if (a.Body.Length > 300 || a.Cmd.Length > 800)
         {
             link = new(path, offset, bytes.Length, slot, Hash(bytes), a.ParallelCalls > 0 ? a.ParallelCalls : count);
-            a = a with { Body = Short(a.Body, 300), Cmd = Short(a.Cmd, 800) };
+            a = a with { Body = Short(a.Body, 300), Cmd = Short(a.Cmd, a.Execution ? 4096 : 800) };
         }
         return new(src, uid, a, link);
     }
@@ -31,6 +31,9 @@ public sealed class Job
     public bool Delta, Polled, Truncated, Done, Wrapped, HasAggregate, Live;
     public bool Unconfirmed;
     public Route Route = new("", "", "");
+    internal Purpose Purpose { get; private set; }
+    internal Importance Importance => CommandRank.Level(Status, Purpose);
+    internal void Classify() => Purpose = CommandRank.Identify(Route.Inner.Length > 0 ? Route.Inner : Command);
     public Entry? StartEntry;
     public List<Entry> Parts = new();
     public string Preview = "";
@@ -72,10 +75,12 @@ public sealed class Job
             catch (Exception) { }
             incomplete = true; return e.Data;
         }
-        if (StartEntry != null) command = (await Full(StartEntry)).Cmd;
+        // A completion item may hold both the command and its output. Read it once.
+        var start = StartEntry == null ? null : await Full(StartEntry);
+        if (start != null) command = start.Cmd;
         foreach (var e in Parts)
         {
-            var p = await Full(e);
+            var p = ReferenceEquals(e, StartEntry) && start != null ? start : await Full(e);
             parts.Add((p.Kind is Kind.Poll or Kind.Input ? "stdin" : p.Stream, p.Body[Math.Min(p.Body.Length, e.OmitPrefix)..]));
         }
         var original = string.Concat(parts.Select(p => p.Text));
@@ -92,10 +97,20 @@ public sealed class Correlator
     readonly Dictionary<string, Job> ids = new(), pids = new();
     readonly Dictionary<string, List<Entry>> pending = new();
     readonly Dictionary<string, List<Entry>> waiting = new();
+    readonly Dictionary<(string Source, string Session, string Turn), DateTimeOffset> executions = new();
     public long Revision;
+    // Code Mode script inspection is a fallback for older logs. Its outer call ID
+    // is unrelated to the IDs of the zero, one or many processes it starts.
+    // Never collapse real executions by command text or time proximity.
+    bool Visible(Job j)
+    {
+        if (!j.Wrapped || j.Status is Phase.Approval or Phase.Denied ||
+            !executions.TryGetValue((j.Source, j.Session, j.Turn), out var latest)) return true;
+        return !j.Done && j.Start > latest;
+    }
     public Job[] Snapshot(Dictionary<string, Job>? cache = null)
     {
-        lock (this) return jobs.Values.Select(j =>
+        lock (this) return jobs.Values.Where(Visible).Select(j =>
         {
             if (cache == null) return j.Snapshot();
             if (cache.TryGetValue(j.Key, out var old) && old.Revision == j.Revision) return old;
@@ -107,6 +122,7 @@ public sealed class Correlator
         lock (this)
         {
             var since = DateTimeOffset.UtcNow.AddDays(-days);
+            foreach (var key in executions.Where(p => p.Value < since).Select(p => p.Key).ToArray()) executions.Remove(key);
             foreach (var table in new[] { jobs, ids, pids })
                 foreach (var key in table.Where(p => p.Value.Updated < since).Select(p => p.Key).ToList()) table.Remove(key);
             foreach (var table in new[] { pending, waiting })
@@ -121,6 +137,11 @@ public sealed class Correlator
         var scope = src.Id + "|" + a.Session + "|";
         string id = scope + a.Turn + "|" + a.Id;
         string pid = scope + a.Pid;
+        if (a.Execution && a.Turn.Length > 0 && a.Cmd.Length > 0)
+        {
+            var turn = (src.Id, a.Session, a.Turn);
+            if (executions.GetValueOrDefault(turn) < a.At) executions[turn] = a.At;
+        }
         if (a.Kind is Kind.Abort or Kind.End)
         {
             foreach (var candidate in jobs.Values.Where(x => !x.Done && x.Source == src.Id && x.Session == a.Session && x.Turn == a.Turn))
@@ -160,18 +181,24 @@ public sealed class Correlator
                 Source = src.Id,
                 Session = a.Session,
                 Turn = a.Turn,
-                Start = a.At,
+                Start = a.StartedAt ?? a.At,
                 Route = Routing.Detect(src.Label, a.Cmd, standard),
                 Dir = a.Dir,
                 Command = a.Cmd,
                 StartEntry = e,
                 Wrapped = a.Wrapped
             };
+            job.Classify();
             ids[id] = job; jobs[id] = job;
+        }
+        if (a.Execution)
+        {
+            job.Wrapped = false;
+            if (a.StartedAt is { } started && started < job.Start) job.Start = started;
         }
         if (a.Kind == Kind.Start)
         {
-            if (job.Command == "" || a.At < job.Start) { job.Command = a.Cmd; job.StartEntry = e; job.Start = a.At; job.Dir = a.Dir; job.Route = Routing.Detect(src.Label, a.Cmd, standard); }
+            if (job.Command == "" || a.At < job.Start) { job.Command = a.Cmd; job.StartEntry = e; job.Start = a.At; job.Dir = a.Dir; job.Route = Routing.Detect(src.Label, a.Cmd, standard); job.Classify(); }
             if (!job.Done && a.Status != Phase.Unknown) job.Status = a.Status;
             Touch(job, a);
         }

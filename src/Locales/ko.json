@@ -1,4 +1,13 @@
 {
+  "importance": "중요도",
+  "priorityAll": "모든 등급",
+  "priorityHigh": "높음",
+  "priorityNormal": "보통",
+  "priorityLow": "낮음",
+  "prioritySlurm": "작업 제어",
+  "priorityChange": "영향이 큰 변경",
+  "priorityRead": "읽기 전용 조회",
+  "priorityGeneral": "일반 작업",
   "noRelease": "공개된 정식 버전이 없습니다.",
   "limited": "GitHub 요청 한도에 도달했습니다. 나중에 다시 시도하세요.",
   "gitUnavailable": "GitHub를 사용할 수 없습니다. 나중에 다시 시도하세요.",

@@ -13,7 +13,7 @@
     <EnableCompressionInSingleFile>false</EnableCompressionInSingleFile>
     <ApplicationIcon>monitor.ico</ApplicationIcon>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
-    <Version>1.6.3</Version>
+    <Version>1.6.4</Version>
     <Product>Codex Monitor</Product>
     <Description>Read-only desktop monitor for local, WSL and SSH Codex execution logs</Description>
     <AssemblyName>CodexMonitor</AssemblyName>

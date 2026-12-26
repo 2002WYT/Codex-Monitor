@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.6.4
+
+- Read individual Codex execution records from nested and parallel calls, including saved helpers. Recover missed history from available logs on upgrade.
+- Keep distinct execution IDs separate, reconcile wrapper previews and load large combined command/output records once.
+- Filter by three importance levels in Monitor and History. Hover over the bars to see the reason for each level.
+- Remove the 1,500-row cap in All mode and shorten repeated setup lines in previews. Full commands remain available on expansion.
+- Continue scanning after malformed or oversized records and rescan files replaced at the same length.
+
 ## 1.6.3
 
 - Verify a new SSH server in the app. Compare or copy its SHA256 fingerprint, then choose **Trust and connect** to save the key with Windows OpenSSH and continue.

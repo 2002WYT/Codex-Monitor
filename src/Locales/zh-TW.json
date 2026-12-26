@@ -1,4 +1,13 @@
 {
+  "importance": "重要度",
+  "priorityAll": "全部等級",
+  "priorityHigh": "高重要度",
+  "priorityNormal": "中重要度",
+  "priorityLow": "低重要度",
+  "prioritySlurm": "作業控制",
+  "priorityChange": "影響較大的變更",
+  "priorityRead": "唯讀查詢",
+  "priorityGeneral": "一般操作",
   "noRelease": "找不到公開的正式版本。",
   "limited": "已達 GitHub 請求上限，請稍後再試。",
   "gitUnavailable": "GitHub 暫時無法使用，請稍後再試。",

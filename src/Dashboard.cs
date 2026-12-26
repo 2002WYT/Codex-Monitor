@@ -123,6 +123,20 @@ public sealed partial class Dashboard : FrameWindow
         tabs.Children[tabs.Children.Count - 1].SetValue(HeightProperty, 20d);
         layout = tabs.Add(B(L("view"), LayoutMenu));
         var viewText = H(); viewText.Add(new TextBlock { Text = L("view"), VerticalAlignment = VerticalAlignment.Center }); viewText.Add(Icon("\uE70D", 11).M(8)); layout.Content = viewText;
+        importanceButton = tabs.Add(B("", ImportanceMenu).M(4));
+        importanceButton.Padding = new(8, 4, 8, 4);
+        UpdateImportanceButton();
+        void FitTabs(double width)
+        {
+            foreach (var tab in new[] { board, history, resources, perfTab, layout })
+                tab.Padding = new(width < 960 ? 6 : 11, 7, width < 960 ? 6 : 11, 7);
+        }
+        FitTabs(Width);
+        SizeChanged += (_, e) =>
+        {
+            if ((e.PreviousSize.Width < 960) != (e.NewSize.Width < 960)) FitTabs(e.NewSize.Width);
+            if ((e.PreviousSize.Width >= 1050) != (e.NewSize.Width >= 1050)) UpdateImportanceButton();
+        };
         nav.Add(paging.M(0, 0, 8), Dock.Right);
         nav.Add(status.M(8, 0, 10)).HorizontalAlignment = HorizontalAlignment.Right;
         paging.Add(B("", () => { page--; Refresh(); }, "\uE76B", L("prevPage"))); paging.Add(pageText); paging.Add(B("", () => { page++; Refresh(); }, "\uE76C", L("nextPage")));
@@ -284,8 +298,8 @@ public sealed partial class Dashboard : FrameWindow
             }
             if (end.Date < DateTime.MaxValue.Date) end = end.Date.AddDays(1);
         }
-        var scope = data.Where(j => !History || ((Locale.Is(environment, "anyEnvironment") || Target(j) == environment) && (Locale.Is(phase, "anyStatus") || phase == j.Title)
-            && Contains(j.Dir, pr) && Contains(j.Session, ss) && j.Start.LocalDateTime >= start && j.Start.LocalDateTime < end)).ToArray();
+        var scope = data.Where(j => (Priority == null || j.Importance == Priority) && (!History || ((Locale.Is(environment, "anyEnvironment") || Target(j) == environment) && (Locale.Is(phase, "anyStatus") || phase == j.Title)
+            && Contains(j.Dir, pr) && Contains(j.Session, ss) && j.Start.LocalDateTime >= start && j.Start.LocalDateTime < end))).ToArray();
         if (q == "") { matches = scope; ExportReady(true); Refresh(); return; }
         var result = new List<Job>();
         var update = Stopwatch.StartNew();
@@ -368,6 +382,7 @@ public sealed partial class Dashboard : FrameWindow
     }
     void UpdateFooter()
     {
+        importanceButton.Visibility = Alternate ? Visibility.Collapsed : Visibility.Visible;
         if (Alternate)
         {
             paging.Visibility = Visibility.Collapsed;
@@ -570,7 +585,7 @@ public sealed partial class Dashboard : FrameWindow
         filters.Add(Pick(phase, [L("anyStatus"), L("sent"), L("running"), L("completed"), L("failed"), L("unknown"), L("approval"), L("cancelled"), L("rejected")], x => { phase = x; Schedule(); }).M(6));
         AddField(L("project"), project); AddField(L("session"), session); AddField(L("from"), from); AddField(L("until"), until);
         from.ToolTip = until.ToolTip = L("dateFormat");
-        filters.Add(B(L("reset"), () => { project.Clear(); session.Clear(); from.Clear(); until.Clear(); environment = L("anyEnvironment"); phase = L("anyStatus"); search.Clear(); HistoryFields(); Schedule(); }).M(8));
+        filters.Add(B(L("reset"), () => { project.Clear(); session.Clear(); from.Clear(); until.Clear(); environment = L("anyEnvironment"); phase = L("anyStatus"); search.Clear(); HistoryFields(); SetImportance(null); }).M(8));
         Button export = null!; exportButton = export = filters.Add(B(L("export"), () => Choices(export, (L("jsonRedacted"), () => Export(true)), (L("textRedacted"), () => Export(false))), "\uE74E", active: true));
     }
     async void Export(bool json)
@@ -679,6 +694,7 @@ public sealed partial class Dashboard : FrameWindow
         if (machines != null) { machines.Dispose(); workspace.Children.Remove(machines); machines = null; area.Visibility = Visibility.Visible; }
         placeholder.Text = L("cmdSearch");
         MergeAll(); Panes.Clear(); area.Child = null; signature = ""; initialized = false;
+        Priority = null; UpdateImportanceButton();
         if (on) { TrySave(); beforeDemo = Opt; Opt = new() { Language = Opt.Language, ColorMode = Opt.ColorMode, Accent = Opt.Accent }; DemoMode = true; data = Demo.Replay(); }
         else { DemoMode = false; Opt = beforeDemo ?? (check ? new Options { Language = Locale.Code } : Options.Load()); beforeDemo = null; ChangeLanguage(Opt.Language); seen = -1; data = []; }
         ApplyTheme(Opt.ColorMode, Opt.Accent); project.Clear(); session.Clear(); from.Clear(); until.Clear(); environment = L("anyEnvironment"); phase = L("anyStatus"); search.Clear(); Switch(false);
