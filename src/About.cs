@@ -27,27 +27,45 @@ public static class ProductInfo
                 (!root.TryGetProperty("prerelease", out var p) || p.ValueKind == JsonValueKind.False) &&
                 root.TryGetProperty("tag_name", out var t) && t.ValueKind == JsonValueKind.String)
             {
-                var tag = t.GetString() ?? "";
-                if (Regex.IsMatch(tag, @"^[vV]?\d{1,6}\.\d{1,6}\.\d{1,6}$") &&
-                    Version.TryParse(tag.TrimStart('v', 'V'), out var latest))
-                {
-                    var current = new Version(installed.Major, installed.Minor, Math.Max(0, installed.Build));
-                    return latest > current ? new($"发现新版本 v{latest}", true, tag) :
-                        latest == current ? new("当前已是最新正式版本。") : new($"本机版本高于已发布的 v{latest}。");
-                }
+                if (FromTag(t.GetString(), installed) is { } parsed) return parsed;
             }
         }
         catch (JsonException) { }
         return new("无法识别版本信息，请查看发布页。");
+    }
+    static UpdateResult? FromTag(string? tag, Version installed)
+    {
+        if (tag == null || !Regex.IsMatch(tag, @"\A[vV]?\d{1,6}\.\d{1,6}\.\d{1,6}\z") ||
+            !Version.TryParse(tag.TrimStart('v', 'V'), out var latest)) return null;
+        var current = new Version(installed.Major, installed.Minor, Math.Max(0, installed.Build));
+        return latest > current ? new($"发现新版本 v{latest}", true, tag) :
+            latest == current ? new("当前已是最新正式版本。") : new($"本机版本高于已发布的 v{latest}。");
+    }
+    internal static UpdateResult? FromRedirect(Uri? location, Version installed)
+    {
+        if (location == null || !Uri.TryCreate(new Uri(Releases + "/latest"), location, out var target)) return null;
+        const string prefix = Releases + "/tag/";
+        if (!target.AbsoluteUri.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) return null;
+        return FromTag(target.AbsoluteUri[prefix.Length..], installed);
     }
     // The only entry point for an update request is the explicit button in About.
     public static async Task<UpdateResult> Check(CancellationToken ct)
     {
         using var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }) { Timeout = TimeSpan.FromSeconds(12), MaxResponseContentBufferSize = 1024 * 1024 };
         client.DefaultRequestHeaders.UserAgent.ParseAdd("Codex-Monitor/" + Version.ToString(3));
-        client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
+
         try
         {
+            try
+            {
+                // The stable public release link also works on shared networks with no anonymous API quota.
+                using var head = new HttpRequestMessage(HttpMethod.Head, Releases + "/latest");
+                using var response = await client.SendAsync(head, HttpCompletionOption.ResponseHeadersRead, ct);
+                if ((int)response.StatusCode is 301 or 302 or 303 or 307 or 308 &&
+                    FromRedirect(response.Headers.Location, Version) is { } result) return result;
+            }
+            catch (HttpRequestException) { }
+            client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
             using var res = await client.GetAsync(Latest, ct);
             return Read(res.StatusCode, await res.Content.ReadAsStringAsync(ct), Version);
         }

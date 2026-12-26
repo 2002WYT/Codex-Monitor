@@ -14,7 +14,7 @@
 
 程序自带 .NET 8 和 WPF 运行库，使用 Windows 自带的 SQLite。首次启动会在当前用户数据目录中建立本地索引。仅 SSH 功能需要系统的 OpenSSH 客户端。桌面程序和安装器没有 Windows 代码签名。下载后可用 PowerShell 的 `Get-FileHash` 与发布页的 `SHA256SUMS.txt` 比对。
 
-在 **设置 → 关于 → 检查更新** 中查询 GitHub Releases。发现新版时选择“更新并重启”，程序会验证签名和文件哈希，再更新当前安装。没有定时更新任务。更新前请保存未应用的设置，程序重启会断开本次 SSH 采样。卸载保留个人配置、索引和 Windows 凭据。
+在 **设置 → 关于 → 检查更新** 中查询 GitHub Releases。使用 [最新正式版本链接](https://docs.github.com/en/repositories/releasing-projects-on-github/linking-to-releases) 查询版本标签，保留 GitHub API 作为备用。发现新版时选择“更新并重启”，程序会验证签名和文件哈希，再更新当前安装。没有定时更新任务。更新前请保存未应用的设置，程序重启会断开本次 SSH 采样。卸载保留个人配置、索引和 Windows 凭据。
 
 [版本变化](CHANGELOG.md) · [测试方法](CONTRIBUTING.md) · [隐私与凭据](SECURITY.md)
 

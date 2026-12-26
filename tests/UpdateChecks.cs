@@ -13,6 +13,11 @@ partial class Test
             try { action(); return false; }
             catch (Exception e) when (e is InvalidDataException or CryptographicException) { return true; }
         }
+        var installed = new Version(1, 5, 0);
+        Check(ProductInfo.FromRedirect(new Uri(ProductInfo.Releases + "/tag/v1.5.1"), installed) is { Newer: true, Tag: "v1.5.1" }, "public latest release redirect handles shared API limits");
+        Check(ProductInfo.FromRedirect(new Uri("/" + ProductInfo.Slug + "/releases/tag/v1.5.0", UriKind.Relative), installed) is { Newer: false }, "relative release link for current version");
+        Check(ProductInfo.FromRedirect(new Uri("https://github.com/other/project/releases/tag/v9.9.9"), installed) == null &&
+            ProductInfo.FromRedirect(new Uri(ProductInfo.Releases + "/tag/v9.9.9/archive"), installed) == null, "releases cannot redirect to another project or a nested URL");
         using var signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         string key = Convert.ToBase64String(signer.ExportSubjectPublicKeyInfo());
         var plan = new UpdatePlan(new Version(1, 6, 0), "v1.6.0", false);

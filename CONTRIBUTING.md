@@ -51,5 +51,5 @@ dotnet restore src/CodexMonitor.csproj -r win-x64 -p:SelfContained=true --locked
 
 1. 在 Windows 上运行 `build.cmd` 和 `test.cmd`，再配置 [Inno Setup 7](https://jrsoftware.org/isdl.php)。可将 `ISCC` 环境变量指向 `ISCC.exe`，执行 `build-installer.cmd` 制作安装器。安装器与免安装包应来自同一次构建。
 2. 在 PowerShell 7.2 或以上版本执行 `.\scripts\Package-Release.ps1`，生成免安装 ZIP 和 SHA-256 清单。只有维护者应使用 `-Sign` 对正式发布签名。校验清单中的 `CodexMonitor.exe` 是 ZIP 解压后的文件。
-3. 发布标签必须与项目版本匹配，例如 `v1.5.0`。在同一个正式 Release 中上传安装器、ZIP、`SHA256SUMS.txt`、`SHA256SUMS.txt.sig`。发布后可运行 `dotnet run --project tests -c Release -- --published-release` 验证 GitHub API。
+3. 发布标签必须与项目版本匹配，例如 `v1.5.0`。在同一个正式 Release 中上传安装器、ZIP、`SHA256SUMS.txt`、`SHA256SUMS.txt.sig`。发布后可运行 `dotnet run --project tests -c Release -- --published-release` 验证 GitHub 最新正式版识别。发布后也可以用 `Windows\CodexMonitor.exe --check-update` 显式运行关于页检查，测试程序会连接 GitHub 并确认当前版本与最新正式版一致。
 4. 签名私钥由 Windows DPAPI 以当前用户身份保护，不属于仓库。在独立分支发行自己的版本时，应先更换仓库地址和应用标识，然后在独立的发布账户中执行 `.\scripts\Sign-Release.ps1 -Initialize`，把输出公钥替换到 `src/Updates.cs` 并重新构建。请妥善备份发布环境。现有安装信任原公钥，更换公钥需要使用旧密钥签署过渡版本或请用户手动重新安装。不要提交私钥、DPAPI 文件或原始会话。
