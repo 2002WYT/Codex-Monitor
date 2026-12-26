@@ -44,6 +44,40 @@ public static partial class Design
       </ControlTemplate.Triggers>
     </ControlTemplate></Setter.Value></Setter>
   </Style>
+  <ControlTemplate x:Key="BareAction" TargetType="Button">
+    <Border Background="Transparent" Padding="{TemplateBinding Padding}" BorderThickness="1" BorderBrush="Transparent" CornerRadius="5" x:Name="Bare">
+      <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
+    </Border>
+    <ControlTemplate.Triggers>
+      <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Bare" Property="BorderBrush" Value="#8DBEFF"/></Trigger>
+      <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Bare" Property="Opacity" Value="0.46"/></Trigger>
+    </ControlTemplate.Triggers>
+  </ControlTemplate>
+  <ControlTemplate x:Key="CaptionAction" TargetType="Button">
+    <Border Background="{TemplateBinding Background}" x:Name="Hit">
+      <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+    </Border>
+    <ControlTemplate.Triggers>
+      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Hit" Property="Background" Value="#303337"/></Trigger>
+      <Trigger Property="IsPressed" Value="True"><Setter TargetName="Hit" Property="Background" Value="#414448"/></Trigger>
+    </ControlTemplate.Triggers>
+  </ControlTemplate>
+  <ControlTemplate x:Key="CloseAction" TargetType="Button">
+    <Border Background="Transparent" x:Name="Hit">
+      <TextBlock x:Name="Cross" Text="&#xE8BB;" FontFamily="Segoe MDL2 Assets" FontSize="11"
+                 Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+    </Border>
+    <ControlTemplate.Triggers>
+      <Trigger Property="IsMouseOver" Value="True">
+        <Setter TargetName="Hit" Property="Background" Value="#C42B1C"/>
+        <Setter TargetName="Cross" Property="Foreground" Value="#FFFFFF"/>
+      </Trigger>
+      <Trigger Property="IsPressed" Value="True">
+        <Setter TargetName="Hit" Property="Background" Value="#A12419"/>
+        <Setter TargetName="Cross" Property="Foreground" Value="#FFFFFF"/>
+      </Trigger>
+    </ControlTemplate.Triggers>
+  </ControlTemplate>
   <Style TargetType="Button" x:Key="CommandBody">
     <Setter Property="Cursor" Value="Hand"/>
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
@@ -68,6 +102,15 @@ public static partial class Design
     <ControlTemplate.Triggers>
       <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Row" Property="Background" Value="#303337"/></Trigger>
       <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Row" Property="Opacity" Value="0.46"/></Trigger>
+    </ControlTemplate.Triggers>
+  </ControlTemplate>
+  <ControlTemplate x:Key="SecretField" TargetType="PasswordBox">
+    <Border x:Name="Frame" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" CornerRadius="5" BorderThickness="1">
+      <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/>
+    </Border>
+    <ControlTemplate.Triggers>
+      <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Frame" Property="BorderBrush" Value="#6394DA"/></Trigger>
+      <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Frame" Property="Opacity" Value="0.46"/></Trigger>
     </ControlTemplate.Triggers>
   </ControlTemplate>
   <Style TargetType="TextBox">
@@ -320,7 +363,7 @@ internal static class HoverHint
         if (popup != null) { popup.IsOpen = false; popup.PlacementTarget = null; }
     }
 }
-public class FrameWindow : Window
+public partial class FrameWindow : Window
 {
     const int DarkModeAttribute = 20, CornerPreferenceAttribute = 33, BorderColorAttribute = 34;
     const int RoundWindow = 2;
@@ -329,7 +372,7 @@ public class FrameWindow : Window
     [DllImport("user32.dll")] static extern IntPtr MonitorFromPoint(POINT p, uint flags);
     [StructLayout(LayoutKind.Sequential)] struct POINT { public int x, y; }
     public readonly DockPanel Root = new() { LastChildFill = true };
-    public readonly DockPanel Bar = new() { Height = 62, Background = C("#0F1012"), LastChildFill = true };
+    public readonly DockPanel Bar = new() { Height = 54, Background = C("#0F1012"), LastChildFill = true };
     public readonly StackPanel Right = H();
     public FrameWindow(string title, double width, double height, bool header = true, string? closeHint = null)
     {
@@ -369,50 +412,9 @@ public class FrameWindow : Window
             GlassFrameThickness = NativeCorners ? new(1) : new(0),
             UseAeroCaptionButtons = false
         });
-        void UpdateResizeBorder()
-        {
-            var chrome = WindowChrome.GetWindowChrome(this);
-            bool enabled = WindowState == WindowState.Normal && ResizeMode is ResizeMode.CanResize or ResizeMode.CanResizeWithGrip;
-            chrome.ResizeBorderThickness = new(enabled ? 6 : 0);
-        }
-        StateChanged += (_, _) => UpdateResizeBorder();
-        Loaded += (_, _) => UpdateResizeBorder();
         Root.Add(Bar, Dock.Top);
-        var controls = Bar.Add(H().M(8, 0, 5), Dock.Right);
-        controls.Add(B("", () => WindowState = WindowState.Minimized, "\uE921", L("minimize")));
-        controls.Add(B("", Maximize, "\uE922", L("maximize")));
-        controls.Add(B("", Close, "\uE8BB", closeHint ?? L("close")));
-        Loaded += (_, _) =>
-        {
-            if (ResizeMode == ResizeMode.NoResize) controls.Children[0].Visibility = Visibility.Collapsed;
-            if (ResizeMode is ResizeMode.NoResize or ResizeMode.CanMinimize) controls.Children[1].Visibility = Visibility.Collapsed;
-        };
-        WindowChrome.SetIsHitTestVisibleInChrome(controls, true);
+        SetupCaption(closeHint);
         Bar.Add(Right, Dock.Right); WindowChrome.SetIsHitTestVisibleInChrome(Right, true);
-    }
-    internal void UpdateChrome()
-    {
-        var handle = new WindowInteropHelper(this).Handle;
-        if (handle != IntPtr.Zero)
-        {
-            int dark = Light ? 0 : 1;
-            DwmSetWindowAttribute(handle, DarkModeAttribute, ref dark, sizeof(int));
-            if (NativeCorners)
-            {
-                int preference = RoundWindow;
-                if (DwmSetWindowAttribute(handle, CornerPreferenceAttribute, ref preference, sizeof(int)) != 0)
-                {
-                    if (WindowChrome.GetWindowChrome(this) is { } chrome) chrome.GlassFrameThickness = new(0);
-                }
-                else
-                {
-                    var border = C(BorderColor).Color;
-                    int color = border.R | border.G << 8 | border.B << 16;
-                    DwmSetWindowAttribute(handle, BorderColorAttribute, ref color, sizeof(int));
-                }
-            }
-        }
-        InvalidateVisual();
     }
     public void Maximize() => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
     public void Brand(string name)

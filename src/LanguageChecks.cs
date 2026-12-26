@@ -118,7 +118,10 @@ public static partial class Verification
             await Inspect(pref, "source");
             pref.Close();
             var server = new ServerEditor(win, null, [], true); server.Show();
-            await Inspect(server, "add-server"); server.Close();
+            await Inspect(server, "add-server");
+            _ = ButtonNamed(server, L("pickFile"));
+            Require(VisualText(server).Contains(L("identityFile")), "SSH key selection");
+            server.Close();
             pathField.ContextMenu!.PlacementTarget = pathField;
             pathField.ContextMenu.IsOpen = true;
             await Task.Delay(75);

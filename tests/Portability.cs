@@ -81,9 +81,36 @@ partial class Test
         var pool = ComputeSnapshot.Parse("公共partition：\nPartition 可用GPU数量\nlab 48\nbeta 13\n\n可运行作业数量（按GPU规模）：\nPartition 1卡GPU 2卡GPU 4卡GPU 8卡GPU\nlab 48 21 8 2\nbeta 13 5 0 0\n");
         Check(pool.Status == "已更新" && pool.Nodes.Length == 0, "partition capacity output is a valid scheduler response");
         Check(pool.Capacities.Length == 2 && pool.Capacities[0].FreeCards == 48 && pool.Capacities[0].RunnableJobs[4] == 8 && pool.Capacities[1].RunnableJobs[8] == 0, "GPU job size capacity parsed separately from available device count");
+        var english = ComputeSnapshot.Parse("PARTITION | Available GPUs\np1 | 4\nPartition 1GPU 2GPUs\np1 4 2\n");
+        Check(english.Capacities is [{ FreeCards: 4 }] && english.Capacities[0].RunnableJobs[2] == 2, "English GPU capacity table");
+        var mixed = ComputeSnapshot.Parse("gpu01|gpu|MIXED|12/20/0/32|0.42|262144|100000|gpu:h100:4(S:0-3)\ncpu01|cpu|idle|0/48/0/48|0|524288|332800|(null)");
+        Check(mixed.Nodes.Length == 2 && mixed.Nodes[0].GPU == "h100 × 4" && mixed.Capacities.Length == 0, "mixed CPU GPU uses node list");
+        var basic = ComputeSnapshot.Parse("cn001|legacy*|idle|48|131072");
+        Check(basic.Nodes is [{ Total: 48, Allocated: null, Load: null, Free: null, Memory: 137438953472 }], "limited Slurm format preserves unknown values");
+        Check(ComputeSnapshot.Parse("NODELIST NODES PARTITION STATE\nn001 1 cpu* idle\nn002 1 gpu mixed").Nodes.Length == 2, "standard sinfo -N defaults with header");
+        Check(ComputeSnapshot.Parse("Partition FreeCPUs\ncpu 24\n").Status != "已更新" && ComputeSnapshot.Parse("one|two|three|four|five|six|seven|eight").Nodes.Length == 0, "unsupported formats never fabricate nodes or GPUs");
+        Check(ComputeSnapshot.Parse("Partition 可用GPU数量\np1 8\nPartition 1卡GPU 2卡GPU\np1 8 4\nPartition 可用GPU数量\np1 8\n").Capacities[0].RunnableJobs.Count == 2, "repeated capacity headers preserve request sizes");
+        Check(ComputeSnapshot.Parse("Partition 1卡GPU 2卡GPU\np1 -1 -2\n").Status != "已更新", "invalid capacity counts rejected");
+        var pipes = ComputeSnapshot.Parse("Partition|1 GPU|2 GPUs|4 GPUs|8 GPUs\nlab|8|4|2|1");
+        Check(pipes.Nodes.Length == 0 && pipes.Capacities.Length == 1 && pipes.Capacities[0].RunnableJobs[8] == 1, "numeric capacity columns cannot be mistaken for a limited node list");
         var flags = new List<string>();
         SshLogin.AddTarget(flags, new ClusterProfile("test", "compute", "alice@CAMPUS", 2200).Connection());
         Check(flags.SequenceEqual(new[] { "-p", "2200", "-l", "alice@CAMPUS", "compute" }), "standalone profile preserves port and institution name");
+        var keyFile = Path.Combine(baseDir, "test key");
+        File.WriteAllText(keyFile, "not a real key");
+        var keyProfile = new ClusterProfile("cluster", "cluster.example", "example", 2202, keyFile);
+        var keyOptions = Options.RestoreSettings(JsonSerializer.Serialize(new Options { Servers = [keyProfile] }));
+        var keySource = keyOptions.Servers.Single().Connection();
+        var keyArgs = new List<string>();
+        SshLogin.AddAuthentication(keyArgs, keySource, true);
+        SshLogin.AddTarget(keyArgs, keySource);
+        Check(keySource.IdentityFile == keyFile && keyArgs.Contains("IdentitiesOnly=yes") && keyArgs.Contains("PreferredAuthentications=publickey") &&
+            !keyArgs.Contains("PreferredAuthentications=password") && keyArgs.Contains("BatchMode=yes") &&
+            keyArgs.TakeLast(7).SequenceEqual(new[] { "-i", keyFile, "-p", "2202", "-l", "example", "cluster.example" }), "explicit SSH identity survives saved profile, spaces and password precedence");
+        Check(SshLogin.KeyPath("missing") == null && SshLogin.KeyPath(@"\\untrusted\share\id") == null && SshLogin.KeyPath(keyFile + ".pub") == null, "reject invalid identity paths");
+        var oldServer = Options.RestoreSettings("""{"Servers":[{"Host":"example","Name":"old"}]}""").Servers.Single().Connection();
+        var loginArgs = new List<string>(); SshLogin.AddAuthentication(loginArgs, oldServer, true);
+        Check(!SshLogin.HasIdentity(oldServer) && loginArgs.Contains("PreferredAuthentications=password"), "legacy password profiles work without identity file");
         Check(!new ClusterProfile("test", "h", "a", 65536).Valid, "invalid server port rejected");
         Check(DesktopStats.Rate(100, 3100, 2) == 1500 && DesktopStats.Rate(3000, 0, 1) == null && DesktopStats.Rate(4, 5, 0) == null, "adapter throughput handles counters resetting after reconnect");
         var traffic = new DesktopStats("", [], null, null, null, null, null, null, [], [new("wired", 1024, 2048, 1000), new("vEthernet (WSL)", 2000, 3000, 1000)], TimeSpan.Zero);

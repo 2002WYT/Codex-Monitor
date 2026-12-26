@@ -40,6 +40,8 @@ public static class Child
     }
 }
 public class SshAuthException : IOException { }
+internal sealed class MissingIdentityException : SshAuthException { }
+internal sealed class IdentityRejectedException : SshAuthException { }
 public class SshKeyException : IOException { }
 public record Distribution(string Name, bool Running, bool Default);
 public static class Linux
@@ -195,10 +197,10 @@ for req in sys.stdin.buffer:
     {
         if (!Valid(source)) throw new ArgumentException();
         var cmd = "python3 -u -c " + Quote((LinuxProbe.Python + "\n" + Worker).Replace("\r\n", "\n")) + " " + Quote(source.Root);
-        var login = await SshLogin.Resolve(source, ct);
-        bool saved = WindowsVault.Exists(login.Key);
-        List<string> flags = ["-T", "-o", "LogLevel=ERROR", "-o", "ForwardAgent=no", "-o", "ControlPath=none", "-o", "NumberOfPasswordPrompts=1", "-o", saved ? "BatchMode=no" : "BatchMode=yes", "-o", "StrictHostKeyChecking=yes", "-o", "UpdateHostKeys=no", "-o", "ClearAllForwardings=yes", "-o", "ConnectTimeout=8", "-o", "ServerAliveInterval=8", "-o", "ServerAliveCountMax=2"];
-        if (saved) { flags.Add("-o"); flags.Add("PreferredAuthentications=password"); }
+        var login = SshLogin.HasIdentity(source) ? null : await SshLogin.Resolve(source, ct);
+        bool saved = login != null && WindowsVault.Exists(login.Key);
+        List<string> flags = ["-T", "-o", "LogLevel=ERROR", "-o", "ForwardAgent=no", "-o", "ControlPath=none", "-o", "NumberOfPasswordPrompts=1", "-o", "StrictHostKeyChecking=yes", "-o", "UpdateHostKeys=no", "-o", "ClearAllForwardings=yes", "-o", "ConnectTimeout=8", "-o", "ServerAliveInterval=8", "-o", "ServerAliveCountMax=2"];
+        SshLogin.AddAuthentication(flags, source, saved);
         SshLogin.AddTarget(flags, source); flags.Add(cmd);
         var info = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "OpenSSH", "ssh.exe"))
         {
@@ -210,7 +212,7 @@ for req in sys.stdin.buffer:
             StandardInputEncoding = new UTF8Encoding(false)
         };
         foreach (var flag in flags) info.ArgumentList.Add(flag);
-        if (saved) { askPass = new AskPass(login.Key); askPass.Configure(info); }
+        if (saved) { askPass = new AskPass(login!.Key); askPass.Configure(info); }
         process = Process.Start(info) ?? throw new IOException();
         errors = process.StandardError.ReadToEndAsync();
     }
@@ -237,6 +239,8 @@ for req in sys.stdin.buffer:
                 if (read == 0)
                 {
                     string error = await errors!.WaitAsync(token);
+                    if (SshLogin.HasIdentity(source) && (error.Contains("Permission denied") || error.Contains("Authentication failed") ||
+                        error.Contains("Load key") || error.Contains("no such identity"))) throw new IdentityRejectedException();
                     if (error.Contains("Permission denied") || error.Contains("Authentication failed")) throw new SshAuthException();
                     if (error.Contains("Host key verification failed") || error.Contains("IDENTIFICATION HAS CHANGED")) throw new SshKeyException();
                     if (error.Contains("python3") && error.Contains("not found")) throw new NotSupportedException();

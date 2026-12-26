@@ -29,6 +29,17 @@ class QueueTests(unittest.TestCase):
         state.update(time=SimpleNamespace(time=lambda:self.clock,localtime=time.localtime,strftime=time.strftime),
                      shutil=SimpleNamespace(which=lambda name:name if name in self.raw else None),
                      open=proc, capture=lambda args,*a:self.raw[args[0]])
+        self.calls=[]
+        self.err=b""
+        self.expired=False
+        def run(argv,**kwargs):
+            self.calls.append(argv)
+            if self.expired: raise TimeoutError()
+            if self.err and "%O" in argv[-1]:
+                return SimpleNamespace(returncode=1,stdout=b"",stderr=self.err)
+            data=self.raw.get(argv[0])
+            return SimpleNamespace(returncode=int(data is None),stdout=(data or "").encode(),stderr=b"")
+        state["subprocess"]=SimpleNamespace(run=run,TimeoutExpired=TimeoutError,PIPE=-1)
         self.sample=lambda **r:json.loads(state["metrics"](r))
         self.nodes=lambda:json.loads(state["nodes"]())
 
@@ -53,6 +64,36 @@ class QueueTests(unittest.TestCase):
 
     def test_compute_nodes_unavailable(self):
         self.assertIn("sinfo",self.nodes()["status"])
+
+    def test_node_format_fallback_and_cache(self):
+        self.err=b"sinfo: Invalid node format specification: O"
+        self.raw["sinfo"]="n1|cpu|idle|8|65536"
+        self.assertEqual(self.nodes()["status"],"已更新")
+        self.assertEqual(len(self.calls),2)
+        self.assertEqual(self.calls[1][-1],"%N|%P|%T|%c|%m")
+        self.clock+=61
+        self.nodes()
+        self.assertEqual(len(self.calls),3)
+        self.assertEqual(self.calls[-1][-1],self.calls[1][-1])
+
+    def test_node_access_denied_no_retry(self):
+        self.err=b"Access denied: confidential detail"
+        self.raw["sinfo"]=""
+        result=self.nodes()
+        self.assertEqual(result["status"],"nodeAccess")
+        self.assertNotIn("confidential",str(result))
+        self.assertEqual(len(self.calls),1)
+
+    def test_node_timeout_retains_previous_values(self):
+        self.raw["sinfo"]="n1|cpu|idle|8|65536"
+        first=self.nodes()
+        self.expired=True
+        self.clock+=61
+        later=self.nodes()
+        self.assertEqual(later["status"],"nodeTimeout")
+        self.assertEqual(first["at"],later["at"])
+        self.assertEqual(first["nodes"],later["nodes"])
+        self.assertEqual(len(self.calls),2)
 
     def test_explicit_refresh_bypasses_regular_cache_but_not_rapid_repeats(self):
         self.sample()

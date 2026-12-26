@@ -109,7 +109,7 @@ public sealed partial class Preferences
     async void InstallUpdate(string tag)
     {
         if (!IsEnabled || checkingUpdate) return;
-        var dialog = new FrameWindow(L("update"), 472, 228) { Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.NoResize };
+        var dialog = new DialogWindow(L("update"), 472, 228) { Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.NoResize };
         dialog.Brand(L("updateTo", tag));
         var body = dialog.Root.Add(new StackPanel().M(22, 10, 22));
         var status = body.Add(T(L("verifying"), 15));

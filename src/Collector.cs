@@ -127,6 +127,8 @@ public sealed class Collector(Source src, ITransport transport, IndexDb db, Corr
     public static string Error(Exception ex) => ex switch
     {
         DirectoryNotFoundException or ArgumentException => L("invalidPath"),
+        MissingIdentityException => L("missingIdentity"),
+        IdentityRejectedException => L("identityFailed"),
         SshAuthException => L("authFailed"),
         SshKeyException => L("hostKey"),
         UnauthorizedAccessException => L("denied"),

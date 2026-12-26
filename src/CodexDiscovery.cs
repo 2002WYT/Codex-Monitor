@@ -103,7 +103,7 @@ public static class CodexDiscovery
         return new(root, origin, count, latest);
     }
 }
-internal sealed class CodexFinder : FrameWindow
+internal sealed class CodexFinder : DialogWindow
 {
     readonly StackPanel rows = new();
     readonly TextBlock status = T("", 14, Muted);

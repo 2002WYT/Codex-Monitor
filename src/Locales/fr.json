@@ -130,7 +130,7 @@
   "fault": "Panne",
   "poweredOff": "Éteint",
   "unresponsive": "Sans réponse",
-  "badNodes": "Liste de nœuds illisible",
+  "badNodes": "Format de sinfo non reconnu. Le cluster utilise peut-être un format personnalisé.",
   "allPartitions": "Toutes les partitions",
   "all": "Tous",
   "node": "Nœud",
@@ -609,5 +609,15 @@
   "paste": "Coller",
   "selectAll": "Tout sélectionner",
   "server": "Serveur",
-  "cpuCount": "CPU  {0}"
+  "cpuCount": "CPU  {0}",
+  "maximizeWindow": "Agrandir",
+  "restoreWindow": "Restaurer",
+  "identityFile": "Clé privée SSH",
+  "identityHint": "Choisissez une clé privée OpenSSH. Pour une clé protégée, chargez-la d’abord dans ssh-agent.",
+  "clearIdentity": "Retirer la sélection",
+  "missingIdentity": "Sélectionnez un fichier de clé privée OpenSSH local.",
+  "identityFailed": "Clé refusée. Vérifiez le compte et la clé. Utilisez ssh-agent si la clé est protégée.",
+  "nodeAccess": "Ce compte ne peut pas consulter les nœuds de calcul.",
+  "nodeTimeout": "Délai de consultation des nœuds dépassé.",
+  "capacityOnly": "Seuls les totaux par partition sont fournis. Les nœuds attribués ne sont pas visibles."
 }

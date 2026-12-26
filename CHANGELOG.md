@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.6.1
+
+- Align maximized content with the monitor work area. Use square corners while maximized and show the Restore icon. Title bar controls share a neutral foreground until the Close button is hovered.
+- Keep modal dialogs out of the taskbar and prevent minimize or maximize actions from hiding the owner. Details and terminal windows still minimize independently.
+- Keep the selected server highlighted as the pointer crosses the row. Only the ring and square turn red when hovering over Disconnect.
+- Select a local OpenSSH private key in Add server and Server settings. Existing password and OpenSSH configuration support remains available.
+- Recognize more Slurm node and partition capacity tables. Retry unsupported format fields with a smaller query and distinguish permission failures, timeouts and unknown formats.
+
 ## 1.6.0
 
 - English is the default. Choose English, Simplified Chinese, Traditional Chinese, Japanese, Korean, German, French or Spanish in **Settings → General → Language**. Open windows update without restarting monitoring. The installer offers the same language choices.

@@ -91,6 +91,10 @@ The app correlates interactive SSH input and output when the log supplies matchi
 
 Use Windows OpenSSH and an authorized Linux account with Python 3. Verify the host key with the cluster administrator before connecting. Scheduler commands must be available in a noninteractive SSH session. Use an existing OpenSSH alias, key or agent, or save a password in Windows Credential Manager.
 
+In **Add server** or **Server settings**, choose **SSH private key → Choose file** to select a local OpenSSH private key. The profile stores its path. Public-key authentication takes precedence over saved passwords for that profile. For a passphrase-protected key, load it into [ssh-agent](https://learn.microsoft.com/en-us/windows-server/administration/openssh/openssh_keymanagement) first. Clear the selection to use your regular OpenSSH configuration or saved password.
+
+![New server profile with a private key picker](docs/add-server.png)
+
 Selecting a server starts monitoring. **All jobs** combines the connected servers. Drag the sidebar divider to resize it or double-click to reset it. The square stop button disconnects a server and stops related log following. Jobs keep running on the cluster. A separately enabled SSH session source has its own switch.
 
 ![Slurm queue with synthetic jobs](docs/slurm.png)
@@ -106,6 +110,8 @@ Selecting a server starts monitoring. **All jobs** combines the connected server
 [Job steps](docs/steps.png) · [Assigned nodes](docs/assigned.png) · [Login node](docs/node.png)
 
 ![Compute nodes with CPU allocation, load and free memory](docs/compute.png)
+
+The **Compute nodes** page follows the [sinfo](https://slurm.schedmd.com/sinfo.html) output supplied by the site. CPU, GPU and mixed clusters can all use the per-node table. On managed systems that expose only GPU partition capacity, the app shows those totals separately. They cannot identify a particular job’s nodes. If Slurm explicitly rejects a field, the monitor retries once with fewer fields. Missing values remain unavailable. Access restrictions, unsupported site wrappers and other schedulers such as PBS or LSF can prevent a node listing.
 
 Free memory is the operating system reading alongside configured capacity. It can differ from scheduler availability. Step memory peaks refer to the largest reported individual task. History, GPU metrics and memory statistics depend on site configuration.
 

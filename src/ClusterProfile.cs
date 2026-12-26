@@ -2,16 +2,16 @@ using System.Windows.Automation;
 namespace CodexMonitor;
 
 // This list is independent of session log sources. Saved profiles do not start SSH.
-public sealed record ClusterProfile(string Name, string Host, string User = "", int Port = 0)
+public sealed record ClusterProfile(string Name, string Host, string User = "", int Port = 0, string IdentityFile = "")
 {
-    public Source Connection() => new() { Type = "SSH", DisplayName = Name, Host = Host, User = User, Port = Port, Root = "~/.codex/sessions", Enabled = false };
+    public Source Connection() => new() { Type = "SSH", DisplayName = Name, Host = Host, User = User, Port = Port, IdentityFile = IdentityFile ?? "", Root = "~/.codex/sessions", Enabled = false };
     public bool Valid => !string.IsNullOrWhiteSpace(Name) && Name.Length <= 80 && !Name.Any(char.IsControl) &&
         !Name.StartsWith('@') && Name is not ("全部作业" or "服务器" or "本机性能") && Remote.Valid(Connection());
 }
 
-internal sealed class ServerEditor : FrameWindow
+internal sealed class ServerEditor : DialogWindow
 {
-    readonly TextBox name = Field(), host = Field(), user = Field(), port = Field("", 112);
+    readonly TextBox name = Field(), host = Field(), user = Field(), port = Field("", 112), identity = Field();
     readonly PasswordBox password = new() { Background = C(Raised), Foreground = C(Paper), BorderBrush = C(BorderColor), Height = 36, Padding = new(8, 5, 8, 5), FontSize = 16, MaxLength = 1000 };
     readonly TextBlock state = T("", 14, Amber);
     readonly CancellationTokenSource lifetime = new();
@@ -19,14 +19,14 @@ internal sealed class ServerEditor : FrameWindow
     readonly Source? original;
     internal ClusterProfile? Result { get; private set; }
     internal bool Remove { get; private set; }
-    internal ServerEditor(Window owner, Source? item, IEnumerable<string> others, bool editable) : base(item == null ? L("addServer") : L("serverSettings"), 584, 515)
+    internal ServerEditor(Window owner, Source? item, IEnumerable<string> others, bool editable) : base(item == null ? L("addServer") : L("serverSettings"), 628, item == null ? 503 : 548)
     {
         Owner = owner; WindowStartupLocation = WindowStartupLocation.CenterOwner; Brand(Title);
         MinWidth = 480; MinHeight = 490;
         taken = others.ToHashSet(StringComparer.OrdinalIgnoreCase); original = item;
-        var footer = Root.Add(new DockPanel().M(20, 12, 20, 18), Dock.Bottom);
-        footer.Add(B(L("save"), Save, "\uE73E", active: true), Dock.Right);
-        footer.Add(B(L("cancel"), Close).M(0, 0, 10), Dock.Right);
+        var footer = Root.Add(new DockPanel { LastChildFill = false }.M(20, 12, 20, 18), Dock.Bottom);
+        footer.Add(B(L("save"), Save, "\uE73E", active: true), Dock.Right).MinWidth = 86;
+        footer.Add(B(L("cancel"), Close).M(0, 0, 10), Dock.Right).MinWidth = 82;
         if (editable && original != null) footer.Add(B(L("removeProfile"), () =>
         {
             if (!Prompt(this, L("removeProfileConfirm"), L("removeProfile"))) return;
@@ -49,19 +49,63 @@ internal sealed class ServerEditor : FrameWindow
         name.ToolTip = L("defaultHost"); host.ToolTip = L("hostHint"); port.ToolTip = L("configHint");
         user.ToolTip = L("configHint");
         password.ToolTip = L("keyHint");
+        password.Template = (ControlTemplate)Application.Current.FindResource("SecretField");
+        password.Background = C("#191B1E");
+        password.BorderBrush = C("#34383F");
+        password.Height = 34;
         AddField(L("displayName"), name);
         AddField(L("sshHost"), host);
         AddField(L("username"), user);
         port.HorizontalAlignment = HorizontalAlignment.Left;
         AddField(L("port"), port);
         AddField(L("optionalPassword"), Editor(password));
-        var links = stack.Add(new DockPanel().M(166));
+        var key = new DockPanel();
+        var choose = key.Add(B(L("pickFile"), ChooseIdentity, hint: L("identityHint")).M(6), Dock.Right);
+        var clear = key.Add(B("", identity.Clear, "\uE711", L("clearIdentity")), Dock.Right);
+        key.Add(identity);
+        AddField(L("identityFile"), key);
+        AutomationProperties.SetName(identity, L("identityFile"));
+        identity.ToolTip = L("identityHint");
+        identity.MaxLength = 32767;
+        var links = stack.Add(new DockPanel { LastChildFill = false }.M(166));
         links.Add(B(L("forgetPassword"), Forget, "\uE72E"), Dock.Left);
+        void AuthChanged()
+        {
+            bool hasKey = !string.IsNullOrWhiteSpace(identity.Text);
+            using var secret = password.SecurePassword;
+            identity.IsEnabled = choose.IsEnabled = secret.Length == 0;
+            clear.Visibility = hasKey ? Visibility.Visible : Visibility.Collapsed;
+            password.IsEnabled = !hasKey;
+            links.Visibility = hasKey || original == null ? Visibility.Collapsed : Visibility.Visible;
+            state.Text = "";
+        }
+        password.PasswordChanged += (_, _) => AuthChanged();
+        identity.TextChanged += (_, _) => AuthChanged();
+        identity.Text = item?.IdentityFile ?? "";
+        AuthChanged();
         state.TextWrapping = TextWrapping.Wrap;
         stack.Add(state.M(0, 6));
         Closed += (_, _) => { lifetime.Cancel(); password.Clear(); };
         PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) { e.Handled = true; Close(); } else if (e.Key == Key.Enter && Keyboard.FocusedElement is not Button) { e.Handled = true; Save(); } };
         Loaded += (_, _) => host.Focus();
+    }
+    void ChooseIdentity()
+    {
+        var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".ssh");
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = L("identityFile"),
+            CheckFileExists = true,
+            AddExtension = false,
+            InitialDirectory = Directory.Exists(path) ? path : "",
+            AddToRecent = false
+        };
+        if (dialog.ShowDialog(this) == true)
+        {
+            identity.Text = dialog.FileName;
+            identity.CaretIndex = identity.Text.Length;
+            if (SshLogin.KeyPath(identity.Text) == null) state.Text = L("missingIdentity");
+        }
     }
     ClusterProfile? Read()
     {
@@ -70,7 +114,10 @@ internal sealed class ServerEditor : FrameWindow
         if (!string.IsNullOrWhiteSpace(port.Text) && (!int.TryParse(port.Text, NumberStyles.None, CultureInfo.InvariantCulture, out portNumber) || portNumber is < 1 or > 65535))
         { state.Text = L("badPort"); port.Focus(); return null; }
         var alias = host.Text.Trim();
-        var profile = new ClusterProfile(name.Text.Trim() == "" ? alias : name.Text.Trim(), alias, user.Text.Trim(), portNumber);
+        var file = SshLogin.KeyPath(identity.Text);
+        if (file == null && !string.IsNullOrWhiteSpace(identity.Text))
+        { state.Text = L("missingIdentity"); identity.Focus(); return null; }
+        var profile = new ClusterProfile(name.Text.Trim() == "" ? alias : name.Text.Trim(), alias, user.Text.Trim(), portNumber, file ?? "");
         if (!profile.Valid) { state.Text = L("badHost"); host.Focus(); return null; }
         if (taken.Contains(profile.Name) && !profile.Name.Equals(original?.ServerName, StringComparison.OrdinalIgnoreCase))
         { state.Text = L("duplicateName"); name.Focus(); return null; }

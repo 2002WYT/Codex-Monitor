@@ -19,9 +19,50 @@ public record SshLogin(string Key, string User)
         catch (IOException) { return []; }
         catch (UnauthorizedAccessException) { return []; }
     }
+    // Pass a path to OpenSSH, never import the key into the application.
+    internal static string? KeyPath(string? input)
+    {
+        if (string.IsNullOrWhiteSpace(input)) return null;
+        var file = input.Trim().Trim('"');
+        if (file.Length > 32767 || file.Any(char.IsControl)) return null;
+        if (file.StartsWith("~/") || file.StartsWith(@"~\"))
+            file = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), file[2..]);
+        else if (file.StartsWith(@"%USERPROFILE%\", StringComparison.OrdinalIgnoreCase))
+            file = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), file[14..]);
+        // Reject network and device paths and public-key files before touching disk.
+        if (!Path.IsPathFullyQualified(file) || file.Length < 3 || file[1] != ':' || !char.IsAsciiLetter(file[0])
+            || file.AsSpan(2).Contains(':') || file.Contains('%') || file.EndsWith(".pub", StringComparison.OrdinalIgnoreCase)
+            || file.EndsWith(".ppk", StringComparison.OrdinalIgnoreCase)) return null;
+        try
+        {
+            file = Path.GetFullPath(file);
+            if (new DriveInfo(file[..3]).DriveType == DriveType.Network) return null;
+            return File.Exists(file) ? file : null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        { return null; }
+    }
+    internal static bool HasIdentity(Source source) => !string.IsNullOrEmpty(source.IdentityFile);
+    internal static void AddAuthentication(List<string> flags, Source source, bool saved)
+    {
+        if (HasIdentity(source))
+        {
+            flags.AddRange(["-o", "BatchMode=yes", "-o", "PreferredAuthentications=publickey",
+                "-o", "IdentitiesOnly=yes", "-o", "PubkeyAuthentication=yes", "-o", "PasswordAuthentication=no",
+                "-o", "KbdInteractiveAuthentication=no"]);
+        }
+        else if (saved) flags.AddRange(["-o", "BatchMode=no", "-o", "PreferredAuthentications=password"]);
+        else flags.AddRange(["-o", "BatchMode=yes"]);
+    }
     public static void AddTarget(List<string> flags, Source source)
     {
         if (!Remote.Valid(source)) throw new ArgumentException();
+        if (HasIdentity(source))
+        {
+            var file = KeyPath(source.IdentityFile) ?? throw new MissingIdentityException();
+            flags.Add("-i");
+            flags.Add(file);
+        }
         if (source.Port != 0) { flags.Add("-p"); flags.Add(source.Port.ToString(CultureInfo.InvariantCulture)); }
         if (source.User != "") { flags.Add("-l"); flags.Add(source.User); }
         flags.Add(source.Host);

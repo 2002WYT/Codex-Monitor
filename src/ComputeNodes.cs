@@ -17,6 +17,7 @@ public sealed record ComputeNode(string Name, string State, int? Allocated, int?
     };
     public string Status => State.ToLowerInvariant() switch
     {
+        "unknown" or "unk" => L("unknown"),
         "idle" => L("idle"),
         "allocated" or "alloc" => L("allocated"),
         "mixed" or "mix" => L("mixed"),
@@ -44,30 +45,40 @@ public sealed record ComputeSnapshot(DateTimeOffset? At, string Status, ComputeN
     public GpuCapacity[] Capacities { get; init; } = [];
     static GpuCapacity[] CapacityTables(string text)
     {
-        // Some managed clusters expose partition capacity instead of machine names.
+        // Accept only headers with explicit GPU units. A bare "free" column
+        // could be about CPUs, nodes or memory on a site-specific wrapper.
         var pools = new Dictionary<string, GpuCapacity>(StringComparer.OrdinalIgnoreCase);
         int[]? requests = null;
         bool counts = false;
         foreach (var line in text.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
         {
             if (line.EndsWith('：') || line.EndsWith(':')) { counts = false; requests = null; continue; }
-            var fields = Regex.Split(line, @"\s+");
-            if (fields.Length < 2) continue;
-            if (fields[0].Equals("Partition", StringComparison.OrdinalIgnoreCase))
+            string row = line.Replace('|', ' ').Trim();
+            if (row.Length == 0 || row.Length > 8192) continue;
+            var fields = Regex.Split(row, @"\s+");
+            if (fields[0].ToLowerInvariant() is "partition" or "分区" or "分區")
             {
-                counts = fields[1] == "可用GPU数量";
-                requests = counts ? null : fields.Skip(1).Select(x => int.TryParse(Regex.Match(x, @"^(\d+)卡GPU$", RegexOptions.IgnoreCase).Groups[1].Value, out int n) ? n : 0).ToArray();
-                if (requests?.Any(x => x <= 0) == true) requests = null;
+                var header = string.Concat(fields.Skip(1)).Replace("_", "").Replace("-", "").ToLowerInvariant();
+                counts = header is "可用gpu数量" or "可用gpu數量" or "可用gpu" or "availablegpu" or "availablegpus"
+                    or "freegpu" or "freegpus" or "gpufree" or "gpusfree" or "gpusavailable";
+                requests = null;
+                if (counts || fields.Length < 2) continue;
+                var sizes = Regex.Matches(header, @"(\d+)(?:卡|張)?gpus?");
+                if (sizes.Count == 0 || sizes.Sum(x => x.Length) != header.Length) continue;
+                var values = sizes.Select(x => int.TryParse(x.Groups[1].Value, out int n) ? n : 0).ToArray();
+                if (values.All(n => n > 0) && values.Distinct().Count() == values.Length) requests = values;
                 continue;
             }
-            if (counts && int.TryParse(fields[1], out int free) && free >= 0)
-                pools[fields[0]] = new(fields[0], free);
+            string name = fields[0].TrimEnd('*');
+            if (name.Length == 0 || name.Any(char.IsControl)) continue;
+            if (!pools.TryGetValue(name, out var pool)) pool = new(name, null);
+            if (counts && fields.Length == 2 && int.TryParse(fields[1], out int free) && free >= 0)
+                pools[name] = pool with { FreeCards = free };
             if (requests != null && fields.Length == requests.Length + 1)
             {
-                if (!pools.TryGetValue(fields[0], out var pool)) pool = new(fields[0], null);
                 for (int i = 0; i < requests.Length; i++)
                     if (int.TryParse(fields[i + 1], out int n) && n >= 0) pool.RunnableJobs[requests[i]] = n;
-                if (pool.RunnableJobs.Count > 0) pools[fields[0]] = pool;
+                if (pool.RunnableJobs.Count > 0) pools[name] = pool;
             }
         }
         return pools.Values.ToArray();
@@ -84,16 +95,32 @@ public sealed record ComputeSnapshot(DateTimeOffset? At, string Status, ComputeN
         var all = new Dictionary<string, ComputeNode>(StringComparer.OrdinalIgnoreCase);
         static long? Size(string field) => long.TryParse(field.TrimEnd('+'), NumberStyles.None, CultureInfo.InvariantCulture, out var mb) && mb >= 0 && mb < 1073741824 ? mb * 1048576 : null;
         static int? Cpus(string? field) => int.TryParse(field, NumberStyles.None, CultureInfo.InvariantCulture, out var cores) ? cores : null;
+        bool defaultTable = false;
         foreach (var row in raw.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
         {
-            var f = row.Split('|', 8, StringSplitOptions.TrimEntries);
-            if (f.Length < 8 || f[0] == "" || f[2] == "") continue;
+            var f = row.Split('|', StringSplitOptions.TrimEntries);
+            if (f.Length == 1)
+            {
+                if (!defaultTable && !row.StartsWith("NODELIST", StringComparison.OrdinalIgnoreCase)) continue;
+                var cols = Regex.Split(row, @"\s+");
+                if (cols.Length != 4) continue;
+                if (string.Join(' ', cols).Equals("NODELIST NODES PARTITION STATE", StringComparison.OrdinalIgnoreCase))
+                { defaultTable = true; continue; }
+                if (!defaultTable || cols[1] != "1") continue;
+                f = [cols[0], cols[2], cols[3], "", "", "", "", ""];
+            }
+            else if (f.Length == 5 && Cpus(f[3]) is > 0 && Size(f[4]) != null)
+                f = [f[0], f[1], f[2], "///" + f[3], "", f[4], "", ""];
+            else if (f.Length != 8 || (f[3].Count(c => c == '/') != 3 && f[3] is not ("N/A" or "unknown" or "(null)" or ""))) continue;
+            if (f[0].Length is 0 or > 256 || f[0].Any(char.IsWhiteSpace) || f[0].Any(char.IsControl) ||
+                f[2].Length is 0 or > 64 || !char.IsAsciiLetter(f[2][0]) || f[2].Any(char.IsWhiteSpace) || f[2].Equals("STATE", StringComparison.OrdinalIgnoreCase)) continue;
             if (!all.TryGetValue(f[0], out var n))
             {
                 var a = f[3].Split('/');
                 int? total = Cpus(a.ElementAtOrDefault(3));
                 int? allocated = Cpus(a[0]);
-                double? load = double.TryParse(f[4], NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var l) && double.IsFinite(l) && l >= 0 && l < 1000000 ? l : null;
+                if (total != null && allocated > total) allocated = null;
+                double? load = double.TryParse(f[4].Replace(',', '.'), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var l) && double.IsFinite(l) && l >= 0 && l < 1000000 ? l : null;
                 n = new(f[0], f[2], allocated, total, load, Size(f[5]), Size(f[6]), f[7]);
                 all.Add(n.Name, n);
             }

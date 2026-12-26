@@ -130,7 +130,7 @@
   "fault": "故障",
   "poweredOff": "已关机",
   "unresponsive": "无响应",
-  "badNodes": "无法识别节点列表",
+  "badNodes": "无法识别 sinfo 返回的节点格式，集群可能使用了自定义输出。",
   "allPartitions": "全部分区",
   "all": "全部",
   "node": "节点",
@@ -609,5 +609,15 @@
   "paste": "粘贴",
   "selectAll": "全选",
   "server": "服务器",
-  "cpuCount": "CPU  {0}"
+  "cpuCount": "CPU  {0}",
+  "maximizeWindow": "最大化",
+  "restoreWindow": "还原",
+  "identityFile": "SSH 私钥",
+  "identityHint": "选择 OpenSSH 私钥。带口令的密钥请先加载到 ssh-agent。",
+  "clearIdentity": "取消选择密钥",
+  "missingIdentity": "请选择本机上存在的 OpenSSH 私钥文件。",
+  "identityFailed": "密钥登录失败。请核对账号和私钥，带口令的密钥请先加载到 ssh-agent。",
+  "nodeAccess": "当前账号没有查询计算节点的权限。",
+  "nodeTimeout": "计算节点查询超时。",
+  "capacityOnly": "集群仅返回分区汇总，无法定位此作业的节点。"
 }

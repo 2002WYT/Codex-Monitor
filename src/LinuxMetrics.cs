@@ -23,6 +23,25 @@ def capture(argv,limit=4):
 
 nodes_at=nodes_ok=0
 nodes_state=nodes_data=""
+basic_nodes=False
+def node_query(exe):
+    global basic_nodes
+    # Retry only a rejected format. Never retry a timeout or authorization failure.
+    fmt="%N|%P|%T|%c|%m" if basic_nodes else "%N|%R|%T|%C|%O|%m|%e|%G"
+    try:
+        done=subprocess.run([exe,"-N","-h","-o",fmt],stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=10)
+    except subprocess.TimeoutExpired: return None,"nodeTimeout"
+    except PermissionError: return None,"nodeAccess"
+    except OSError: return None,"计算节点查询失败"
+    err=done.stderr[:8192].decode("utf-8","replace").lower()
+    if any(s in err for s in ("access denied","permission denied","not authorized","权限不足","无权")):
+        return None,"nodeAccess"
+    if not basic_nodes and "format" in err and any(s in err for s in ("invalid","unsupported","unrecognized","unknown")):
+        basic_nodes=True
+        return node_query(exe)
+    if done.returncode: return None,"计算节点查询失败"
+    return done.stdout.decode("utf-8","replace"),"已更新"
+
 def nodes():
     global nodes_at,nodes_ok,nodes_state,nodes_data
     clock=time.time()
@@ -32,14 +51,10 @@ def nodes():
         if not exe:
             nodes_state="未找到 sinfo"
         else:
-            # One read-only request. Do not open sessions on individual compute nodes.
-            result=capture([exe,"-N","-h","-o","%N|%R|%T|%C|%O|%m|%e|%G"],10)
-            if result is None:
-                nodes_state="计算节点查询失败"
-            else:
+            result,nodes_state=node_query(exe)
+            if result is not None:
                 nodes_data=result
                 nodes_ok=clock
-                nodes_state="已更新"
     return json.dumps(dict(nodes=nodes_data,at=int(nodes_ok),status=nodes_state)).encode()
 
 def metrics(r):

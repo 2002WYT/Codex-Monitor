@@ -88,6 +88,7 @@ public sealed record Source
     public string Type { get; set; } = "Windows";
     public string Host { get; set; } = "";
     public string User { get; set; } = "";
+    public string IdentityFile { get; set; } = "";
     public int Port { get; set; }
     public string DisplayName { get; set; } = "";
     [System.Text.Json.Serialization.JsonIgnore] public string ServerName => DisplayName.Length > 0 ? DisplayName : Host;

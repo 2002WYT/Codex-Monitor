@@ -130,7 +130,7 @@
   "fault": "Avería",
   "poweredOff": "Apagado",
   "unresponsive": "Sin respuesta",
-  "badNodes": "Lista de nodos no reconocida",
+  "badNodes": "Formato de sinfo desconocido. El clúster puede usar una salida personalizada.",
   "allPartitions": "Todas las particiones",
   "all": "Todos",
   "node": "Nodo",
@@ -609,5 +609,15 @@
   "paste": "Pegar",
   "selectAll": "Seleccionar todo",
   "server": "Servidor",
-  "cpuCount": "CPU  {0}"
+  "cpuCount": "CPU  {0}",
+  "maximizeWindow": "Maximizar",
+  "restoreWindow": "Restaurar",
+  "identityFile": "Clave privada SSH",
+  "identityHint": "Elige una clave privada OpenSSH. Si tiene frase de contraseña, cárgala primero en ssh-agent.",
+  "clearIdentity": "Quitar selección",
+  "missingIdentity": "Selecciona un archivo de clave privada OpenSSH local.",
+  "identityFailed": "Clave rechazada. Revisa la cuenta y la clave. Si está protegida, usa ssh-agent.",
+  "nodeAccess": "Esta cuenta no tiene permiso para consultar nodos de cómputo.",
+  "nodeTimeout": "La consulta de nodos agotó el tiempo de espera.",
+  "capacityOnly": "Solo se muestran totales por partición. Los nodos asignados no son visibles."
 }

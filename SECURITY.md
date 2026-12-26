@@ -9,6 +9,7 @@ Use GitHub’s private vulnerability reporting channel when available. If it is 
 ## SSH and credentials
 
 - The app uses Windows OpenSSH with strict host-key verification. Agent forwarding and port forwarding are disabled. Use a trusted OpenSSH configuration and verify a new or changed fingerprint with the server administrator.
+- Choosing an SSH private key in a server profile stores the file path in local settings. Windows OpenSSH reads the file. The client requests public-key authentication and skips the saved password for that profile. A key with a passphrase must already be available to the agent. Removing the profile leaves the key file untouched.
 - Password login is optional. Saved entries live in Windows Credential Manager under `CodexMonitor/SSH/`, scoped to the resolved host, port and account. A temporary current-user named pipe supplies a single password to the OpenSSH askpass helper. The password is kept out of command arguments, configuration, environment variables and exports.
 - Software running as the same Windows user may be able to access saved credentials. Use separate accounts on shared machines. After a password change, update the saved login through **Manage credentials**. Removing a data source leaves saved credentials intact. Remove them explicitly in the app or Windows Credential Manager.
 - Connecting a server, testing a source, enabling remote collection and following a remote file initiate network requests. Opening a panel for events already recorded locally requires no additional SSH connection.

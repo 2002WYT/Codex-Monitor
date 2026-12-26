@@ -130,7 +130,7 @@
   "fault": "Störung",
   "poweredOff": "Ausgeschaltet",
   "unresponsive": "Keine Antwort",
-  "badNodes": "Unbekanntes Knotenformat",
+  "badNodes": "Unbekanntes sinfo-Format. Der Cluster verwendet möglicherweise eine angepasste Ausgabe.",
   "allPartitions": "Alle Partitionen",
   "all": "Alle",
   "node": "Knoten",
@@ -609,5 +609,15 @@
   "paste": "Einfügen",
   "selectAll": "Alles auswählen",
   "server": "Server",
-  "cpuCount": "CPUs  {0}"
+  "cpuCount": "CPUs  {0}",
+  "maximizeWindow": "Maximieren",
+  "restoreWindow": "Wiederherstellen",
+  "identityFile": "Privater SSH-Schlüssel",
+  "identityHint": "Privaten OpenSSH-Schlüssel wählen. Schlüssel mit Passphrase zuerst in ssh-agent laden.",
+  "clearIdentity": "Schlüsselauswahl aufheben",
+  "missingIdentity": "Wählen Sie eine lokale private OpenSSH-Schlüsseldatei aus.",
+  "identityFailed": "Schlüssel abgelehnt. Konto und Schlüssel prüfen. Geschützte Schlüssel in ssh-agent laden.",
+  "nodeAccess": "Dieses Konto darf keine Rechenknoten abfragen.",
+  "nodeTimeout": "Zeitüberschreitung bei der Knotenabfrage.",
+  "capacityOnly": "Nur Partitionssummen verfügbar. Zugewiesene Knoten sind nicht sichtbar."
 }

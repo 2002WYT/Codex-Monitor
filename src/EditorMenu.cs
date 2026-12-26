@@ -46,7 +46,7 @@ public static partial class Design
     }
     internal static bool Prompt(Window owner, string message, string title = "Codex Monitor", bool confirm = true)
     {
-        var popup = new FrameWindow(title, 514, 238)
+        var popup = new DialogWindow(title, 514, 238)
         {
             Owner = owner,
             MinHeight = 200,

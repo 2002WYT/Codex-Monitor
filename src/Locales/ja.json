@@ -130,7 +130,7 @@
   "fault": "障害",
   "poweredOff": "電源オフ",
   "unresponsive": "応答なし",
-  "badNodes": "ノード一覧を認識できません",
+  "badNodes": "sinfo の出力形式を認識できません。独自の形式の可能性があります。",
   "allPartitions": "全パーティション",
   "all": "すべて",
   "node": "ノード",
@@ -609,5 +609,15 @@
   "paste": "貼り付け",
   "selectAll": "すべて選択",
   "server": "サーバー",
-  "cpuCount": "CPU 数 {0}"
+  "cpuCount": "CPU 数 {0}",
+  "maximizeWindow": "最大化",
+  "restoreWindow": "元に戻す",
+  "identityFile": "SSH 秘密鍵",
+  "identityHint": "OpenSSH の秘密鍵を選択します。パスフレーズ付きの鍵は先に ssh-agent に登録してください。",
+  "clearIdentity": "鍵の選択を解除",
+  "missingIdentity": "ローカルの OpenSSH 秘密鍵ファイルを選択してください。",
+  "identityFailed": "鍵認証に失敗しました。アカウントと秘密鍵を確認し、必要なら ssh-agent に登録してください。",
+  "nodeAccess": "このアカウントには計算ノードの照会権限がありません。",
+  "nodeTimeout": "計算ノードの照会がタイムアウトしました。",
+  "capacityOnly": "パーティションの集計のみ取得でき、割り当てノードは表示できません。"
 }

@@ -121,6 +121,25 @@ public static partial class Verification
             var stop = ButtonNamed(farm, name);
             if (Find<System.Windows.Shapes.Ellipse>(stop) == null || Find<System.Windows.Shapes.Rectangle>(stop) == null || VisualText(stop).Contains("\uE711")) throw new Exception("stop symbol");
         }
+        var selectedRow = ButtonNamed(farm, "compute-west");
+        var selectedStop = (StopAction)ButtonNamed(farm, L("disconnectHost", "compute-west"));
+        var grid = (Grid)selectedRow.Parent;
+        var surface = (Border)grid.Parent;
+        if (!ReferenceEquals(grid, selectedStop.Parent) || surface.Background != C("#20392F") ||
+            Grid.GetColumn(selectedRow) == Grid.GetColumn(selectedStop)) throw new Exception("row hover ownership");
+        foreach (var theme in new[] { "dark", "light" })
+        {
+            ApplyTheme(theme, "indigo");
+            selectedStop.Paint(true, false);
+            await Task.Delay(160);
+            var ring = Find<System.Windows.Shapes.Ellipse>(selectedStop)!;
+            var box = Find<System.Windows.Shapes.Rectangle>(selectedStop)!;
+            var background = Find<Border>(selectedStop)?.Background as SolidColorBrush;
+            if (ring.Fill != null || box.Fill != C("#FF6666") || ring.Stroke != box.Fill || background?.Color.A != 0 ||
+                surface.Background != C("#20392F")) throw new Exception("stop hover and persistent selection");
+            Probe.Capture(surface, Path.Combine(folder, "server-hover-" + theme + ".png"));
+            selectedStop.Paint(false, false);
+        }
         var hovered = (StopAction)ButtonNamed(farm, L("disconnectHost", "east-cluster"));
         hovered.Paint(true, false); await Task.Delay(200);
         Probe.Capture(hovered, Path.Combine(folder, "stop-hover.png"));

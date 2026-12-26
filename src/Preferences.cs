@@ -1,6 +1,6 @@
 using Microsoft.Win32;
 namespace CodexMonitor;
-public sealed partial class Preferences : FrameWindow
+public sealed partial class Preferences : DialogWindow
 {
     readonly Dashboard main;
     readonly List<Source> sources;
@@ -215,7 +215,7 @@ public sealed partial class Preferences : FrameWindow
         {
             var target = await SshLogin.Resolve(selected, lifetime.Token);
             if (lifetime.IsCancellationRequested || selected != current) return;
-            var win = new FrameWindow(L("sshCredentials"), 590, 352) { Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.NoResize };
+            var win = new DialogWindow(L("sshCredentials"), 590, 352) { Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.NoResize };
             win.Brand(L("sshCredentials"));
             var body = win.Root.Add(new StackPanel().M(24, 10, 24, 10));
             body.Add(T(target.User + "  ·  " + selected.Host, 16, Paper, true));

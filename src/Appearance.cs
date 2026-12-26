@@ -42,6 +42,7 @@ public static partial class Design
         ["#282F35"] = "#DDE3EB",
         ["#292C30"] = "#E4E8EE",
         ["#2A3335"] = "#DBE3EA",
+        ["#FF6666"] = "#C42B1C",
         ["#303337"] = "#E5EAF0",
         ["#34383F"] = "#C7CFD9",
         ["#343A3B"] = "#DFE5ED",

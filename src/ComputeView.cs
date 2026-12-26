@@ -63,8 +63,10 @@ internal sealed class ComputeView : DockPanel
         var error = failure != "" ? failure : current?.Status is { } state && state != "已更新" ? Locale.BuiltIn(state) : "";
         bool any = current != null && (current.Nodes.Length > 0 || current.Capacities.Length > 0);
         notice.Text = error == "" || !any ? "" : error + " · " + L("lastReading");
-        notice.Visibility = notice.Text == "" ? Visibility.Collapsed : Visibility.Visible;
         bool pools = any && current!.Capacities.Length > 0;
+        if (pools && job != "" && error == "") notice.Text = L("capacityOnly");
+        notice.TextWrapping = TextWrapping.Wrap;
+        notice.Visibility = notice.Text == "" ? Visibility.Collapsed : Visibility.Visible;
         nodes.Visibility = tools.Visibility = any && !pools ? Visibility.Visible : Visibility.Collapsed;
         capacityScroll.Visibility = pools ? Visibility.Visible : Visibility.Collapsed;
         if (!any)
@@ -194,7 +196,7 @@ public sealed class NodeLine : Border
             FieldAt(0, n.Name);
             FieldAt(1, n.Status, n.Group == "空闲" ? Mint : n.Group == "不可用" ? Amber : Blue, n.State);
             FieldAt(2, string.Join(", ", n.Partitions));
-            FieldAt(3, n.Allocated != null && n.Total != null ? $"{n.Allocated} / {n.Total}" : "—", Paper, L("cpuTotal"));
+            FieldAt(3, n.Total != null ? $"{n.Allocated?.ToString() ?? "—"} / {n.Total}" : "—", Paper, L("cpuTotal"));
             FieldAt(4, n.Load?.ToString("0.00") ?? "—", Paper, L("systemLoad"));
             string Size(long? v) => v.HasValue ? (v.Value / 1073741824d).ToString("0.#") : "—";
             FieldAt(5, $"{Size(n.Free)} / {Size(n.Memory)}", Paper, L("freeOf", Memory(n.Free), Memory(n.Memory)));

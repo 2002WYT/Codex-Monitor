@@ -144,6 +144,8 @@ internal static class Locale
         "历史查询失败" => L("historyFailed"),
         "没有可用的步骤统计" => L("noSteps"),
         "未找到 sinfo" => L("missingSinfo"),
+        "nodeAccess" => L("nodeAccess"),
+        "nodeTimeout" => L("nodeTimeout"),
         "计算节点查询失败" => L("nodesFailed"),
         "无法识别节点列表" => L("badNodes"),
         _ => Resolve(token)

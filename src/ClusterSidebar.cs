@@ -111,16 +111,34 @@ public sealed partial class ResourcesView
         serverCount.ToolTip = L("connections");
         disconnectAll.Visibility = servers.Count > 1 && !app.DemoMode ? Visibility.Visible : Visibility.Collapsed;
         sources.Children.Clear();
-        var all = sources.Add(B(L("allJobs"), () => Select(null), "\uE8FD", active: selected == null).M(0, 0, 0, 6));
+        // One surface owns the row highlight across the name, count and action.
+        // Individual buttons only handle input, never replace the selected color.
+        var bare = (ControlTemplate)Application.Current.FindResource("BareAction");
+        Grid Row(bool current, int gap)
+        {
+            var grid = new Grid();
+            var surface = sources.Add(Box(grid, current ? "#20392F" : "Transparent", 6).M(0, 0, 0, gap));
+            if (!current)
+            {
+                surface.MouseEnter += (_, _) => surface.Background = C("#303337");
+                surface.MouseLeave += (_, _) => surface.Background = Brushes.Transparent;
+            }
+            return grid;
+        }
+        var all = Row(selected == null, 6).Add(B(L("allJobs"), () => Select(null), "\uE8FD", active: selected == null));
+        all.Template = bare;
         all.HorizontalContentAlignment = HorizontalAlignment.Left;
         void Line(string name, MachineWatch? server, Source? s)
         {
             bool isStopped = stopping.Contains(name);
-            var grid = sources.Add(new Grid().M(0, 0, 0, 4));
             bool selectedLine = server != null && server == selected;
+            var grid = Row(selectedLine, 4);
+            grid.ColumnDefinitions.Add(new());
+            if (!app.DemoMode) grid.ColumnDefinitions.Add(new() { Width = new GridLength(36) });
             var pick = grid.Add(B(name, () => { if (server != null) Select(server); else if (s != null) Add(s); }, active: selectedLine));
             pick.HorizontalContentAlignment = HorizontalAlignment.Stretch;
-            pick.Padding = new(9, 10, app.DemoMode ? 8 : 35, 10);
+            pick.Template = bare;
+            pick.Padding = new(9, 10, app.DemoMode ? 8 : 3, 10);
             var line = new DockPanel();
             if (server != null)
             {
@@ -140,7 +158,17 @@ public sealed partial class ResourcesView
             Button more = grid.Add(server != null
                 ? StopButton("", () => _ = CloseServer(server), L("disconnectHost", name))
                 : B("", () => Edit(s), "\uE70F", L("configureHost", name)));
-            more.Width = 32; more.HorizontalAlignment = HorizontalAlignment.Right; more.Padding = new(3); more.IsEnabled = !isStopped;
+            Grid.SetColumn(more, 1);
+            more.Template = bare;
+            more.VerticalAlignment = VerticalAlignment.Stretch;
+            more.HorizontalAlignment = HorizontalAlignment.Stretch;
+            more.Padding = new(3);
+            more.IsEnabled = !isStopped;
+            if (server == null)
+            {
+                more.MouseEnter += (_, _) => more.Foreground = C(Mint);
+                more.MouseLeave += (_, _) => more.Foreground = C(Muted);
+            }
         }
         foreach (var item in servers.Values.Where(s => matches(s.Name))) Line(item.Name, item, null);
         var inactive = hosts.Values.Where(x => !servers.ContainsKey(x.ServerName) && matches(x.ServerName)).OrderBy(h => h.ServerName).ToList();

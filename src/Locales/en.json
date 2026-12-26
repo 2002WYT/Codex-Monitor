@@ -130,7 +130,7 @@
   "fault": "Fault",
   "poweredOff": "Powered off",
   "unresponsive": "Unresponsive",
-  "badNodes": "Unrecognized node list",
+  "badNodes": "Unrecognized sinfo output. This cluster may use a custom format.",
   "allPartitions": "All partitions",
   "all": "All",
   "node": "Node",
@@ -609,5 +609,15 @@
   "paste": "Paste",
   "selectAll": "Select all",
   "server": "Server",
-  "cpuCount": "CPUs  {0}"
+  "cpuCount": "CPUs  {0}",
+  "maximizeWindow": "Maximize",
+  "restoreWindow": "Restore",
+  "identityFile": "SSH private key",
+  "identityHint": "Select an OpenSSH private key. For a passphrase, load the key into ssh-agent first.",
+  "clearIdentity": "Clear key selection",
+  "missingIdentity": "Select a local OpenSSH private key file.",
+  "identityFailed": "SSH key rejected. Check the account and key. For a protected key, use ssh-agent.",
+  "nodeAccess": "This account cannot query compute nodes.",
+  "nodeTimeout": "Compute node query timed out.",
+  "capacityOnly": "Only partition totals are available. Assigned nodes are not visible."
 }

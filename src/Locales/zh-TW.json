@@ -130,7 +130,7 @@
   "fault": "故障",
   "poweredOff": "已關機",
   "unresponsive": "沒有回應",
-  "badNodes": "無法辨識節點清單",
+  "badNodes": "無法辨識 sinfo 的節點格式，叢集可能使用自訂輸出。",
   "allPartitions": "所有分割區",
   "all": "全部",
   "node": "節點",
@@ -609,5 +609,15 @@
   "paste": "貼上",
   "selectAll": "全選",
   "server": "伺服器",
-  "cpuCount": "CPU  {0}"
+  "cpuCount": "CPU  {0}",
+  "maximizeWindow": "最大化",
+  "restoreWindow": "還原",
+  "identityFile": "SSH 私密金鑰",
+  "identityHint": "選擇 OpenSSH 私密金鑰。有密碼的金鑰請先載入 ssh-agent。",
+  "clearIdentity": "取消選取金鑰",
+  "missingIdentity": "請選取本機的 OpenSSH 私密金鑰檔案。",
+  "identityFailed": "金鑰登入失敗。請檢查帳號和金鑰。有密碼的金鑰請先載入 ssh-agent。",
+  "nodeAccess": "此帳號無權查詢運算節點。",
+  "nodeTimeout": "運算節點查詢逾時。",
+  "capacityOnly": "叢集僅傳回分割區彙總，無法定位此作業的節點。"
 }
