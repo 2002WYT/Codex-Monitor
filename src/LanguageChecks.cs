@@ -182,6 +182,17 @@ public static partial class Verification
             await Inspect(win, "monitor-small", code is "de" or "fr" or "es" or "en");
             win.Width = 1120; win.Height = 770;
             await Inspect(win, "monitor");
+            var marks = Controls<ImportanceLabel>(win).Where(b => b.IsVisible).ToArray();
+            var ranks = marks.Select(b => ((TextBlock)b.Child).Text).ToHashSet();
+            Require(ranks.SetEquals([L("rankLow"), L("rankNormal"), L("rankHigh")]) &&
+                marks.All(b => b.ToolTip is string hint && hint.Length > 0 && b.ActualHeight >= b.Child.RenderSize.Height),
+                "localized importance labels and reasons");
+            if (code == "zh-CN")
+            {
+                ApplyTheme("light", win.Opt.Accent);
+                await Inspect(win, "monitor-light");
+                ApplyTheme(win.Opt.ColorMode, win.Opt.Accent);
+            }
             win.Switch(true);
             await Inspect(win, "history");
             win.OpenPerformance();

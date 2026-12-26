@@ -68,13 +68,13 @@ Select **All** to see every retained command for the panel. When consecutive scr
 
 ### Command importance
 
-Use **Importance** beside **View** to filter the monitor and history. Hover over a row’s bars to see the reason for its level. The filter starts at **All levels** and does not change collection or retention.
+Use the flag beside **View** to filter the monitor and history by importance. Hover over a command’s label to see the reason for its level. The filter starts at **All levels** and does not change collection or retention.
 
-| Bars | Level | Examples |
+| Label | Level | Examples |
 | --- | --- | --- |
-| Three amber | High | Failures, approval requests, denied commands, Slurm job control, deletion and publication |
-| Two blue | Medium | Builds, tests, scripts and unrecognized operations |
-| One gray | Low | Routine queries such as `git status`, `squeue` and `Get-Date` |
+| Amber | High | Failures, approval requests, denied commands, Slurm job control, deletion and publication |
+| Blue | Medium | Builds, tests, scripts and unrecognized operations |
+| Gray | Low | Routine queries such as `git status`, `squeue` and `Get-Date` |
 
 These are display heuristics. Check the command and its separate execution status before acting.
 

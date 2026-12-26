@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.5
+
+- Command rows now show localized High, Medium and Low labels. Hover over the label to see the reason for the rating.
+- The Importance filter uses a flag in the toolbar and menu. Narrow panels keep the status icon and make more room for the command.
+
 ## 1.6.4
 
 - Read individual Codex execution records from nested and parallel calls, including saved helpers. Recover missed history from available logs on upgrade.

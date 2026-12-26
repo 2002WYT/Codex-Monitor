@@ -1,4 +1,7 @@
 {
+  "rankHigh": "高",
+  "rankNormal": "中",
+  "rankLow": "低",
   "importance": "重要度",
   "priorityAll": "全部等级",
   "priorityHigh": "高重要度",

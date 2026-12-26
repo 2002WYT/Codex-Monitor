@@ -59,15 +59,13 @@ public sealed partial class JobRow : Border
         var line = stack.Add(new DockPanel());
         var state = line.Add(H(), Dock.Right);
         state.VerticalAlignment = VerticalAlignment.Top;
-        state.Height = height; state.MinWidth = narrow ? 48 : 72;
+        state.Height = height; state.MinWidth = narrow ? 18 : 72;
         state.Add(Icon(Glyph(j.Status), 14, hue));
         var label = j.Status == Phase.Unknown && j.Preview != "" && !j.Unconfirmed ? L("returned") : j.Title;
-        if (!quiet) state.Add(T(label, 13, hue).M(5));
-        if (quiet && narrow) state.MinWidth = 24;
+        if (!quiet && !narrow) state.Add(T(label, 13, hue).M(5));
         state.ToolTip = j.Unconfirmed ? L("noStatus") : j.Title + "   " + j.Duration;
-        var mark = line.Add(new RankMark(j.Importance, CommandRank.Hint(j)), Dock.Right);
-        mark.VerticalAlignment = VerticalAlignment.Top;
-        mark.Margin = new(0, (height - mark.Height) / 2, narrow ? 5 : 12, 0);
+        line.Add(new Border { Child = new ImportanceLabel(j), Height = height, VerticalAlignment = VerticalAlignment.Top }
+            .M(0, 0, narrow ? 9 : 14), Dock.Right);
         if (!narrow)
         {
             var time = T(j.Start.LocalDateTime.ToString(j.Start.LocalDateTime.Date == DateTime.Today ? "HH:mm:ss" : "MM-dd HH:mm"), 13, Muted, false, true);

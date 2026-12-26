@@ -90,32 +90,56 @@ internal static class CommandRank
     }
 }
 
-// Bar count and color both indicate importance. Execution status has its own icon.
-internal sealed class RankMark : FrameworkElement
+internal sealed class ImportanceLabel : Border
 {
-    readonly Importance? level;
-    internal RankMark(Importance? level, string label)
+    internal static string InkFor(Importance? level) => level switch
     {
-        this.level = level;
-        Width = 20; Height = 24;
-        VerticalAlignment = VerticalAlignment.Center;
-        AutomationProperties.SetName(this, label);
-        ToolTip = label;
-    }
-    protected override void OnRender(DrawingContext dc)
+        Importance.High => Amber, Importance.Normal => Blue, _ => Muted
+    };
+    internal ImportanceLabel(Job job)
     {
-        dc.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize));
-        string color = level switch { Importance.High => Amber, Importance.Normal => Blue, _ => Muted };
-        for (int i = 0; i < 3; i++)
+        var level = job.Importance;
+        var label = L(level switch
         {
-            double h = 5 + 4 * i;
-            dc.DrawRoundedRectangle(C(level == null || i < (int)level ? color : BorderColor), null, new Rect(3 + 5 * i, 18 - h, 3, h), 1, 1);
-        }
+            Importance.High => "rankHigh", Importance.Normal => "rankNormal", _ => "rankLow"
+        });
+        var text = T(label, 12, InkFor(level), true);
+        text.TextAlignment = TextAlignment.Center;
+        text.TextTrimming = TextTrimming.None;
+        Child = text;
+        Padding = new(6, 0, 6, 0);
+        MinWidth = Locale.Code switch
+        {
+            "zh-CN" or "zh-TW" or "ja" => 28, "ko" => 38, "fr" => 68, "es" => 50, _ => 58
+        };
+        Height = 21;
+        CornerRadius = new(4);
+        Background = C(level switch
+        {
+            Importance.High => "#22F6B343", Importance.Normal => "#197BA9F2", _ => "#16919AAC"
+        });
+        VerticalAlignment = VerticalAlignment.Center;
+        string hint = CommandRank.Hint(job);
+        AutomationProperties.SetAutomationId(this, "CommandImportance");
+        AutomationProperties.SetName(this, hint);
+        ToolTip = hint;
     }
 }
 
 public sealed partial class Dashboard
 {
+    static readonly Geometry flag = Geometry.Parse("M 3,15 L 3,2 Q 6,0.6 9,2 T 15,2 L 15,10 Q 12,11.4 9,10 T 3,10");
+    static FrameworkElement ImportanceFlag(Importance? level)
+    {
+        var color = C(ImportanceLabel.InkFor(level));
+        return new System.Windows.Shapes.Path
+        {
+            Data = flag, Stroke = color, StrokeThickness = 1.35,
+            StrokeLineJoin = PenLineJoin.Round, StrokeStartLineCap = PenLineCap.Round,
+            Fill = level == null ? null : color, Width = 18, Height = 17,
+            VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false
+        };
+    }
     Button importanceButton = null!;
     internal Importance? Priority { get; private set; }
     void ImportanceMenu()
@@ -123,7 +147,7 @@ public sealed partial class Dashboard
         Importance?[] values = [null, Importance.High, Importance.Normal, Importance.Low];
         ShowChoices(importanceButton, CommandRank.Label(Priority),
             values.Select(value => (CommandRank.Label(value), (Action)(() => SetImportance(value)))).ToArray(),
-            i => new RankMark(values[i], CommandRank.Label(values[i])) { IsHitTestVisible = false });
+            i => ImportanceFlag(values[i]));
     }
     internal void SetImportance(Importance? level)
     {
@@ -135,8 +159,7 @@ public sealed partial class Dashboard
     {
         var title = Priority == null ? L("importance") : CommandRank.Label(Priority);
         var label = H();
-        var mark = label.Add(new RankMark(Priority, title));
-        mark.ToolTip = null;
+        label.Add(ImportanceFlag(Priority));
         if (ActualWidth >= 1050) label.Add(T(title, 14, Priority == null ? Paper : Mint).M(5, 0, 2));
         label.Add(Icon("\uE70D", 11).M(4));
         importanceButton.Content = label;

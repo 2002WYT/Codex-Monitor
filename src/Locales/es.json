@@ -1,4 +1,7 @@
 {
+  "rankHigh": "Alta",
+  "rankNormal": "Media",
+  "rankLow": "Baja",
   "importance": "Importancia",
   "priorityAll": "Todos los niveles",
   "priorityHigh": "Alta",
