@@ -19,14 +19,14 @@ internal sealed class ComputeView : DockPanel
     string[] partitions = [];
     int column = -1;
     bool descending;
-    string[] captions = ["节点", "状态", "分区", "CPU 分配", "负载", "空闲 GiB", "GPU"];
+    string[] captions = [L("node"), L("status"), L("partition"), L("allocatedCpu"), L("load"), L("freeGiB"), "GPU"];
     public ComputeView()
     {
         tools = this.Add(new WrapPanel().M(12, 9, 12, 9), Dock.Top);
         tools.Add(partitionHost.M(0, 0, 8));
         foreach (var kind in new[] { "全部", "空闲", "使用中", "不可用" })
         {
-            var button = tools.Add(B(kind, () => { group = kind; Render(); }).M(0, 0, 3));
+            var button = tools.Add(B(Locale.BuiltIn(kind), () => { group = kind; Render(); }).M(0, 0, 3));
             button.Tag = kind;
             button.Padding = new(9, 7, 9, 7);
             filters.Add(button);
@@ -40,7 +40,7 @@ internal sealed class ComputeView : DockPanel
         {
             int current = i;
             var b = labels.Add(B(captions[i], () => { descending = column == current ? !descending : current >= 3; column = current; Render(); }));
-            b.FontSize = 13; b.HorizontalContentAlignment = HorizontalAlignment.Left; b.Padding = new(1, 5, 1, 5); b.Foreground = C(Muted); b.ToolTip = i == 5 ? "空闲 / 配置内存 (GiB)" : i == 3 ? "已分配 / 总 CPU" : "按" + captions[i] + "排序";
+            b.FontSize = 13; b.HorizontalContentAlignment = HorizontalAlignment.Left; b.Padding = new(1, 5, 1, 5); b.Foreground = C(Muted); b.ToolTip = i == 5 ? L("freeHint") : i == 3 ? L("cpuHint") : L("sortBy", captions[i]);
             Grid.SetColumn(b, i); headings.Add(b);
         }
         var head = nodes.Add(Box(labels, "#1E2126", 0), Dock.Top); head.Padding = new(16, 3, 25, 3);
@@ -50,14 +50,19 @@ internal sealed class ComputeView : DockPanel
         center.Add(empty); empty.HorizontalAlignment = HorizontalAlignment.Center;
         empty.TextWrapping = TextWrapping.Wrap; empty.MaxWidth = 480; empty.TextAlignment = TextAlignment.Center;
     }
+    internal void LanguageChanged()
+    {
+        partitionHost.Child = null;
+        Locale.Translate(this);
+    }
     public void Show(string name, ComputeSnapshot? current, string filter, string id, string hostlist, string failure)
     {
         bool different = name != server || job != id;
         if (different) { group = "全部"; part = "全部分区"; column = -1; server = name; job = id; partitions = []; }
         query = filter; data = current; assignment = hostlist;
-        var error = failure != "" ? failure : current?.Status is { } state && state != "已更新" ? state : "";
+        var error = failure != "" ? failure : current?.Status is { } state && state != "已更新" ? Locale.BuiltIn(state) : "";
         bool any = current != null && (current.Nodes.Length > 0 || current.Capacities.Length > 0);
-        notice.Text = error == "" || !any ? "" : error + " · 上次记录";
+        notice.Text = error == "" || !any ? "" : error + " · " + L("lastReading");
         notice.Visibility = notice.Text == "" ? Visibility.Collapsed : Visibility.Visible;
         bool pools = any && current!.Capacities.Length > 0;
         nodes.Visibility = tools.Visibility = any && !pools ? Visibility.Visible : Visibility.Collapsed;
@@ -65,7 +70,7 @@ internal sealed class ComputeView : DockPanel
         if (!any)
         {
             table.ItemsSource = null;
-            Message(error != "" ? error : current == null ? "正在获取计算节点…" : "未返回可见节点");
+            Message(error != "" ? error : current == null ? L("fetchingNodes") : L("noNodes"));
             return;
         }
         if (pools) { DrawCapacity(current!.Capacities); return; }
@@ -74,7 +79,7 @@ internal sealed class ComputeView : DockPanel
         {
             partitions = next;
             if (!partitions.Contains(part)) part = "全部分区";
-            var choose = Pick(part, new[] { "全部分区" }.Concat(partitions), x => { part = x; Render(); });
+            var choose = Pick(part == "全部分区" ? L("allPartitions") : part, new[] { L("allPartitions") }.Concat(partitions), x => { part = Locale.Is(x, "allPartitions") ? "全部分区" : x; Render(); });
             choose.MaxWidth = 169;
             partitionHost.Child = choose;
         }
@@ -96,11 +101,11 @@ internal sealed class ComputeView : DockPanel
         {
             var label = (string)b.Tag;
             int count = label == "全部" ? matched.Length : matched.Count(n => n.Group == label);
-            b.Content = label + "  " + count;
+            b.Content = Locale.BuiltIn(label) + "  " + count;
             Active(b, label == group);
         }
         var rows = matched.Where(n => group == "全部" || n.Group == group);
-        for (int i = 0; i < headings.Count; i++) headings[i].Content = captions[i] + (column == i ? (descending ? " ↓" : " ↑") : "");
+        for (int i = 0; i < headings.Count; i++) headings[i].Content = Locale.Resolve(captions[i]) + (column == i ? (descending ? " ↓" : " ↑") : "");
         if (column >= 0)
         {
             object? Value(ComputeNode n) => column switch
@@ -123,13 +128,13 @@ internal sealed class ComputeView : DockPanel
         table.ItemsSource = shown;
         if (selected != null) table.SelectedItem = shown.FirstOrDefault(n => n.Name == selected.Name);
         scroll?.ScrollToVerticalOffset(offset);
-        Message(shown.Length > 0 ? "" : job != "" && query == "" && group == "全部" && part == "全部分区" ? "分配的节点不在可见列表中" : "没有匹配的节点");
+        Message(shown.Length > 0 ? "" : job != "" && query == "" && group == "全部" && part == "全部分区" ? L("notVisible") : L("noNodeMatch"));
     }
     void DrawCapacity(GpuCapacity[] input)
     {
         capacity.Children.Clear(); capacity.Margin = new(20, 16, 20, 18);
         var pools = input.Where(p => p.Partition.Contains(query, StringComparison.OrdinalIgnoreCase)).ToArray();
-        Message(pools.Length == 0 ? "没有匹配的分区" : "");
+        Message(pools.Length == 0 ? L("noPartition") : "");
         if (pools.Length == 0) return;
         var grid = capacity.Add(new UniformGrid { Columns = Math.Clamp(pools.Length, 1, 3) }.M(-5, 0, -5, 0));
         foreach (var pool in pools)
@@ -139,11 +144,11 @@ internal sealed class ComputeView : DockPanel
             box.Add(T(pool.Partition, 16, Paper, true)).ToolTip = pool.Partition;
             var line = box.Add(new DockPanel().M(0, 9));
             line.Add(T(pool.FreeCards?.ToString("N0") ?? "—", 26, Mint, true).M(0, 0, 10));
-            line.Add(T("可用 GPU", 14, Muted));
+            line.Add(T(L("freeGpu"), 14, Muted));
         }
         var sizes = pools.SelectMany(a => a.RunnableJobs.Keys).Distinct().Order().ToArray();
         if (sizes.Length == 0) return;
-        capacity.Add(T("可运行作业数", 17, Paper, true).M(0, 12, 0, 12));
+        capacity.Add(T(L("runnable"), 17, Paper, true).M(0, 12, 0, 12));
         foreach (var set in pools.Chunk(4))
         {
             void Line(string[] values, bool header = false)
@@ -159,8 +164,8 @@ internal sealed class ComputeView : DockPanel
                 wrap.Padding = new(14, 8, 14, 8);
                 if (!header) { wrap.BorderBrush = C(BorderColor); wrap.BorderThickness = new(0, 0, 0, 1); }
             }
-            Line(["单作业配置", .. set.Select(p => p.Partition)], true);
-            foreach (int size in sizes) Line([size + " 卡", .. set.Select(p => p.RunnableJobs.TryGetValue(size, out int n) ? n.ToString("N0") : "—")]);
+            Line([L("jobSize"), .. set.Select(p => p.Partition)], true);
+            foreach (int size in sizes) Line([L("cardsUnit", size), .. set.Select(p => p.RunnableJobs.TryGetValue(size, out int n) ? n.ToString("N0") : "—")]);
         }
     }
 }
@@ -189,10 +194,10 @@ public sealed class NodeLine : Border
             FieldAt(0, n.Name);
             FieldAt(1, n.Status, n.Group == "空闲" ? Mint : n.Group == "不可用" ? Amber : Blue, n.State);
             FieldAt(2, string.Join(", ", n.Partitions));
-            FieldAt(3, n.Allocated != null && n.Total != null ? $"{n.Allocated} / {n.Total}" : "—", Paper, "已分配 CPU / 总 CPU");
-            FieldAt(4, n.Load?.ToString("0.00") ?? "—", Paper, "系统负载");
+            FieldAt(3, n.Allocated != null && n.Total != null ? $"{n.Allocated} / {n.Total}" : "—", Paper, L("cpuTotal"));
+            FieldAt(4, n.Load?.ToString("0.00") ?? "—", Paper, L("systemLoad"));
             string Size(long? v) => v.HasValue ? (v.Value / 1073741824d).ToString("0.#") : "—";
-            FieldAt(5, $"{Size(n.Free)} / {Size(n.Memory)}", Paper, $"空闲 {Memory(n.Free)} / 配置 {Memory(n.Memory)}");
+            FieldAt(5, $"{Size(n.Free)} / {Size(n.Memory)}", Paper, L("freeOf", Memory(n.Free), Memory(n.Memory)));
             FieldAt(6, n.GPU == "" ? "—" : n.GPU, n.GPU == "" ? Muted : Paper, n.GPU == "" ? "—" : n.Gres);
         };
     }

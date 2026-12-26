@@ -108,7 +108,7 @@ public sealed partial class Preferences
   </Grid>
 </ControlTemplate>
 """));
-        System.Windows.Automation.AutomationProperties.SetName(slider, "字号");
+        System.Windows.Automation.AutomationProperties.SetName(slider, L("fontSize"));
         return slider;
     }
 
@@ -116,29 +116,29 @@ public sealed partial class Preferences
     {
         var title = editor.Add(new DockPanel());
         var slider = SizeSlider = SliderControl(scope == null ? draftSize : draftOverrides.GetValueOrDefault(scope.Key, draftSize));
-        title.Add(B(scope == null ? "恢复默认" : "使用全局字号", () =>
+        title.Add(B(scope == null ? L("defaults") : L("inheritSize"), () =>
         {
             if (scope == null) { draftFont = "Consolas"; draftSize = 16; draftOverrides.Clear(); }
             else draftOverrides.Remove(scope.Key);
             SelectPage(PreferencePage.Fonts);
         }), Dock.Right);
-        title.Add(T("字体与字号", 21, Paper, true));
+        title.Add(T(L("fonts"), 21, Paper, true));
         var preview = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         var sample = preview.Add(T("›  git status --short", 16, Paper, false, true));
-        var result = preview.Add(T("工作区干净，没有待提交的更改", 15, Muted, false, true).M(0, 5));
+        var result = preview.Add(T(L("cleanTree"), 15, Muted, false, true).M(0, 5));
         var example = editor.Add(Box(preview, Ink, 7, 16, BorderColor).M(0, 16, 0, 18)); example.MinHeight = 103;
         var size = editor.Add(new DockPanel { Height = 42 });
-        var label = size.Add(T(scope == null ? "全局字号" : scope.Key + " 字号", 15, Paper, true).M(0, 0, 16)); label.MaxWidth = 160;
+        var label = size.Add(T(scope == null ? L("defaultSize") : L("sizeOf", main.PanelName(scope.Key)), 15, Paper, true).M(0, 0, 16)); label.MaxWidth = 160;
         var stepper = H();
-        var down = stepper.Add(B("", () => slider.Value--, "\uE738", "减小字号"));
+        var down = stepper.Add(B("", () => slider.Value--, "\uE738", L("smaller")));
         var number = stepper.Add(T("16", 16, Paper, true, true)); number.Width = 44; number.TextAlignment = TextAlignment.Center;
-        var up = stepper.Add(B("", () => slider.Value++, "\uE710", "增大字号"));
+        var up = stepper.Add(B("", () => slider.Value++, "\uE710", L("larger")));
         down.Width = up.Width = 36;
         down.Height = up.Height = 34;
         down.Padding = up.Padding = new(0);
         size.Add(Box(stepper, Raised, 6).M(16), Dock.Right);
         size.Add(slider);
-        editor.Add(T(scope == null ? "命令与输出字体" : "命令与输出字体（所有面板）", 15, Paper, true).M(0, 21, 0, 10));
+        editor.Add(T(scope == null ? L("commandFont") : L("allFonts"), 15, Paper, true).M(0, 21, 0, 10));
         var familyGrid = editor.Add(new UniformGrid { Columns = 2 }.M(-4, 0, -4, 0));
         List<(Button Button, TextBlock Check, string Name)> buttons = [];
         void Paint()
@@ -157,11 +157,12 @@ public sealed partial class Preferences
         }
         foreach (var font in Dashboard.recommended.Where(f => Dashboard.installed.Value.Contains(f.Font) || f.Font is "Consolas" or "Microsoft YaHei UI"))
         {
-            var b = familyGrid.Add(B(font.Name, () => { draftFont = font.Font; Paint(); }).M(4));
+            var face = Locale.Code == "zh-CN" ? font.Name : font.Font;
+            var b = familyGrid.Add(B(face, () => { draftFont = font.Font; Paint(); }).M(4));
             b.Height = 38; b.Padding = new(12, 0, 12, 0); b.HorizontalContentAlignment = HorizontalAlignment.Stretch;
             var cell = new DockPanel();
             var selected = cell.Add(Icon("\uE73E", 14, Mint), Dock.Right);
-            cell.Add(T(font.Name, 14, Paper));
+            cell.Add(T(face, 14, Paper));
             b.Content = cell;
             buttons.Add((b, selected, font.Font));
         }
@@ -177,20 +178,20 @@ public sealed partial class Preferences
 
     void CommandPage()
     {
-        editor.Add(T("命令列表", 21, Paper, true));
+        editor.Add(T(L("commandList"), 21, Paper, true));
         var line = editor.Add(new DockPanel { Height = 60 }.M(0, 12));
         var compact = line.Add(new CheckBox { IsChecked = draftCompact, VerticalAlignment = VerticalAlignment.Center }, Dock.Right);
-        System.Windows.Automation.AutomationProperties.SetName(compact, "精简已结束的命令");
-        line.Add(T("精简已结束的命令", 15));
+        System.Windows.Automation.AutomationProperties.SetName(compact, L("trimFinished"));
+        line.Add(T(L("trimFinished"), 15));
         editor.Add(Box(null, BorderColor, 0)).Height = 1;
-        editor.Add(T("每个面板显示的命令", 15, Paper, true).M(0, 22, 0, 12));
+        editor.Add(T(L("listSize"), 15, Paper, true).M(0, 22, 0, 12));
         var ranges = editor.Add(new UniformGrid { Rows = 1, Columns = 3 }.M(-4, 0, -4, 0));
         var sample = new StackPanel();
         void Preview()
         {
             sample.Children.Clear();
             string[] examples = ["git status --short", "dotnet build", "dotnet test --no-build"];
-            string[] results = [" M src/Monitor.cs", "生成成功", "通过 52 项测试"];
+            string[] results = [" M src/Monitor.cs", L("built"), L("testsPassed")];
             for (int i = draftLimit == 1 ? 2 : 0; i < 3; i++)
             {
                 if (sample.Children.Count > 0) sample.Add(Box(null, BorderColor, 0).M(0, 10, 0, 10)).Height = 1;
@@ -199,7 +200,7 @@ public sealed partial class Preferences
             }
         }
         compact.Click += (_, _) => { draftCompact = compact.IsChecked == true; Preview(); };
-        foreach (var (n, name) in new[] { (1, "最新一条"), (8, "最近 8 条"), (0, "全部") })
+        foreach (var (n, name) in new[] { (1, L("latestOne")), (8, L("latestEight")), (0, L("all")) })
         {
             Button b = null!;
             b = ranges.Add(B(name, () =>
@@ -211,8 +212,8 @@ public sealed partial class Preferences
             b.Height = 38;
             if (n != draftLimit) b.Background = C(Raised);
         }
-        ranges.ToolTip = "运行中和刚有结果的命令始终保留。";
-        editor.Add(T("列表预览", 15, Paper, true).M(0, 24, 0, 12));
+        ranges.ToolTip = L("keepRunning");
+        editor.Add(T(L("listPreview"), 15, Paper, true).M(0, 24, 0, 12));
         editor.Add(Box(sample, Ink, 6, 16, BorderColor));
         Preview();
         editor.Add(note.M(0, 8));

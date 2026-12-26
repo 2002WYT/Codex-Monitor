@@ -10,7 +10,8 @@ public sealed class MachineWatch : IDisposable
     public readonly List<MachineSample> History = [];
     public MachineSample? Last => History.LastOrDefault();
     public event Action<MachineWatch>? Changed;
-    public string Message = "正在采样";
+    string message = L("sampling");
+    public string Message { get => Locale.Resolve(message); private set => message = value; }
     public int Period;
     public bool SampleLogin { get; set; }
     public bool SampleNodes { get; set; }
@@ -28,7 +29,7 @@ public sealed class MachineWatch : IDisposable
     public void Begin()
     {
         if (loop != null || IsStopped) return;
-        if (demo) { for (int i = 0; i < 40; i++) History.Add(Example(i)); Inventory = ExampleNodes(); Message = "演示数据"; Changed?.Invoke(this); return; }
+        if (demo) { for (int i = 0; i < 40; i++) History.Add(Example(i)); Inventory = ExampleNodes(); Message = L("example"); Changed?.Invoke(this); return; }
         loop = Loop();
     }
     bool manual;

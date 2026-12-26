@@ -55,6 +55,21 @@ public static partial class Design
       </ControlTemplate.Triggers>
     </ControlTemplate></Setter.Value></Setter>
   </Style>
+  <ControlTemplate x:Key="EditMenu" TargetType="ContextMenu">
+    <Border CornerRadius="7" Padding="{TemplateBinding Padding}" BorderThickness="1"
+            BorderBrush="{TemplateBinding BorderBrush}" Background="{TemplateBinding Background}">
+      <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" SnapsToDevicePixels="True"/>
+    </Border>
+  </ControlTemplate>
+  <ControlTemplate x:Key="EditMenuItem" TargetType="MenuItem">
+    <Border Name="Row" Background="Transparent" Padding="12,7" CornerRadius="4">
+      <ContentPresenter ContentSource="Header"/>
+    </Border>
+    <ControlTemplate.Triggers>
+      <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Row" Property="Background" Value="#303337"/></Trigger>
+      <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Row" Property="Opacity" Value="0.46"/></Trigger>
+    </ControlTemplate.Triggers>
+  </ControlTemplate>
   <Style TargetType="TextBox">
     <Setter Property="Foreground" Value="#DFE9F5"/><Setter Property="Background" Value="#191B1E"/><Setter Property="BorderBrush" Value="#34383F"/><Setter Property="CaretBrush" Value="#73DAB3"/>
     <Setter Property="BorderThickness" Value="1"/><Setter Property="Padding" Value="8,5"/><Setter Property="VerticalContentAlignment" Value="Center"/>
@@ -157,11 +172,11 @@ public static partial class Design
             if (label != "") p.Add(new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center }.M(7));
             b.Content = p;
         }
-        System.Windows.Automation.AutomationProperties.SetName(b, label.Length > 0 ? label : hint ?? "操作");
+        System.Windows.Automation.AutomationProperties.SetName(b, label.Length > 0 ? label : hint ?? L("action"));
         b.Click += (_, _) => act(); if (active) Active(b, true); return b;
     }
     public static void Active(Button b, bool on) { b.Background = C(on ? "#20392F" : "Transparent"); b.Foreground = C(on ? Mint : "#C1C6CD"); }
-    public static TextBox Field(string text = "", double width = double.NaN) => new() { Text = text, FontFamily = Sans, FontSize = 14, Width = width, MinHeight = 34 };
+    public static TextBox Field(string text = "", double width = double.NaN) => Editor(new TextBox { Text = text, FontFamily = Sans, FontSize = 14, Width = width, MinHeight = 34 });
     public static void Choices(FrameworkElement anchor, params (string name, Action act)[] choices) => ShowChoices(anchor, null, choices);
     static void ShowChoices(FrameworkElement anchor, string? selected, (string name, Action act)[] choices)
     {
@@ -203,9 +218,9 @@ public static partial class Design
         var options = values.ToArray(); var current = label;
         var caption = T(label, 14, Paper); caption.MaxWidth = 205;
         Button b = null!;
-        b = B(label, () => ShowChoices(b, current, options.Select(s => (s, (Action)(() =>
+        b = B(label, () => ShowChoices(b, Locale.Resolve(current), options.Select(s => (Locale.Resolve(s), (Action)(() =>
         {
-            current = s; caption.Text = s; choose(s);
+            current = Locale.Resolve(s); caption.Text = current; choose(current);
         }))).ToArray()));
         var content = new DockPanel();
         content.Add(Icon("\uE70D", 11, Muted).M(12), Dock.Right);
@@ -214,17 +229,22 @@ public static partial class Design
         b.Background = C(Raised); b.MinWidth = 106;
         return b;
     }
-    public static void Copy(string val, Button? b = null)
+    public static void Copy(string val, Button b) => CopyFrom(b, () => Task.FromResult(val));
+    internal static async void CopyFrom(FrameworkElement b, Func<Task<string>> read)
     {
-        try { Clipboard.SetText(Privacy.Clean(val)); if (b != null) Flash(b, "已复制"); } catch { if (b != null) Flash(b, "剪贴板忙"); }
-    }
-    static readonly Dictionary<Button, object> flashing = [];
-    public static async void Flash(Button b, string text)
-    {
-        if (!flashing.TryAdd(b, b.Content)) { b.Content = text; return; }
-        b.Content = text;
-        await Task.Delay(1400);
-        if (flashing.Remove(b, out var prev)) b.Content = prev;
+        var window = Window.GetWindow(b);
+        if (window == null) return;
+        CopyResult result;
+        try { result = await ClipboardWriter.SystemWriter.Write(new WindowInteropHelper(window).Handle, read); }
+        catch (Exception) { result = CopyResult.Failed; }
+        if (!b.IsVisible || !window.IsActive || result == CopyResult.Superseded) return;
+        HoverHint.Show(b, result switch
+        {
+            CopyResult.Copied => L("copied"),
+            CopyResult.Empty => L("emptyCopy"),
+            CopyResult.Locked => L("lockedClipboard"),
+            _ => L("failedCopy")
+        }, result);
     }
     public static TChild? Find<TChild>(DependencyObject? obj) where TChild : DependencyObject
     {
@@ -247,10 +267,12 @@ internal static class HoverHint
 {
     static FrameworkElement? owner;
     static Popup? hint;
+    static bool feedback;
     static readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(7) };
     static HoverHint() { timer.Tick += (_, _) => Close(); }
     public static void Open(object sender, ToolTipEventArgs args)
     {
+        if (feedback && ReferenceEquals(owner, sender)) { args.Handled = true; return; }
         if (sender is not FrameworkElement element || element.ToolTip is not string text) return;
         args.Handled = true;
         Close();
@@ -258,22 +280,24 @@ internal static class HoverHint
         Show(element, text);
     }
     internal static bool Showing => hint?.IsOpen == true;
-    internal static void Show(FrameworkElement element, string text)
+    internal static void Show(FrameworkElement element, string text, CopyResult? result = null)
     {
         Close();
         owner = element;
-        var message = T(text, 13); message.MaxWidth = 440; message.TextWrapping = TextWrapping.Wrap;
+        feedback = result.HasValue;
+        timer.Interval = TimeSpan.FromMilliseconds(feedback ? 1700 : 7000);
+        var message = T(text, 13, result == null ? Paper : result == CopyResult.Copied ? Mint : Amber); message.MaxWidth = 440; message.TextWrapping = TextWrapping.Wrap;
         hint = new Popup
         {
             PlacementTarget = owner,
-            Placement = PlacementMode.Mouse,
+            Placement = feedback ? PlacementMode.Bottom : PlacementMode.Mouse,
             VerticalOffset = 5,
             AllowsTransparency = true,
             StaysOpen = true,
             IsHitTestVisible = false,
             Child = Box(message, Raised, 6, 9, "#454852")
         };
-        owner.MouseLeave += Leave;
+        if (!feedback) owner.MouseLeave += Leave;
         owner.Unloaded += Unload;
         owner.PreviewMouseDown += Click;
         hint.IsOpen = true; timer.Start();
@@ -284,6 +308,7 @@ internal static class HoverHint
     public static void Close()
     {
         timer.Stop();
+        feedback = false;
         if (owner != null)
         {
             owner.MouseLeave -= Leave;
@@ -297,14 +322,18 @@ internal static class HoverHint
 }
 public class FrameWindow : Window
 {
+    const int DarkModeAttribute = 20, CornerPreferenceAttribute = 33, BorderColorAttribute = 34;
+    const int RoundWindow = 2;
+    static bool NativeCorners => OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) && !SystemParameters.IsRemoteSession;
     [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
     [DllImport("user32.dll")] static extern IntPtr MonitorFromPoint(POINT p, uint flags);
     [StructLayout(LayoutKind.Sequential)] struct POINT { public int x, y; }
     public readonly DockPanel Root = new() { LastChildFill = true };
     public readonly DockPanel Bar = new() { Height = 62, Background = C("#0F1012"), LastChildFill = true };
     public readonly StackPanel Right = H();
-    public FrameWindow(string title, double width, double height, bool header = true)
+    public FrameWindow(string title, double width, double height, bool header = true, string? closeHint = null)
     {
+        Language = XmlLanguage.GetLanguage(Locale.Code);
         Title = title; Width = width; Height = height; MinWidth = 390; MinHeight = 280;
         FontFamily = Sans; FontSize = 13; Background = C(Ink); Foreground = C(Paper); Icon = Mark();
         UseLayoutRounding = true; TextOptions.SetTextFormattingMode(this, TextFormattingMode.Display);
@@ -330,19 +359,59 @@ public class FrameWindow : Window
             }
         };
         if (!header) return;
-        WindowChrome.SetWindowChrome(this, new WindowChrome { CaptionHeight = 49, ResizeBorderThickness = new(6), CornerRadius = new(0), GlassFrameThickness = new(0), UseAeroCaptionButtons = false });
+        // A thin DWM frame keeps native antialiasing and shadows on Windows 11.
+        // With no glass, WPF uses a rounded window region and squares maximized windows.
+        WindowChrome.SetWindowChrome(this, new WindowChrome
+        {
+            CaptionHeight = 49,
+            ResizeBorderThickness = new(6),
+            CornerRadius = new(10),
+            GlassFrameThickness = NativeCorners ? new(1) : new(0),
+            UseAeroCaptionButtons = false
+        });
+        void UpdateResizeBorder()
+        {
+            var chrome = WindowChrome.GetWindowChrome(this);
+            bool enabled = WindowState == WindowState.Normal && ResizeMode is ResizeMode.CanResize or ResizeMode.CanResizeWithGrip;
+            chrome.ResizeBorderThickness = new(enabled ? 6 : 0);
+        }
+        StateChanged += (_, _) => UpdateResizeBorder();
+        Loaded += (_, _) => UpdateResizeBorder();
         Root.Add(Bar, Dock.Top);
         var controls = Bar.Add(H().M(8, 0, 5), Dock.Right);
-        controls.Add(B("", () => WindowState = WindowState.Minimized, "\uE921", "最小化"));
-        controls.Add(B("", Maximize, "\uE922", "最大化 / 还原"));
-        controls.Add(B("", Close, "\uE8BB", "关闭"));
+        controls.Add(B("", () => WindowState = WindowState.Minimized, "\uE921", L("minimize")));
+        controls.Add(B("", Maximize, "\uE922", L("maximize")));
+        controls.Add(B("", Close, "\uE8BB", closeHint ?? L("close")));
+        Loaded += (_, _) =>
+        {
+            if (ResizeMode == ResizeMode.NoResize) controls.Children[0].Visibility = Visibility.Collapsed;
+            if (ResizeMode is ResizeMode.NoResize or ResizeMode.CanMinimize) controls.Children[1].Visibility = Visibility.Collapsed;
+        };
         WindowChrome.SetIsHitTestVisibleInChrome(controls, true);
         Bar.Add(Right, Dock.Right); WindowChrome.SetIsHitTestVisibleInChrome(Right, true);
     }
     internal void UpdateChrome()
     {
         var handle = new WindowInteropHelper(this).Handle;
-        if (handle != IntPtr.Zero) { int dark = Light ? 0 : 1; DwmSetWindowAttribute(handle, 20, ref dark, 4); }
+        if (handle != IntPtr.Zero)
+        {
+            int dark = Light ? 0 : 1;
+            DwmSetWindowAttribute(handle, DarkModeAttribute, ref dark, sizeof(int));
+            if (NativeCorners)
+            {
+                int preference = RoundWindow;
+                if (DwmSetWindowAttribute(handle, CornerPreferenceAttribute, ref preference, sizeof(int)) != 0)
+                {
+                    if (WindowChrome.GetWindowChrome(this) is { } chrome) chrome.GlassFrameThickness = new(0);
+                }
+                else
+                {
+                    var border = C(BorderColor).Color;
+                    int color = border.R | border.G << 8 | border.B << 16;
+                    DwmSetWindowAttribute(handle, BorderColorAttribute, ref color, sizeof(int));
+                }
+            }
+        }
         InvalidateVisual();
     }
     public void Maximize() => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;

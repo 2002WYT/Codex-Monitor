@@ -75,6 +75,22 @@ public sealed partial class Pane
         foreach (var k in pages.Keys.Where(k => !keep.Contains(k)).ToArray()) pages.Remove(k);
         if (SelectedKey != "" && !keep.Contains(SelectedKey)) Main.ClearSelection();
     }
+    internal bool CopySelected(Key key, ModifierKeys modifiers, Action<FrameworkElement, Func<Task<string>>> copy)
+    {
+        if (key != System.Windows.Input.Key.C || modifiers != ModifierKeys.Control && modifiers != (ModifierKeys.Control | ModifierKeys.Shift))
+            return false;
+        if (SelectedKey == "" || Keyboard.FocusedElement is TextBoxBase or PasswordBox) return false;
+        var selected = Rows.FirstOrDefault(r => r.Job.Key == SelectedKey);
+        if (selected == null) return false;
+        bool output = modifiers.HasFlag(ModifierKeys.Shift);
+        var target = OnScreen().FirstOrDefault(item => ReferenceEquals(item.DataContext, selected));
+        copy((FrameworkElement?)target?.CommandButton ?? this, async () =>
+        {
+            var data = await Read(selected.Job);
+            return output ? data.Text : data.Command;
+        });
+        return true;
+    }
     internal int PageOf(string key) => pages.GetValueOrDefault(key);
     internal void Page(string key, int n) => pages[key] = n;
     internal Task<Payload> Read(Job j)
@@ -98,7 +114,7 @@ public sealed partial class JobRow
         Background = selected ? C("#162D2A") : Brushes.Transparent;
         CommandText.TextDecorations = selected ? TextDecorations.Underline : null;
         CommandText.Foreground = selected ? C("#95F6DA") : C(Quiet(r) ? "#D0D5DD" : Paper);
-        if (CommandButton != null) CommandButton.ToolTip = selected ? "再点一次打开独立详情" : r.Job.Route.Chain + "\n" + r.Job.Dir + "\n" + r.Job.Start.LocalDateTime.ToString("yyyy-MM-dd HH:mm:ss");
+        if (CommandButton != null) CommandButton.ToolTip = selected ? Locale.Join(L("secondClick"), "\n", L("copyCommand"), "    Ctrl+C\n", L("copyOutput"), "    Ctrl+Shift+C") : Locale.RouteLabel(r.Job.Route.Chain) + "\n" + r.Job.Dir + "\n" + r.Job.Start.LocalDateTime.ToString("yyyy-MM-dd HH:mm:ss");
     }
     static bool Quiet(Row r) => r.Owner.Main.Opt.Compact && r.Job.Done && !r.Latest && r.Filter == "" && r.Job.Status is not (Phase.Failed or Phase.Denied);
     static Button Body(Row r, TextBlock content, string name)
@@ -138,26 +154,26 @@ public sealed partial class JobRow
         var panel = r.Owner;
         var container = new StackPanel();
         var wrap = host.Add(Box(container, "#101315", 6, 13, "#2A3335").M(34, 8, 0, 3));
-        var pending = container.Add(T("正在读取输出…", 14, Muted));
+        var pending = container.Add(T(L("outputRead"), 14, Muted));
         Payload data;
         try { data = await panel.Read(job); }
-        catch { if (version == ticket) pending.Text = "无法读取原文，请检查数据源。"; return; }
+        catch { if (version == ticket) pending.Text = L("originalFailed"); return; }
         if (version != ticket || !ReferenceEquals(DataContext, r) || !panel.Expanded(job.Key)) return;
         container.Children.Clear();
         var tools = container.Add(new DockPanel());
-        tools.Add(B("终端", () => new Terminal(panel.Main, null, "", job).Show(), "\uE756", "跟踪这条命令的输出"), Dock.Right);
+        tools.Add(B(L("terminal"), () => new Terminal(panel.Main, null, "", job).Show(), "\uE756", L("followOutput")), Dock.Right);
         Button copy = null!, copyText = null!;
-        copyText = tools.Add(B("输出", () => Copy(data.Text, copyText), "\uE8C8", "复制输出"), Dock.Right);
+        copyText = tools.Add(B(L("output"), () => Copy(data.Text, copyText), "\uE8C8", L("copyOutput")), Dock.Right);
         copyText.IsEnabled = data.Text.Length > 0;
-        copy = tools.Add(B("命令", () => Copy(data.Command, copy), "\uE8C8", "复制命令"), Dock.Right);
+        copy = tools.Add(B(L("command"), () => Copy(data.Command, copy), "\uE8C8", L("copyCommand")), Dock.Right);
         if (narrow) { copy.Content = Icon("\uE756"); copyText.Content = Icon("\uE8C8"); }
         if (!narrow) tools.Add(Icon("\uE8B7", 14, Muted).M(1, 0, 8));
-        var folder = tools.Add(T(job.Dir.Length == 0 ? job.Route.Chain : job.Dir, 13, Muted).M(0, 0, 6));
-        folder.ToolTip = job.Route.Chain + "\n" + job.Dir;
+        var folder = tools.Add(T(job.Dir.Length == 0 ? Locale.RouteLabel(job.Route.Chain) : job.Dir, 13, Muted).M(0, 0, 6));
+        folder.ToolTip = Locale.RouteLabel(job.Route.Chain) + "\n" + job.Dir;
         var body = container.Add(new StackPanel().M(0, 5));
         var footer = container.Add(new DockPanel().M(0, 6, 0, 0));
         var nav = footer.Add(H(), Dock.Right);
-        var info = footer.Add(T(data.Incomplete ? "原文不可用，已显示摘要" : job.Truncated ? "上游输出已截断" : job.Duration == "—" ? "" : job.Duration, 13, data.Incomplete || job.Truncated ? Amber : Muted));
+        var info = footer.Add(T(data.Incomplete ? L("showingSummary") : job.Truncated ? L("truncatedOutput") : job.Duration == "—" ? "" : job.Duration, 13, data.Incomplete || job.Truncated ? Amber : Muted));
         // Split long text into readable pages. Keep all characters available without a nested scroll area.
         var parts = Chunks(data).Where(x => x.channel != "command" || data.Command != job.Command || data.Command.Contains('\n') || job.Route.Inner != job.Command || data.Command.Length > (narrow ? 20 : 50)).ToArray();
         var sheets = new List<List<(string channel, string value)>> { new() };
@@ -175,17 +191,17 @@ public sealed partial class JobRow
             foreach (var part in sheets[number])
             {
                 var color = part.channel switch { "command" => Paper, "stdin" => Amber, "stderr" => Pink, _ => job.Status == Phase.Failed ? "#FFACAB" : "#C7D2D9" };
-                var text = Highlight((part.channel == "stdin" ? "❯  " : "") + part.value.TrimEnd('\n'), r.Filter, Math.Max(11, r.Size - 1), color);
+                var text = Highlight((part.channel == "stdin" ? "❯  " : "") + Locale.DisplayLog(part.value.TrimEnd('\n')), r.Filter, Math.Max(11, r.Size - 1), color);
                 text.TextWrapping = TextWrapping.Wrap; text.TextTrimming = TextTrimming.None;
                 text.FontFamily = panel.Main.CodeFace; text.LineHeight = r.Size + 6;
-                body.Add(Body(r, text, "展开的命令内容").M(0, 0, 0, part.channel == "command" ? 8 : 0));
+                body.Add(Body(r, text, L("expandedCommand")).M(0, 0, 0, part.channel == "command" ? 8 : 0));
             }
-            if (data.Text.Length == 0) body.Add(T(job.Done ? "没有输出" : "正在等待输出…", 14, Muted));
+            if (data.Text.Length == 0) body.Add(T(job.Done ? L("noOutputYet") : L("waitingOutput"), 14, Muted));
             if (sheets.Count > 1)
             {
-                nav.Add(B("", () => Display(number - 1), "\uE76B", "上一页")).IsEnabled = number > 0;
+                nav.Add(B("", () => Display(number - 1), "\uE76B", L("prevPage"))).IsEnabled = number > 0;
                 nav.Add(T($"{number + 1} / {sheets.Count}", 13, Muted));
-                nav.Add(B("", () => Display(number + 1), "\uE76C", "下一页")).IsEnabled = number + 1 < sheets.Count;
+                nav.Add(B("", () => Display(number + 1), "\uE76C", L("nextPage"))).IsEnabled = number + 1 < sheets.Count;
             }
             footer.Visibility = info.Text.Length > 0 || nav.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         }

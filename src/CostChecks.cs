@@ -48,7 +48,7 @@ public static partial class Verification
         farm.Fixture = s => new FixtureProbe(false, false);
         farm.Add(new Source { Type = "SSH", Host = "compute-demo", Root = "~/.codex/sessions" });
         await Task.Delay(900);
-        await Press(ButtonNamed(farm, "计算节点"));
+        await Press(ButtonNamed(farm, L("compute")));
         await Task.Delay(700);
         Mark("nodes"); await Task.Delay(15000);
         await farm.DisconnectEverything();

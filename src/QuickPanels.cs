@@ -16,7 +16,7 @@ public static class PanelDirectory
             .Distinct(cmp).Where(s => s.Contains(query.Trim(), StringComparison.OrdinalIgnoreCase));
         var favorites = options.Favorites.ToHashSet(cmp);
         var recent = options.RecentPanels;
-        return names.Select(k => new EnvironmentChoice(k, open.Contains(k) ? "已打开" : config.Contains(k) ? "已配置" : recent.Contains(k, cmp) ? "最近使用" : "",
+        return names.Select(k => new EnvironmentChoice(k, open.Contains(k) ? L("open") : config.Contains(k) ? L("configured") : recent.Contains(k, cmp) ? L("recent") : "",
                 favorites.Contains(k), open.Contains(k)))
             .OrderByDescending(e => e.Favorite)
             .ThenBy(e => { int index = recent.FindIndex(l => cmp.Equals(l, e.Label)); return index < 0 ? int.MaxValue : index; })
@@ -56,7 +56,7 @@ public sealed partial class Dashboard
             Opt.RecentPanels.Insert(0, label);
             if (Opt.RecentPanels.Count > 12) Opt.RecentPanels.RemoveRange(12, Opt.RecentPanels.Count - 12);
         }
-        if (Opt.Group != "执行环境") { MergeAll(); Opt.Group = "执行环境"; Opt.Locked.Clear(); }
+        if (Opt.Group != "environment") { MergeAll(); Opt.Group = "environment"; Opt.Locked.Clear(); }
         search.Clear(); searchDelay.Stop();
         requestedPanel = label;
         Switch(false);
@@ -110,28 +110,28 @@ public sealed partial class Dashboard
         var body = new StackPanel { Width = 348 };
         var popup = Flyout(anchor, body);
         var title = body.Add(new DockPanel().M(2, 1, 2, 12));
-        title.Add(T(wsl ? "WSL 发行版" : "服务器", 18, Paper, true));
+        title.Add(T(wsl ? L("distro") : L("servers"), 18, Paper, true));
         var count = title.Add(T("", 13, Muted)); count.HorizontalAlignment = HorizontalAlignment.Right;
         var query = Field(); query.Padding = new(32, 6, 8, 6); query.MaxLength = 200;
-        System.Windows.Automation.AutomationProperties.SetName(query, wsl ? "搜索发行版" : "搜索服务器");
+        System.Windows.Automation.AutomationProperties.SetName(query, wsl ? L("searchDistro") : L("searchServer"));
         var searchBox = body.Add(new Grid().M(0, 0, 0, 9));
         searchBox.Add(query);
         var glass = searchBox.Add(Icon("\uE721", 14, Muted).M(10)); glass.HorizontalAlignment = HorizontalAlignment.Left; glass.IsHitTestVisible = false;
-        var hint = searchBox.Add(T(wsl ? "搜索或输入发行版名称" : "搜索或输入主机别名", 14, Muted).M(35)); hint.IsHitTestVisible = false;
+        var hint = searchBox.Add(T(wsl ? L("typeDistro") : L("typeHost"), 14, Muted).M(35)); hint.IsHitTestVisible = false;
         var list = body.Add(new ListBox { MaxHeight = Math.Min(SystemParameters.WorkArea.Height * .47, 376), Focusable = false });
-        var empty = body.Add(T("还没有可用的面板", 14, Muted).M(4, 12, 0, 12));
+        var empty = body.Add(T(L("noPanels"), 14, Muted).M(4, 12, 0, 12));
         body.Add(Box(null, BorderColor, 0).M(0, 9, 0, 9)).Height = 1;
         var foot = body.Add(new DockPanel { LastChildFill = false });
-        foot.Add(B("管理数据源", () => { popup.IsOpen = false; Settings(); }, "\uE713"), Dock.Right);
+        foot.Add(B(L("manageSources"), () => { popup.IsOpen = false; Settings(); }, "\uE713"), Dock.Right);
         void Choose(string name, bool pop) { popup.IsOpen = false; LaunchPanel(name, pop); }
         void Update()
         {
             var q = query.Text.Trim();
             hint.Visibility = q == "" ? Visibility.Visible : Visibility.Collapsed;
             var items = PanelDirectory.Build(type, names, prior, Opt, openKeys.Concat(Detached.Keys), q);
-            count.Text = $"{items.Length} 个";
+            count.Text = L("count", items.Length);
             if (!demo && items.Length == 0 && Regex.IsMatch(q, @"^[\p{L}0-9_][\p{L}0-9_.:-]*$"))
-                items = [new(type + " · " + q, "手动打开", false, false)];
+                items = [new(type + " · " + q, L("openManually"), false, false)];
             empty.Visibility = items.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
             list.ItemsSource = items;
             list.SelectedIndex = items.Length == 0 ? -1 : 0;
@@ -177,11 +177,11 @@ public class EnvironmentLine : DockPanel
         string key = item.Label, name = key.Split(" · ", 2).Last();
         string hint = item.Hint;
         var found = handlers.Distros.FirstOrDefault(d => d.Name == name);
-        if (found != null && hint == "") hint = found.Running ? "运行中" : "已停止";
-        var star = this.Add(B("", () => handlers.Star(key), item.Favorite ? "\uE735" : "\uE734", item.Favorite ? "取消收藏" : "收藏"));
+        if (found != null && hint == "") hint = found.Running ? L("running") : L("stopped");
+        var star = this.Add(B("", () => handlers.Star(key), item.Favorite ? "\uE735" : "\uE734", item.Favorite ? L("unstar") : L("star")));
         star.Foreground = C(item.Favorite ? Amber : Muted);
-        this.Add(B("", () => handlers.Choose(key, true), "\uE8A7", "独立窗口打开"), Dock.Right);
-        var select = this.Add(B(name, () => handlers.Choose(key, false), hint: "打开面板  " + name));
+        this.Add(B("", () => handlers.Choose(key, true), "\uE8A7", L("popOut")), Dock.Right);
+        var select = this.Add(B(name, () => handlers.Choose(key, false), hint: L("openPanel", name)));
         select.Padding = new(3, 9, 3, 9); select.HorizontalContentAlignment = HorizontalAlignment.Stretch;
         var row = new DockPanel { Width = 236 };
         row.Add(T(hint, 13, item.Open ? Mint : Muted).M(6), Dock.Right);

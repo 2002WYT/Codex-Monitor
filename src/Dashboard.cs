@@ -6,6 +6,7 @@ namespace CodexMonitor;
 public sealed partial class Dashboard : FrameWindow
 {
     public Options Opt;
+    Options? beforeDemo;
     readonly bool check;
     internal bool Isolated => check;
     public bool DemoMode, History;
@@ -38,7 +39,7 @@ public sealed partial class Dashboard : FrameWindow
     readonly TextBox search = Field("", 210), project = Field("", 125), session = Field("", 120), from = Field("", 105), until = Field("", 105);
     readonly StackPanel paging = H();
     readonly Button board, history, layout, gear, resources;
-    readonly TextBlock placeholder = T("搜索命令、输出或目录", 14, Muted);
+    readonly TextBlock placeholder = T(L("cmdSearch"), 14, Muted);
     readonly Grid workspace = new();
     ResourcesView? machines;
     PerformancePage? performance;
@@ -51,8 +52,8 @@ public sealed partial class Dashboard : FrameWindow
     bool changingSearch;
     readonly Border area = Box(null, Ink, 0);
     readonly WrapPanel filters = new() { Visibility = Visibility.Collapsed };
-    readonly string[] groups = ["执行环境", "主机", "项目", "会话", "总时间线"];
-    string environment = "所有环境", phase = "所有状态", maximized = "", signature = "";
+    readonly string[] groups = ["environment", "host", "project", "session", "timeline"];
+    string environment = L("anyEnvironment"), phase = L("anyStatus"), maximized = "", signature = "";
     Job[] data = [], matches = [];
     int page, searchId; long seen = -1;
     int runningCount;
@@ -62,10 +63,10 @@ public sealed partial class Dashboard : FrameWindow
     readonly string dbPath;
     readonly string scenario;
     readonly string testLayout = Path.Combine(Options.Home, "window-check.json");
-    public Dashboard(string test = "") : base("Codex Monitor", 1380, 900)
+    public Dashboard(string test = "", Options? options = null) : base("Codex Monitor", 1380, 900)
     {
         scenario = test; check = test != "";
-        Opt = check ? new Options() : Options.Load();
+        Opt = options ?? (check ? new Options() : Options.Load());
         ApplyTheme(Opt.ColorMode, Opt.Accent);
         SystemEvents.UserPreferenceChanged += WindowsThemeChanged;
         if (test == "restore")
@@ -92,17 +93,17 @@ public sealed partial class Dashboard : FrameWindow
         }
         MinWidth = 800; MinHeight = 520;
         Brand("Codex Monitor");
-        gear = Right.Add(B("设置", Settings, "\uE713", "设置   Ctrl+,").M(0, 0, 8));
+        gear = Right.Add(B(L("settings"), Settings, "\uE713", L("settingsHint")).M(0, 0, 8));
         Right.Add(Box(null, BorderColor, 0)).Width = 1;
         Right.Children[Right.Children.Count - 1].SetValue(HeightProperty, 20d);
         var field = searchField = Bar.Add(new Grid { MaxWidth = 458, VerticalAlignment = VerticalAlignment.Center }.M(16, 0, 16));
         WindowChrome.SetIsHitTestVisibleInChrome(field, true);
         field.Add(search); search.Width = double.NaN; search.Height = 36; search.Padding = new(34, 4, 64, 4); search.MaxLength = 300;
-        System.Windows.Automation.AutomationProperties.SetName(search, "搜索");
+        System.Windows.Automation.AutomationProperties.SetName(search, L("search"));
         var glass = field.Add(Icon("\uE721", 15, Muted).M(12)); glass.HorizontalAlignment = HorizontalAlignment.Left; glass.IsHitTestVisible = false;
         field.Add(placeholder.M(36, 0, 50)); placeholder.IsHitTestVisible = false;
         var hint = field.Add(T("Ctrl F", 12, Muted, true).M(0, 0, 12)); hint.HorizontalAlignment = HorizontalAlignment.Right; hint.IsHitTestVisible = false;
-        var clear = field.Add(B("", () => { search.Clear(); search.Focus(); }, "\uE711", "清除搜索").M(0, 0, 4));
+        var clear = field.Add(B("", () => { search.Clear(); search.Focus(); }, "\uE711", L("clearSearch")).M(0, 0, 4));
         clear.Padding = new(5); clear.HorizontalAlignment = HorizontalAlignment.Right; clear.Visibility = Visibility.Collapsed;
         search.TextChanged += (_, _) =>
         {
@@ -114,17 +115,17 @@ public sealed partial class Dashboard : FrameWindow
         };
         var nav = Root.Add(new DockPanel { Height = 48 }.M(14, 0, 14, 6), Dock.Top);
         var tabs = nav.Add(H());
-        board = tabs.Add(B("监视器", () => Switch(false), "\uE7F4", active: true));
-        history = tabs.Add(B("历史记录", () => Switch(true), "\uE81C").M(4));
-        resources = tabs.Add(B("Slurm 作业", OpenResources, "\uE9D9").M(4));
-        perfTab = tabs.Add(B("本机性能", OpenPerformance, "\uE9D2").M(4));
+        board = tabs.Add(B(L("monitor"), () => Switch(false), "\uE7F4", active: true));
+        history = tabs.Add(B(L("history"), () => Switch(true), "\uE81C").M(4));
+        resources = tabs.Add(B(L("slurm"), OpenResources, "\uE9D9").M(4));
+        perfTab = tabs.Add(B(L("performance"), OpenPerformance, "\uE9D2").M(4));
         tabs.Add(Box(null, BorderColor, 0).M(14, 0, 14)).Width = 1;
         tabs.Children[tabs.Children.Count - 1].SetValue(HeightProperty, 20d);
-        layout = tabs.Add(B("视图", LayoutMenu));
-        var viewText = H(); viewText.Add(new TextBlock { Text = "视图", VerticalAlignment = VerticalAlignment.Center }); viewText.Add(Icon("\uE70D", 11).M(8)); layout.Content = viewText;
+        layout = tabs.Add(B(L("view"), LayoutMenu));
+        var viewText = H(); viewText.Add(new TextBlock { Text = L("view"), VerticalAlignment = VerticalAlignment.Center }); viewText.Add(Icon("\uE70D", 11).M(8)); layout.Content = viewText;
         nav.Add(paging.M(0, 0, 8), Dock.Right);
         nav.Add(status.M(8, 0, 10)).HorizontalAlignment = HorizontalAlignment.Right;
-        paging.Add(B("", () => { page--; Refresh(); }, "\uE76B")); paging.Add(pageText); paging.Add(B("", () => { page++; Refresh(); }, "\uE76C"));
+        paging.Add(B("", () => { page--; Refresh(); }, "\uE76B", L("prevPage"))); paging.Add(pageText); paging.Add(B("", () => { page++; Refresh(); }, "\uE76C", L("nextPage")));
         Root.Add(filters.M(13, 4, 12, 10), Dock.Top);
         Root.Add(workspace.M(12, 0, 12, 12)); workspace.Add(area);
         searchDelay.Tick += async (_, _) => { searchDelay.Stop(); await Search(); };
@@ -167,7 +168,7 @@ public sealed partial class Dashboard : FrameWindow
         SystemEvents.DisplaySettingsChanged += Display;
         Loaded += (_, _) =>
         {
-            if (test is "ui" or "remote-ui" or "update") { Refresh(); Verify(); return; }
+            if (test is "ui" or "remote-ui" or "update" or "locales" or "frames") { Refresh(); Verify(); return; }
             if (test is "demo" or "terminal") SetDemo(true);
             else { StartEngine(); Refresh(); if (!check && Opt.StartPage == "slurm") OpenResources(); else if (!check && Opt.StartPage == "performance") OpenPerformance(); }
             pulse.Start();
@@ -191,15 +192,15 @@ public sealed partial class Dashboard : FrameWindow
         };
     }
     void Display(object? s, EventArgs e) => Dispatcher.InvokeAsync(() => { Recover(); foreach (var w in Detached.Values) w.Recover(); });
-    public void TrySave() { if (!DemoMode && !check) try { Opt.Save(); } catch { status.Text = "保存设置失败"; } }
-    public Health Connection(Job? j) => DemoMode ? new(true, "合成数据") : Engine.Health.GetValueOrDefault(j?.Source ?? Opt.Sources.FirstOrDefault(s => s.Enabled && s.Type == "Windows")?.Id ?? "local") ?? new(false, "未启用");
+    public void TrySave() { if (!DemoMode && !check) try { Opt.Save(); } catch { status.Text = L("saveFailed"); } }
+    public Health Connection(Job? j) => DemoMode ? new(true, L("synthetic")) : Engine.Health.GetValueOrDefault(j?.Source ?? Opt.Sources.FirstOrDefault(s => s.Enabled && s.Type == "Windows")?.Id ?? "local") ?? new(false, L("disabled"));
     string Target(Job j) => Opt.Corrections.GetValueOrDefault(j.Key, j.Route.Host == "WSL · 默认发行版" ? "WSL · " + Linux.Standard : j.Route.Host);
     string MonitorGroup(Job j) => Opt.Group switch
     {
-        "项目" => j.Project,
-        "会话" => j.Session,
-        "总时间线" => "全部环境",
-        "主机" => Target(j).Split(" · ").Last(),
+        "project" => j.Project,
+        "session" => j.Session,
+        "timeline" => "全部环境",
+        "host" => Target(j).Split(" · ").Last(),
         _ => Target(j)
     };
     string Group(Job j) => History ? "全部环境" : MonitorGroup(j);
@@ -250,7 +251,7 @@ public sealed partial class Dashboard : FrameWindow
                 if (!Alternate) _ = Search();
                 else foreach (var key in Detached.Keys) Panes[key].Render(data.Where(j => MonitorGroup(j) == key).ToArray());
             }
-            else if (!Alternate && !History && Opt.Group == "执行环境" && now >= activity.NextChange) Refresh();
+            else if (!Alternate && !History && Opt.Group == "environment" && now >= activity.NextChange) Refresh();
             UpdateFooter();
             foreach (var p in Panes.Values.Where(p => p.IsVisible || Detached.ContainsKey(p.Key))) p.UpdateHealth();
         }
@@ -275,15 +276,15 @@ public sealed partial class Dashboard : FrameWindow
             bool reversed = a && b && start > end;
             from.Foreground = C(!a || reversed ? Amber : Paper);
             until.Foreground = C(!b || reversed ? Amber : Paper);
-            if (!a || !b) dateError = "请输入有效日期，如 2026-03-18";
-            else if (reversed) dateError = "起始日期不能晚于截止日期";
+            if (!a || !b) dateError = L("dateInvalid");
+            else if (reversed) dateError = L("dateOrder");
             if (dateError != "")
             {
                 matches = []; ExportReady(true); Refresh(); return;
             }
             if (end.Date < DateTime.MaxValue.Date) end = end.Date.AddDays(1);
         }
-        var scope = data.Where(j => !History || ((environment == "所有环境" || Target(j) == environment) && (phase == "所有状态" || phase == j.Title)
+        var scope = data.Where(j => !History || ((Locale.Is(environment, "anyEnvironment") || Target(j) == environment) && (Locale.Is(phase, "anyStatus") || phase == j.Title)
             && Contains(j.Dir, pr) && Contains(j.Session, ss) && j.Start.LocalDateTime >= start && j.Start.LocalDateTime < end)).ToArray();
         if (q == "") { matches = scope; ExportReady(true); Refresh(); return; }
         var result = new List<Job>();
@@ -316,7 +317,7 @@ public sealed partial class Dashboard : FrameWindow
     public void Refresh()
     {
         if (closing) return;
-        bool automatic = !DemoMode && !History && Opt.Group == "执行环境";
+        bool automatic = !DemoMode && !History && Opt.Group == "environment";
         var map = automatic ? activity.Panels(Opt, matches, Target, DateTimeOffset.UtcNow,
             key => Detached.ContainsKey(key) || Panes.GetValueOrDefault(key) is { Paused: true } or { Reading: true })
             : matches.GroupBy(Group).ToDictionary(g => g.Key, g => History ? g.Reverse().ToArray() : g.ToArray());
@@ -370,29 +371,29 @@ public sealed partial class Dashboard : FrameWindow
         if (Alternate)
         {
             paging.Visibility = Visibility.Collapsed;
-            status.Text = DemoMode ? "演示模式" : "";
+            status.Text = DemoMode ? L("demo") : "";
             status.Foreground = C(Amber);
             return;
         }
         if (History && (dateError != "" || filtering))
         {
-            status.Text = filtering ? "筛选中…" : dateError;
+            status.Text = filtering ? L("filtering") : dateError;
             status.ToolTip = status.Text; status.Foreground = C(filtering ? Muted : Amber);
             return;
         }
         int good = Engine.Health.Values.Count(x => x.Ok);
-        status.Text = DemoMode ? "演示模式" : History ? $"{matches.Length:N0} 条记录" :
-            good == 0 ? (Engine.Health.Values.Any(h => h.Message == "检查中") ? "正在连接" : "未连接") :
-            good < Engine.Health.Count ? "部分离线" : runningCount > 0 ? $"{runningCount} 个运行中" : "监视已开启";
+        status.Text = DemoMode ? L("demo") : History ? L("records", matches.Length) :
+            good == 0 ? (Engine.Health.Values.Any(h => h.Message == L("checkPending")) ? L("connecting") : L("disconnected")) :
+            good < Engine.Health.Count ? L("someOffline") : runningCount > 0 ? L("nRunning", runningCount) : L("monitoring");
         status.Foreground = C(DemoMode || good < Engine.Health.Count ? Amber : History ? Muted : good > 0 ? Mint : Muted);
-        status.ToolTip = DemoMode ? "全部为合成数据" : string.Join("\n", Engine.Health.Values.Select(h => h.Message));
+        status.ToolTip = DemoMode ? L("demoOnly") : string.Join("\n", Engine.Health.Values.Select(h => h.Message));
     }
     Grid BuildGrid(string[] keys)
     {
         var grid = new Grid();
         if (keys.Length == 0)
         {
-            grid.Add(B("面板已弹出 · 全部合并", MergeAll, "\uE8A7")).HorizontalAlignment = HorizontalAlignment.Center; return grid;
+            grid.Add(B(L("dockPanels"), MergeAll, "\uE8A7")).HorizontalAlignment = HorizontalAlignment.Center; return grid;
         }
         double ratio = Opt.Ratios.GetValueOrDefault("x", 1), vertical = Opt.Ratios.GetValueOrDefault("y", 1);
         grid.ColumnDefinitions.Add(new() { Width = new(ratio, GridUnitType.Star), MinWidth = 300 });
@@ -451,25 +452,25 @@ public sealed partial class Dashboard : FrameWindow
             line.Add(T(key, 12, Muted), Dock.Right);
             line.Add(T(name, 14)); b.Content = line;
         }
-        Item("打开 WSL 面板", "\uE756", () => ShowPanelPicker(true), "Ctrl ⇧ W");
-        Item("服务器列表", "\uE968", () => ShowPanelPicker(false), "Ctrl K");
-        Item("实时终端", "\uE943", OpenTerminal);
-        if (!DemoMode) Item("查找 Codex", "\uE721", FindCodex);
+        Item(L("wsl"), "\uE756", () => ShowPanelPicker(true), "Ctrl ⇧ W");
+        Item(L("serverList"), "\uE968", () => ShowPanelPicker(false), "Ctrl K");
+        Item(L("terminalLive"), "\uE943", OpenTerminal);
+        if (!DemoMode) Item(L("findCodex"), "\uE721", FindCodex);
         Sep();
-        foreach (var g in groups) Item(g, Opt.Group == g ? "\uE73E" : "", () =>
+        foreach (var g in groups) Item(Locale.BuiltIn(g), Opt.Group == g ? "\uE73E" : "", () =>
         {
             MergeAll(); Opt.Group = g; Opt.Locked.Clear(); page = 0; Switch(false);
         });
         Sep();
-        Item(Opt.Locked.Count > 0 ? "解锁布局" : "锁定布局", "\uE72E", () =>
+        Item(Opt.Locked.Count > 0 ? L("unlock") : L("lock"), "\uE72E", () =>
         {
             Opt.Locked = Opt.Locked.Count > 0 ? [] : VisibleKeys.ToList(); Refresh();
         });
-        if (Detached.Count > 0) Item("合并所有窗口", "\uE8A7", MergeAll);
-        if (!History && !DemoMode && Opt.Group == "执行环境" && openKeys.Any(k => Activity.External(k) && !Opt.Pinned.Contains(k)))
-            Item("收起未固定的外部面板", "\uE74A", CloseExternal);
-        if (!DemoMode) Item("恢复隐藏的活动面板", "\uE72C", () => { activity.Reset(); Refresh(); });
-        Item(DemoMode ? "退出演示" : "演示模式", "\uE768", () => SetDemo(!DemoMode));
+        if (Detached.Count > 0) Item(L("mergeAll"), "\uE8A7", MergeAll);
+        if (!History && !DemoMode && Opt.Group == "environment" && openKeys.Any(k => Activity.External(k) && !Opt.Pinned.Contains(k)))
+            Item(L("hideExternal"), "\uE74A", CloseExternal);
+        if (!DemoMode) Item(L("restorePanels"), "\uE72C", () => { activity.Reset(); Refresh(); });
+        Item(DemoMode ? L("leaveDemo") : L("demo"), "\uE768", () => SetDemo(!DemoMode));
         popup.IsOpen = true;
     }
     public void Detach(Pane p)
@@ -481,14 +482,14 @@ public sealed partial class Dashboard : FrameWindow
     {
         HoverHint.Close();
         if (p.Parent is Grid g) g.Children.Remove(p);
-        var w = new FrameWindow(p.Key + " · Codex Monitor", 760, 620); Detached[p.Key] = w;
+        var w = new FrameWindow(Locale.Join(PanelName(p.Key), " · ", DemoMode ? L("demoData") : "Codex Monitor"), 760, 620, closeHint: L("dockWindow")); Detached[p.Key] = w;
         w.PreviewKeyDown += (_, e) => { if (e.Key == Key.T && Keyboard.Modifiers == ModifierKeys.Control) { Typography(p); e.Handled = true; } else ResizeShortcut(e, p); };
-        w.Bar.Height = 43; w.Brand(DemoMode ? "演示 · 合成数据" : "Codex Monitor");
+        w.Bar.Height = 43; WindowChrome.GetWindowChrome(w).CaptionHeight = 37;
+        w.Brand(DemoMode ? L("demo") : "Codex Monitor");
         p.Mini = bounds?.Mini == true;
-        var pin = w.Right.Add(B("", () => w.Topmost = !w.Topmost, "\uE718", "置顶"));
+        var pin = w.Right.Add(B("", () => w.Topmost = !w.Topmost, "\uE718", L("alwaysOnTop")));
         pin.Click += (_, _) => Active(pin, w.Topmost);
-        w.Right.Add(B("", () => { p.Mini = !p.Mini; w.Width = p.Mini ? 460 : 760; w.Height = p.Mini ? 310 : 620; w.Topmost = p.Mini; Active(pin, w.Topmost); Refresh(); }, "\uE740", "紧凑悬浮 / 标准"));
-        w.Right.Add(B("", w.Close, "\uE8BB", "合并到主窗口"));
+        w.Right.Add(B("", () => { p.Mini = !p.Mini; w.Width = p.Mini ? 460 : 760; w.Height = p.Mini ? 310 : 620; w.Topmost = p.Mini; Active(pin, w.Topmost); Refresh(); }, "\uE740", L("compact")));
         w.Root.Add(p); w.Restore(bounds); Active(pin, w.Topmost);
         w.Closed += (_, _) =>
         {
@@ -502,7 +503,7 @@ public sealed partial class Dashboard : FrameWindow
     {
         if (!ResourcesActive) return;
         changingSearch = true; search.Text = value; changingSearch = false;
-        placeholder.Text = nodes ? "搜索节点、分区或 GPU" : "搜索作业编号、名称或分区";
+        placeholder.Text = nodes ? L("nodeSearch") : L("jobSearch");
     }
     internal void OpenPerformance()
     {
@@ -513,7 +514,7 @@ public sealed partial class Dashboard : FrameWindow
         {
             machineQuery = search.Text; machines.OnLeave(); machines.Visibility = Visibility.Collapsed;
             changingSearch = true; search.Text = savedQuery; changingSearch = false;
-            placeholder.Text = "搜索命令、输出或目录";
+            placeholder.Text = L("cmdSearch");
         }
         area.Visibility = filters.Visibility = searchField.Visibility = Visibility.Collapsed;
         Active(board, false); Active(history, false); Active(resources, false); Active(perfTab, true);
@@ -531,7 +532,7 @@ public sealed partial class Dashboard : FrameWindow
         if (machines == null) { machines = new ResourcesView(this); workspace.Add(machines); }
         ClearSelection(); searchDelay.Stop(); searchId++;
         savedQuery = search.Text; changingSearch = true; search.Text = machineQuery; changingSearch = false;
-        placeholder.Text = "搜索作业编号、名称或分区";
+        placeholder.Text = L("jobSearch");
         area.Visibility = Visibility.Collapsed; filters.Visibility = Visibility.Collapsed;
         machines.Visibility = Visibility.Visible;
         ResourceQuery(machines.Computing, machineQuery); machines.Filter(machineQuery); machines.Start();
@@ -546,7 +547,7 @@ public sealed partial class Dashboard : FrameWindow
             machines.OnLeave();
             machines.Visibility = Visibility.Collapsed; area.Visibility = Visibility.Visible;
             changingSearch = true; search.Text = savedQuery; changingSearch = false;
-            placeholder.Text = "搜索命令、输出或目录";
+            placeholder.Text = L("cmdSearch");
         }
         Active(resources, false);
         History = past; page = 0; maximized = ""; signature = "";
@@ -560,26 +561,31 @@ public sealed partial class Dashboard : FrameWindow
         filters.Children.Clear();
         void AddField(string label, TextBox t) { if (t.Parent is StackPanel parent) parent.Children.Remove(t); var field = filters.Add(H().M(8, 0, 0, 4)); field.Add(T(label, 14, Muted).M(0, 0, 6)); field.Add(t); t.TextChanged -= Change; t.TextChanged += Change; }
         void Change(object? _, TextChangedEventArgs e) => Schedule();
-        filters.Add(Pick(environment, new[] { "所有环境" }.Concat(data.Select(Target).Distinct()), x => { environment = x; Schedule(); }));
-        filters.Add(Pick(phase, ["所有状态", "已发起", "运行中", "已完成", "失败", "未知", "待批准", "已取消", "已拒绝"], x => { phase = x; Schedule(); }).M(6));
-        AddField("项目", project); AddField("会话", session); AddField("起始", from); AddField("截止", until);
-        from.ToolTip = until.ToolTip = "日期格式  yyyy-MM-dd";
-        filters.Add(B("重置", () => { project.Clear(); session.Clear(); from.Clear(); until.Clear(); environment = "所有环境"; phase = "所有状态"; search.Clear(); HistoryFields(); Schedule(); }).M(8));
-        Button export = null!; exportButton = export = filters.Add(B("导出", () => Choices(export, ("脱敏 JSON", () => Export(true)), ("脱敏文本", () => Export(false))), "\uE74E", active: true));
+        var targets = data.Select(Target).Distinct().Select(raw => (raw, display: Locale.RouteLabel(raw))).ToArray();
+        filters.Add(Pick(Locale.RouteLabel(environment), new[] { L("anyEnvironment") }.Concat(targets.Select(t => t.display)), x =>
+        {
+            environment = targets.FirstOrDefault(t => ReferenceEquals(t.display, x)).raw ?? x;
+            Schedule();
+        }));
+        filters.Add(Pick(phase, [L("anyStatus"), L("sent"), L("running"), L("completed"), L("failed"), L("unknown"), L("approval"), L("cancelled"), L("rejected")], x => { phase = x; Schedule(); }).M(6));
+        AddField(L("project"), project); AddField(L("session"), session); AddField(L("from"), from); AddField(L("until"), until);
+        from.ToolTip = until.ToolTip = L("dateFormat");
+        filters.Add(B(L("reset"), () => { project.Clear(); session.Clear(); from.Clear(); until.Clear(); environment = L("anyEnvironment"); phase = L("anyStatus"); search.Clear(); HistoryFields(); Schedule(); }).M(8));
+        Button export = null!; exportButton = export = filters.Add(B(L("export"), () => Choices(export, (L("jsonRedacted"), () => Export(true)), (L("textRedacted"), () => Export(false))), "\uE74E", active: true));
     }
     async void Export(bool json)
     {
         if (!History || Alternate || exportButton?.IsEnabled != true || filtering || dateError != "") return;
         // Freeze the visible selection before the modal dialog pumps new log events.
         var rows = matches;
-        var save = new SaveFileDialog { Filter = json ? "JSON|*.json" : "文本|*.txt", FileName = "CodexMonitor-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") };
+        var save = new SaveFileDialog { Filter = json ? "JSON|*.json" : L("textFile") + "|*.txt", FileName = "CodexMonitor-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") };
         if (save.ShowDialog(this) != true) return;
         try
         {
             int missing = await ExportTo(save.FileName, json, rows);
-            MessageBox.Show(this, $"已导出 {rows.Length} 条记录。{missing} 条原文不可读取。", "Codex Monitor");
+            Prompt(this, L("exported", rows.Length, missing), confirm: false);
         }
-        catch { MessageBox.Show(this, "无法写入，请检查目录权限和磁盘空间。"); }
+        catch { Prompt(this, L("writeFailed"), confirm: false); }
     }
     internal async Task<int> ExportTo(string file, bool json, Job[] rows)
     {
@@ -592,19 +598,19 @@ public sealed partial class Dashboard : FrameWindow
             var row = new
             {
                 time = j.Start,
-                origin = Privacy.Clean(j.Route.Chain),
-                target = Privacy.Clean(Target(j)),
+                origin = Privacy.Clean(Locale.RouteLabel(j.Route.Chain)),
+                target = Privacy.Clean(PanelName(Target(j))),
                 directory = Privacy.Clean(j.Dir),
                 session = Privacy.Clean(j.Session),
                 state = j.Title,
                 code = j.Exit,
                 duration = j.Duration,
-                command = payload.Command,
-                output = payload.Text,
+                command = Locale.DisplayLog(payload.Command),
+                output = Locale.DisplayLog(payload.Text),
                 truncated = j.Truncated || payload.Incomplete,
                 demo = DemoMode
             };
-            await writer.WriteLineAsync(json ? JsonSerializer.Serialize(row) + (i == rows.Length - 1 ? "" : ",") : $"{row.time:u} {row.origin} → {row.target}  {row.state}  exit {row.code}   {row.duration}\n{row.directory}   {row.session}\n{row.command}\n{row.output}\n{(row.truncated ? "[内容不完整]" : "")}");
+            await writer.WriteLineAsync(json ? JsonSerializer.Serialize(row) + (i == rows.Length - 1 ? "" : ",") : $"{row.time:u} {row.origin} → {row.target}  {row.state}  {L("exitCode")} {row.code}   {row.duration}\n{row.directory}   {row.session}\n{row.command}\n{row.output}\n{(row.truncated ? L("incomplete") : "")}");
         }
         if (json) await writer.WriteLineAsync("]");
         return missing;
@@ -626,24 +632,56 @@ public sealed partial class Dashboard : FrameWindow
             else Opt.Sources.Add(source);
         }
         TrySave(); search.Clear();
-        try { await Restart(false); } catch { status.Text = "请在设置中检查数据源"; }
+        try { await Restart(false); } catch { status.Text = L("checkSource"); }
     }
     public void ExitDemo() => SetDemo(false);
+    internal string PanelName(string key) => key switch
+    {
+        "全部环境" or "未记录项目" or "默认发行版" or "WSL · 默认发行版" => Locale.BuiltIn(key),
+        _ => key
+    };
+    internal void ChangeLanguage(string language)
+    {
+        Opt.Language = Locale.Normalize(language);
+        if (Opt.Language == Locale.Code) return;
+        Locale.Use(Opt.Language);
+        if (DemoMode && beforeDemo != null)
+        {
+            beforeDemo.Language = Opt.Language;
+            if (!check) try { beforeDemo.Save(); } catch { status.Text = L("saveFailed"); }
+        }
+        HoverHint.Close();
+        if (ActiveFlyout != null) ActiveFlyout.IsOpen = false;
+        environment = Locale.Resolve(environment);
+        phase = Locale.Resolve(phase);
+        dateError = Locale.Resolve(dateError);
+        if (History) HistoryFields();
+        foreach (var window in Application.Current.Windows.OfType<Window>().ToArray())
+            if (window is not Preferences) Locale.Translate(window);
+        foreach (var pane in Panes.Values)
+        {
+            if (!pane.IsVisible) Locale.Translate(pane);
+            pane.UpdateAppearance();
+        }
+        machines?.LanguageChanged();
+        performance?.LanguageChanged();
+        UpdateFooter();
+    }
     public void ApplyDisplay()
     {
         machines?.PreferencesChanged();
         foreach (var key in Detached.Keys.Where(k => !Activity.Enabled(Opt, k)).ToArray()) Detached[key].Close();
         Refresh();
     }
-    void SetDemo(bool on)
+    internal void SetDemo(bool on)
     {
         LeavePerformance(); if (performance != null) { performance.Dispose(); workspace.Children.Remove(performance); performance = null; }
         if (machines != null) { machines.Dispose(); workspace.Children.Remove(machines); machines = null; area.Visibility = Visibility.Visible; }
-        placeholder.Text = "搜索命令、输出或目录";
+        placeholder.Text = L("cmdSearch");
         MergeAll(); Panes.Clear(); area.Child = null; signature = ""; initialized = false;
-        if (on) { TrySave(); Opt = new() { ColorMode = Opt.ColorMode, Accent = Opt.Accent }; DemoMode = true; data = Demo.Replay(); }
-        else { DemoMode = false; Opt = Options.Load(); seen = -1; data = []; }
-        ApplyTheme(Opt.ColorMode, Opt.Accent); project.Clear(); session.Clear(); from.Clear(); until.Clear(); environment = "所有环境"; phase = "所有状态"; search.Clear(); Switch(false);
+        if (on) { TrySave(); beforeDemo = Opt; Opt = new() { Language = Opt.Language, ColorMode = Opt.ColorMode, Accent = Opt.Accent }; DemoMode = true; data = Demo.Replay(); }
+        else { DemoMode = false; Opt = beforeDemo ?? (check ? new Options { Language = Locale.Code } : Options.Load()); beforeDemo = null; ChangeLanguage(Opt.Language); seen = -1; data = []; }
+        ApplyTheme(Opt.ColorMode, Opt.Accent); project.Clear(); session.Clear(); from.Clear(); until.Clear(); environment = L("anyEnvironment"); phase = L("anyStatus"); search.Clear(); Switch(false);
     }
     public async Task Restart(bool clean)
     {

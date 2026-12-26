@@ -21,8 +21,8 @@ public static class Demo
             else Send(new { timestamp = start.AddSeconds(time), type = "function_call_output", call_id = id, output = new { output, exit_code = code, wall_time_seconds = time, session_id = code == null ? "218" : null } });
         }
         Sample(0, 114, @"D:\Lab\solver", "git status --short", " M src/solver.cpp\n M CMakeLists.txt", 0, .12);
-        Sample(1, 89, @"D:\Lab\solver", "dotnet build -c Release", "生成成功。  0 个警告，0 个错误", 0, 2.61);
-        Sample(2, 18, @"D:\Lab\solver", "dotnet test --no-build -c Release", "通过  86    失败  0    跳过  2\nTest Run Successful.", 0, 4.28);
+        Sample(1, 89, @"D:\Lab\solver", "dotnet build -c Release", L("buildOK"), 0, 2.61);
+        Sample(2, 18, @"D:\Lab\solver", "dotnet test --no-build -c Release", L("demoTest"), 0, 4.28);
         Sample(3, 98, "~/petsc", "wsl.exe -d Ubuntu-22.04 -- bash -lc \"git branch --show-current\"", "feature/ksp", 0, .2);
         Sample(4, 62, "~/petsc", "wsl -d Ubuntu-22.04 -- bash -lc \"cmake -S . -B build -G Ninja\"", "-- Found MPI 3.1\n-- Build files written to: /work/petsc/build", 0, 1.42);
         Sample(5, 26, "~/petsc", "wsl -d Ubuntu-22.04 -- bash -lc \"cmake --build build -j 8\"", "[ 71%] Building CXX object ksp/solver.cpp.o\n[ 78%] Linking static library libpetsc.a", null, 20, true);

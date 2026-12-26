@@ -99,7 +99,7 @@ partial class Test
             rpc("item/completed", new { threadId = "s", turnId = "t", item = new { type = "commandExecution", id = "a", exitCode = 0, aggregatedOutput = "line 1\nline 2\n", durationMs = 234 } })).Single();
         Check(api.Preview == "line 1\nline 2\n" && api.Delta && api.Exit == 0 && api.Seconds == .234, "official notifications and nonduplicated summary");
         var separated = Make(Line(new { type = "exec_command_begin", call_id = "r", command = new[] { "pwsh", "-c", "echo ok" } }) + Line(new { type = "exec_command_end", call_id = "r", stdout = "ok", stderr = "warning", exit_code = 0 })).Single();
-        Check((await separated.Load(_ => throw new IOException())).Parts.Count == 2 && separated.Channel == "分离输出", "separated stdout and stderr");
+        Check((await separated.Load(_ => throw new IOException())).Parts.Count == 2 && separated.Channel == "Separate streams", "separated stdout and stderr");
         Check(Make(Call("tr", "test") + Out("tr", "... 500 tokens truncated ...")).Single().Truncated, "upstream truncation");
     }
     static void PrivacyRules()
@@ -176,11 +176,12 @@ partial class Test
     [STAThread]
     public static int Main(string[] args)
     {
+        if (args is ["--clipboard"]) return ClipboardChecks.Run();
         if (args is ["--published-release"])
         {
             var result = ProductInfo.Check(CancellationToken.None).GetAwaiter().GetResult();
             Console.WriteLine(result.Message);
-            return result.Message.Contains("当前已是最新") ? 0 : 1;
+            return result.Message.Contains("You're up to date.") ? 0 : 1;
         }
         if (args is ["--render-icon"]) return ExportIcon();
         if (args is ["--measure", var number, var duration]) return Footprint.Run(int.Parse(number), int.Parse(duration));

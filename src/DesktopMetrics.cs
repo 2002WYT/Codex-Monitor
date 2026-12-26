@@ -23,10 +23,10 @@ public sealed record DesktopStats(string Processor, double[] Cores, long? Commit
     public static string Speed(double? bytes)
     {
         if (bytes == null || !double.IsFinite(bytes.Value) || bytes < 0) return "—";
-        if (bytes >= 1073741824) return $"{bytes / 1073741824:0.##} GB/s";
-        if (bytes >= 1048576) return $"{bytes / 1048576:0.##} MB/s";
-        if (bytes >= 1024) return $"{bytes / 1024:0.#} KB/s";
-        return $"{bytes:0} B/s";
+        if (bytes >= 1073741824) return string.Create(Locale.Culture, $"{bytes / 1073741824:0.##} GB/s");
+        if (bytes >= 1048576) return string.Create(Locale.Culture, $"{bytes / 1048576:0.##} MB/s");
+        if (bytes >= 1024) return string.Create(Locale.Culture, $"{bytes / 1024:0.#} KB/s");
+        return string.Create(Locale.Culture, $"{bytes:0} B/s");
     }
     public static double? EngineLoad(string adapter, IEnumerable<KeyValuePair<string, double>> values)
     {

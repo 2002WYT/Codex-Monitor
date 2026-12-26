@@ -3,7 +3,7 @@ using Microsoft.Win32;
 namespace CodexMonitor;
 public sealed record SessionFolder(string Path, string Origin, int Count, DateTime? Latest, string Issue = "")
 {
-    public string Status => Issue != "" ? Issue : Count == 0 ? "目录为空，等待新会话" : $"{Count:N0}{(Count >= 5000 ? "+" : "")} 个会话文件    最近写入 {Latest:yyyy-MM-dd HH:mm}";
+    public string Status => Issue != "" ? Issue : Count == 0 ? L("emptyFolder") : L("folderStats", Count, (Count >= 5000 ? "+" : ""), Latest);
 }
 public static class CodexDiscovery
 {
@@ -40,13 +40,13 @@ public static class CodexDiscovery
         string profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         string roaming = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-        yield return (Path.Combine(profile, ".codex", "sessions"), "Windows 用户目录");
+        yield return (Path.Combine(profile, ".codex", "sessions"), L("profileDir"));
         if (Environment.GetEnvironmentVariable("HOME") is { Length: > 0 } h) yield return (Path.Combine(h, ".codex", "sessions"), "HOME");
         foreach (var root in new[] { local, roaming })
         {
-            yield return (Path.Combine(root, "Codex", "sessions"), "Codex 应用目录");
-            yield return (Path.Combine(root, "OpenAI", "Codex", "sessions"), "OpenAI 应用目录");
-            yield return (Path.Combine(root, "Codex", ".codex", "sessions"), "Codex 应用目录");
+            yield return (Path.Combine(root, "Codex", "sessions"), L("codexDir"));
+            yield return (Path.Combine(root, "OpenAI", "Codex", "sessions"), L("openaiDir"));
+            yield return (Path.Combine(root, "Codex", ".codex", "sessions"), L("codexDir"));
         }
         string[] packages = [];
         try { packages = Directory.GetDirectories(Path.Combine(local, "Packages"), "OpenAI.Codex*"); }
@@ -55,8 +55,8 @@ public static class CodexDiscovery
         {
             foreach (var name in new[] { "LocalState", "LocalCache", "LocalCache\\Local\\Codex", "LocalCache\\Roaming\\Codex" })
             {
-                yield return (Path.Combine(p, name, "sessions"), "Windows 应用目录");
-                yield return (Path.Combine(p, name, ".codex", "sessions"), "Windows 应用目录");
+                yield return (Path.Combine(p, name, "sessions"), L("appDir"));
+                yield return (Path.Combine(p, name, ".codex", "sessions"), L("appDir"));
             }
         }
     }
@@ -80,11 +80,11 @@ public static class CodexDiscovery
     public static SessionFolder Inspect(string path, string origin, CancellationToken ct)
     {
         var root = Normalize(path);
-        if (root == "" || root.StartsWith(@"\\")) return new(root, origin, 0, null, "请选择本机文件夹，WSL 和 SSH 请从数据源添加");
+        if (root == "" || root.StartsWith(@"\\")) return new(root, origin, 0, null, L("localOnly"));
         if (Directory.Exists(Path.Combine(root, "sessions"))) root = Path.Combine(root, "sessions");
         else if (Directory.Exists(Path.Combine(root, ".codex", "sessions"))) root = Path.Combine(root, ".codex", "sessions");
-        if (!Directory.Exists(root)) return new(root, origin, 0, null, "目录不存在或无法访问");
-        if (root == Path.GetPathRoot(root)) return new(root, origin, 0, null, "请选择会话目录");
+        if (!Directory.Exists(root)) return new(root, origin, 0, null, L("folderMissing"));
+        if (root == Path.GetPathRoot(root)) return new(root, origin, 0, null, L("chooseSession"));
         int count = 0; DateTime? latest = null;
         try
         {
@@ -97,9 +97,9 @@ public static class CodexDiscovery
                 if (++count >= 5000) break;
             }
         }
-        catch (UnauthorizedAccessException) { return new(root, origin, 0, null, "没有访问此目录的权限"); }
-        catch (IOException) { return new(root, origin, 0, null, "目录读取失败"); }
-        if (count == 0 && !Path.GetFileName(root).Equals("sessions", StringComparison.OrdinalIgnoreCase)) return new(root, origin, 0, null, "未找到 sessions 或 rollout 会话文件");
+        catch (UnauthorizedAccessException) { return new(root, origin, 0, null, L("folderDenied")); }
+        catch (IOException) { return new(root, origin, 0, null, L("folderReadFailed")); }
+        if (count == 0 && !Path.GetFileName(root).Equals("sessions", StringComparison.OrdinalIgnoreCase)) return new(root, origin, 0, null, L("noSessionFiles"));
         return new(root, origin, count, latest);
     }
 }
@@ -111,18 +111,18 @@ internal sealed class CodexFinder : FrameWindow
     CancellationTokenSource? scan;
     readonly string initial;
     internal string Chosen { get; private set; } = "";
-    internal CodexFinder(Window owner, string path) : base("查找 Codex", 696, 520)
+    internal CodexFinder(Window owner, string path) : base(L("findCodex"), 696, 520)
     {
         initial = path;
-        Owner = owner; WindowStartupLocation = WindowStartupLocation.CenterOwner; Brand("查找 Codex");
+        Owner = owner; WindowStartupLocation = WindowStartupLocation.CenterOwner; Brand(L("findCodex"));
         MinWidth = 510; MinHeight = 360;
         var body = Root.Add(new DockPanel().M(18, 3, 18, 18));
         var head = body.Add(new DockPanel().M(2, 0, 0, 14), Dock.Top);
-        again = head.Add(B("重新查找", () => Search(), "\uE72C"), Dock.Right);
-        head.Add(T("本机会话目录", 19, Paper, true));
+        again = head.Add(B(L("searchAgain"), () => Search(), "\uE72C"), Dock.Right);
+        head.Add(T(L("localSessions"), 19, Paper, true));
         var foot = body.Add(new DockPanel().M(0, 14, 0, 0), Dock.Bottom);
-        foot.Add(B("选择文件夹", Browse, "\uE8B7", active: true), Dock.Right);
-        foot.Add(B("取消", Close).M(6, 0, 8), Dock.Right);
+        foot.Add(B(L("browseFolder"), Browse, "\uE8B7", active: true), Dock.Right);
+        foot.Add(B(L("cancel"), Close).M(6, 0, 8), Dock.Right);
         status.TextWrapping = TextWrapping.Wrap; foot.Add(status);
         body.Add(Box(new ScrollViewer { Content = rows, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }, Design.Panel, 8, 16, BorderColor));
         Loaded += (_, _) => Search();
@@ -131,7 +131,7 @@ internal sealed class CodexFinder : FrameWindow
     }
     void Browse()
     {
-        var picker = new OpenFolderDialog { Title = "选择 .codex 或 sessions 文件夹" };
+        var picker = new OpenFolderDialog { Title = L("pickSessionDir") };
         if (picker.ShowDialog(this) == true) Search(picker.FolderName);
     }
     async void Search(string? custom = null)
@@ -139,22 +139,22 @@ internal sealed class CodexFinder : FrameWindow
         scan?.Cancel();
         using var token = scan = new();
         again.IsEnabled = false; rows.Children.Clear();
-        status.Text = "正在检查会话目录…";
+        status.Text = L("scanning");
         try
         {
-            var found = await Task.Run(() => custom != null ? new List<SessionFolder> { CodexDiscovery.Inspect(custom, "手动选择", token.Token) } :
-                CodexDiscovery.Scan(CodexDiscovery.Roots().Append((initial, "当前目录")), token.Token), token.Token);
+            var found = await Task.Run(() => custom != null ? new List<SessionFolder> { CodexDiscovery.Inspect(custom, L("manuallyChosen"), token.Token) } :
+                CodexDiscovery.Scan(CodexDiscovery.Roots().Append((initial, L("currentDir"))), token.Token), token.Token);
             if (token.IsCancellationRequested) return;
             status.Text = "";
             if (found.Count == 0)
             {
-                rows.Add(T("没有找到 Codex 会话", 17, Paper, true).M(4, 8));
+                rows.Add(T(L("noCodex"), 17, Paper, true).M(4, 8));
             }
             foreach (var item in found)
             {
                 if (rows.Children.Count != 0) rows.Add(Box(null, BorderColor, 0).M(0, 15, 0, 15)).Height = 1;
                 var row = rows.Add(new DockPanel());
-                if (item.Issue == "") row.Add(B("使用此目录", () => { Chosen = item.Path; DialogResult = true; }, active: true).M(12), Dock.Right);
+                if (item.Issue == "") row.Add(B(L("useFolder"), () => { Chosen = item.Path; DialogResult = true; }, active: true).M(12), Dock.Right);
                 var col = row.Add(new StackPanel());
                 col.Add(T(item.Origin, 15, Paper, true));
                 col.Add(T(item.Path, 14, Blue).M(0, 6)).TextWrapping = TextWrapping.Wrap;
@@ -162,7 +162,7 @@ internal sealed class CodexFinder : FrameWindow
             }
         }
         catch (OperationCanceledException) { }
-        catch { if (!token.IsCancellationRequested) status.Text = "查找失败，可以手动选择目录。"; }
+        catch { if (!token.IsCancellationRequested) status.Text = L("scanFailed"); }
         finally { if (scan == token) { scan = null; again.IsEnabled = true; } }
     }
 }

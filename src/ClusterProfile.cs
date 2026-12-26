@@ -19,17 +19,17 @@ internal sealed class ServerEditor : FrameWindow
     readonly Source? original;
     internal ClusterProfile? Result { get; private set; }
     internal bool Remove { get; private set; }
-    internal ServerEditor(Window owner, Source? item, IEnumerable<string> others, bool editable) : base(item == null ? "添加服务器" : "服务器设置", 584, 515)
+    internal ServerEditor(Window owner, Source? item, IEnumerable<string> others, bool editable) : base(item == null ? L("addServer") : L("serverSettings"), 584, 515)
     {
         Owner = owner; WindowStartupLocation = WindowStartupLocation.CenterOwner; Brand(Title);
         MinWidth = 480; MinHeight = 490;
         taken = others.ToHashSet(StringComparer.OrdinalIgnoreCase); original = item;
         var footer = Root.Add(new DockPanel().M(20, 12, 20, 18), Dock.Bottom);
-        footer.Add(B("保存", Save, "\uE73E", active: true), Dock.Right);
-        footer.Add(B("取消", Close).M(0, 0, 10), Dock.Right);
-        if (editable && original != null) footer.Add(B("移除配置", () =>
+        footer.Add(B(L("save"), Save, "\uE73E", active: true), Dock.Right);
+        footer.Add(B(L("cancel"), Close).M(0, 0, 10), Dock.Right);
+        if (editable && original != null) footer.Add(B(L("removeProfile"), () =>
         {
-            if (MessageBox.Show(this, "从监视器移除此配置？SSH 配置文件和已保存的登录凭据将保留。", "移除配置", MessageBoxButton.OKCancel) != MessageBoxResult.OK) return;
+            if (!Prompt(this, L("removeProfileConfirm"), L("removeProfile"))) return;
             Remove = true; DialogResult = true;
         }, "\uE74D")).HorizontalAlignment = HorizontalAlignment.Left;
         var stack = new StackPanel();
@@ -38,25 +38,25 @@ internal sealed class ServerEditor : FrameWindow
         {
             AutomationProperties.SetName(field, label);
             var row = stack.Add(new Grid().M(0, 0, 0, 13));
-            row.ColumnDefinitions.Add(new() { Width = new(119) });
+            row.ColumnDefinitions.Add(new() { Width = new(166) });
             row.ColumnDefinitions.Add(new());
-            row.Add(T(label, 15));
+            row.Add(T(label, 15).M(0, 0, 12)).TextWrapping = TextWrapping.Wrap;
             row.Add(field); Grid.SetColumn(field, 1);
         }
         name.MaxLength = 80; host.MaxLength = user.MaxLength = 255; port.MaxLength = 5;
         name.Text = item?.ServerName ?? ""; host.Text = item?.Host ?? ""; user.Text = item?.User ?? "";
         port.Text = item?.Port is > 0 ? item.Port.ToString(CultureInfo.InvariantCulture) : "";
-        name.ToolTip = "留空使用主机名"; host.ToolTip = "地址或 OpenSSH 主机别名"; port.ToolTip = "留空使用 SSH 配置";
-        user.ToolTip = "留空使用 SSH 配置";
-        password.ToolTip = "留空使用密钥或保留已有凭据";
-        AddField("显示名称", name);
-        AddField("SSH 主机", host);
-        AddField("用户名", user);
+        name.ToolTip = L("defaultHost"); host.ToolTip = L("hostHint"); port.ToolTip = L("configHint");
+        user.ToolTip = L("configHint");
+        password.ToolTip = L("keyHint");
+        AddField(L("displayName"), name);
+        AddField(L("sshHost"), host);
+        AddField(L("username"), user);
         port.HorizontalAlignment = HorizontalAlignment.Left;
-        AddField("端口", port);
-        AddField("密码（可选）", password);
-        var links = stack.Add(new DockPanel().M(119));
-        links.Add(B("移除已存密码", Forget, "\uE72E"), Dock.Left);
+        AddField(L("port"), port);
+        AddField(L("optionalPassword"), Editor(password));
+        var links = stack.Add(new DockPanel().M(166));
+        links.Add(B(L("forgetPassword"), Forget, "\uE72E"), Dock.Left);
         state.TextWrapping = TextWrapping.Wrap;
         stack.Add(state.M(0, 6));
         Closed += (_, _) => { lifetime.Cancel(); password.Clear(); };
@@ -68,12 +68,12 @@ internal sealed class ServerEditor : FrameWindow
         state.Text = "";
         int portNumber = 0;
         if (!string.IsNullOrWhiteSpace(port.Text) && (!int.TryParse(port.Text, NumberStyles.None, CultureInfo.InvariantCulture, out portNumber) || portNumber is < 1 or > 65535))
-        { state.Text = "端口范围为 1–65535"; port.Focus(); return null; }
+        { state.Text = L("badPort"); port.Focus(); return null; }
         var alias = host.Text.Trim();
         var profile = new ClusterProfile(name.Text.Trim() == "" ? alias : name.Text.Trim(), alias, user.Text.Trim(), portNumber);
-        if (!profile.Valid) { state.Text = "请检查主机名、端口和用户名"; host.Focus(); return null; }
+        if (!profile.Valid) { state.Text = L("badHost"); host.Focus(); return null; }
         if (taken.Contains(profile.Name) && !profile.Name.Equals(original?.ServerName, StringComparison.OrdinalIgnoreCase))
-        { state.Text = "该显示名称已存在，请换一个名称"; name.Focus(); return null; }
+        { state.Text = L("duplicateName"); name.Focus(); return null; }
         return profile;
     }
     async void Forget()
@@ -84,11 +84,11 @@ internal sealed class ServerEditor : FrameWindow
         {
             var login = await SshLogin.Resolve(entry.Connection(), lifetime.Token);
             if (lifetime.IsCancellationRequested) return;
-            if (!WindowsVault.Exists(login.Key)) { state.Text = "该账号没有已存密码"; return; }
-            if (MessageBox.Show(this, $"移除 {login.User} 在 {entry.Host} 上保存的密码？", "Windows 凭据管理器", MessageBoxButton.OKCancel) != MessageBoxResult.OK) return;
-            WindowsVault.Forget(login.Key); password.Clear(); state.Text = "已移除密码";
+            if (!WindowsVault.Exists(login.Key)) { state.Text = L("noPassword"); return; }
+            if (!Prompt(this, L("forgetAccount", login.User, entry.Host), L("vault"))) return;
+            WindowsVault.Forget(login.Key); password.Clear(); state.Text = L("passwordRemoved");
         }
-        catch { state.Text = "无法访问登录凭据"; }
+        catch { state.Text = L("noVault"); }
         finally { IsEnabled = true; }
     }
     async void Save()
@@ -102,12 +102,12 @@ internal sealed class ServerEditor : FrameWindow
             {
                 var login = await SshLogin.Resolve(entry.Connection(), lifetime.Token);
                 if (lifetime.IsCancellationRequested) return;
-                if (WindowsVault.Exists(login.Key) && MessageBox.Show(this, "替换 Windows 中该账号已保存的密码？", "Windows 凭据管理器", MessageBoxButton.OKCancel) != MessageBoxResult.OK) return;
+                if (WindowsVault.Exists(login.Key) && !Prompt(this, L("overwritePassword"), L("vault"))) return;
                 WindowsVault.Save(login.Key, login.User, password.Password);
             }
             Result = entry; DialogResult = true;
         }
-        catch { state.Text = "无法保存登录凭据，请检查 OpenSSH 与主机设置。"; }
+        catch { state.Text = L("saveLoginFailed"); }
         finally { IsEnabled = true; }
     }
 }

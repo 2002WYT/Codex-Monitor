@@ -5,7 +5,8 @@
     { "Id": "example-gpu", "Type": "SSH", "Host": "gpu01", "User": "example", "Root": "~/.codex/sessions", "Interval": 12, "Enabled": false },
     { "Id": "example-cpu", "Type": "SSH", "Host": "cpu02", "User": "", "Root": "~/.codex/sessions", "Interval": 15, "Enabled": false }
   ],
-  "Group": "执行环境",
+  "Language": "en",
+  "Group": "environment",
   "AutoWsl": true,
   "AutoSsh": true,
   "HideAfter": 0,
@@ -16,7 +17,7 @@
   "DisconnectAfter": 300,
   "SampleSeconds": 2,
   "Servers": [
-    { "Name": "示例集群", "Host": "cluster.example.org", "User": "example", "Port": 22 }
+    { "Name": "Example cluster", "Host": "cluster.example.org", "User": "example", "Port": 22 }
   ],
   "TextSize": 16,
   "Typeface": "Consolas",

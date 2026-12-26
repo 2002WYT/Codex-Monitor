@@ -48,6 +48,20 @@ public static class Linux
     static DateTime checkedAt;
     static Distribution[] cached = [];
     public static string Standard => cached.FirstOrDefault(x => x.Default)?.Name ?? "默认发行版";
+    internal static string DecodeList(byte[] result) =>
+        (result.Contains((byte)0) ? Encoding.Unicode : Encoding.UTF8).GetString(result).TrimStart('\ufeff').TrimEnd('\0');
+    internal static Distribution[] ParseList(string verbose, string? running = null)
+    {
+        var active = running?.Split(['\r', '\n'], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return verbose.Split('\n').Select(l => Regex.Match(l, @"^\s*(\*?)\s*(.+?)\s{2,}(.+?)\s+([12])\s*$"))
+            .Where(m => m.Success).Select(m =>
+            {
+                string name = m.Groups[2].Value;
+                bool on = active?.Contains(name) ?? m.Groups[3].Value is "Running" or "正在运行" or "运行中" or "執行中" or "正在執行" or "実行中" or "실행 중" or "Wird ausgeführt" or "En cours d’exécution" or "En cours d'exécution" or "En ejecución";
+                return new Distribution(name, on, m.Groups[1].Value == "*");
+            }).ToArray();
+    }
     public static async Task<Distribution[]> Discover(bool force = false)
     {
         await gate.WaitAsync();
@@ -55,10 +69,17 @@ public static class Linux
         {
             if (!force && DateTime.UtcNow - checkedAt < TimeSpan.FromSeconds(3)) return cached;
             checkedAt = DateTime.UtcNow;
-            var result = await Child.Run("wsl.exe", ["--list", "--verbose"], 5, default);
-            var s = (result.Contains((byte)0) ? Encoding.Unicode : Encoding.UTF8).GetString(result).TrimStart('\ufeff');
-            cached = s.Split('\n').Select(l => Regex.Match(l, @"^\s*(\*?)\s*(.+?)\s{2,}(.+?)\s+([12])\s*$"))
-                .Where(m => m.Success).Select(m => new Distribution(m.Groups[2].Value, m.Groups[3].Value is "Running" or "正在运行" or "运行中", m.Groups[1].Value == "*")).ToArray();
+            var listing = DecodeList(await Child.Run("wsl.exe", ["--list", "--verbose"], 5, default));
+            string? running = null;
+            // Quiet output lists names, independent of the Windows display language.
+            // Use it on localized systems without running a command inside a distribution.
+            if (listing.Length > 0 && listing.Split('\n').Any(line => Regex.IsMatch(line, @"\s+[12]\s*$") &&
+                !Regex.IsMatch(line, @"\s(Running|Stopped|正在运行|运行中|已停止)\s+[12]\s*$")))
+            {
+                try { running = DecodeList(await Child.Run("wsl.exe", ["--list", "--running", "--quiet"], 5, default)); }
+                catch (Exception ex) when (ex is IOException or InvalidOperationException or OperationCanceledException) { }
+            }
+            cached = ParseList(listing, running);
         }
         catch { cached = []; }
         finally { gate.Release(); }

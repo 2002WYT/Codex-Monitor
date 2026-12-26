@@ -26,7 +26,7 @@ public static partial class Verification
             if (watch.Disconnected || watch.WorkerId == null || watch.Last!.Total != 0) throw new Exception("queue only");
             using var worker = Process.GetProcessById(watch.WorkerId.Value);
             if (worker.ProcessName != "ssh") throw new Exception("unexpected worker");
-            await Press(ButtonNamed(farm, "计算节点"));
+            await Press(ButtonNamed(farm, L("compute")));
             await WaitUntil(() => watch.Inventory != null || watch.Disconnected);
             var inventory = watch.Inventory ?? throw new Exception("no inventory");
             if (inventory.Status != "已更新") throw new Exception("inventory unavailable");
@@ -39,10 +39,10 @@ public static partial class Verification
                 if (list.Items.Count != inventory.Nodes.Length) throw new Exception("node list");
                 if (Find<VirtualizingStackPanel>(list)?.Children.Count > 160) throw new Exception("node virtualization");
             }
-            await Press(ButtonNamed(farm, "登录节点"));
+            await Press(ButtonNamed(farm, L("login")));
             await WaitUntil(() => watch.Last?.Cpu != null || watch.Disconnected);
             if (watch.Disconnected || watch.Last.Total <= 0) throw new Exception("login metrics");
-            await Press(ButtonNamed(farm, "断开连接"));
+            await Press(ButtonNamed(farm, L("disconnect")));
             await WaitUntil(() => worker.HasExited && farm.SessionCount == 0 && watch.IsStopped);
             lines.Add("PASS login metrics and stop button terminated the tracked SSH process");
         }

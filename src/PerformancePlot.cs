@@ -166,13 +166,21 @@ internal sealed class PerformanceChart : Border
         else
         {
             Button change = null!;
-            change = line.Add(B("选择网卡", () => select(change)), Dock.Right);
+            change = line.Add(B(L("selectAdapter"), () => select(change)), Dock.Right);
             change.HorizontalAlignment = HorizontalAlignment.Right; change.Padding = new(8, 2, 8, 2);
             var label = H(); sub.MaxWidth = 290;
             label.Add(sub); label.Add(Icon("\uE70D", 11, Muted).M(9));
             change.Content = label;
         }
-        var numbers = body.Add(new DockPanel().M(0, 0, 0, 7), Dock.Top);
+        var numbers = H();
+        body.Add(new Viewbox
+        {
+            Child = numbers,
+            Stretch = Stretch.Uniform,
+            StretchDirection = StretchDirection.DownOnly,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Height = 30
+        }.M(0, 0, 0, 7), Dock.Top);
         value = numbers.Add(T("—", 22, color, true));
         aux = numbers.Add(T("", 19, other, true).M(21));
         plot = body.Add(new PerformancePlot(color, other, unitA, unitB));

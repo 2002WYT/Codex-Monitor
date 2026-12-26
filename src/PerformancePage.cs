@@ -13,7 +13,7 @@ internal sealed class PerformancePage : DockPanel, IDisposable
     readonly TextBlock stamp = T("", 14, Muted);
     readonly List<MachineSample> series = [];
     readonly List<(string category, int index, PerformanceChart chart)> panels = [];
-    readonly TextBlock message = T("正在采样…", 16, Muted);
+    readonly TextBlock message = T(L("samplingNow"), 16, Muted);
     readonly DockPanel page = new();
     MachineWatch? watch;
     bool paused;
@@ -22,10 +22,10 @@ internal sealed class PerformancePage : DockPanel, IDisposable
     void NetworkMenu(Button button)
     {
         if (series.LastOrDefault()?.Desktop is not { } info) return;
-        List<(string, Action)> list = [("自动选择", () => { selectedNetwork = null; Paint(); })];
+        List<(string, Action)> list = [(L("autoSelect"), () => { selectedNetwork = null; Paint(); })];
         foreach (var item in info.Networks.OrderByDescending(n => n.Physical))
         {
-            list.Add((item.Name + (item.Physical ? "" : " · 虚拟"), () => { selectedNetwork = item.Key; Paint(); }));
+            list.Add((item.Name + (item.Physical ? "" : " · " + L("virtual")), () => { selectedNetwork = item.Key; Paint(); }));
         }
         Choices(button, list.ToArray());
     }
@@ -41,14 +41,14 @@ internal sealed class PerformancePage : DockPanel, IDisposable
         var group = tools.Add(H());
         foreach (var label in new[] { "总览", "CPU", "内存", "磁盘", "网络", "GPU" })
         {
-            var b = group.Add(B(label, () => Go(label), active: label == section).M(0, 0, 3));
+            var b = group.Add(B(Locale.BuiltIn(label), () => Go(label), active: label == section).M(0, 0, 3));
             b.Tag = label; sections.Add(b);
         }
-        pause = tools.Add(B("暂停采样", Toggle, "\uE769", "暂停采样").M(8), Dock.Right);
+        pause = tools.Add(B(L("pauseSampling"), Toggle, "\uE769", L("pauseSampling")).M(8), Dock.Right);
         var rates = new[] { 1, 2, 5 };
-        var cadence = tools.Add(Pick(app.Opt.SampleSeconds + " 秒", rates.Select(n => n + " 秒"), x => Speed(int.Parse(x[..1]))), Dock.Right);
-        cadence.MinWidth = 82; cadence.Width = 90; cadence.ToolTip = "采样间隔";
-        System.Windows.Automation.AutomationProperties.SetName(cadence, "采样间隔");
+        var cadence = tools.Add(Pick(L("seconds", app.Opt.SampleSeconds), rates.Select(n => L("seconds", n)), x => Speed(int.Parse(x[..1]))), Dock.Right);
+        cadence.MinWidth = 82; cadence.Width = 90; cadence.ToolTip = L("interval");
+        System.Windows.Automation.AutomationProperties.SetName(cadence, L("interval"));
         tools.Add(stamp.M(8, 0, 12)).TextAlignment = TextAlignment.Right;
         var parent = this.Add(new Grid());
         parent.Add(scroll); parent.Add(message);
@@ -101,9 +101,9 @@ internal sealed class PerformancePage : DockPanel, IDisposable
         paused = !paused;
         if (paused) Stop(); else Start();
         var line = H(); line.Add(Icon(paused ? "\uE768" : "\uE769", 15));
-        line.Add(new TextBlock { Text = paused ? "继续采样" : "暂停采样", VerticalAlignment = VerticalAlignment.Center }.M(7));
+        line.Add(new TextBlock { Text = paused ? L("continueSampling") : L("pauseSampling"), VerticalAlignment = VerticalAlignment.Center }.M(7));
         pause.Content = line; pause.ToolTip = null;
-        System.Windows.Automation.AutomationProperties.SetName(pause, paused ? "继续采样" : "暂停采样");
+        System.Windows.Automation.AutomationProperties.SetName(pause, paused ? L("continueSampling") : L("pauseSampling"));
         Active(pause, paused);
         Paint();
     }
@@ -139,7 +139,7 @@ internal sealed class PerformancePage : DockPanel, IDisposable
     }
     void Build(MachineSample last)
     {
-        string signature = section + "|" + string.Join('|', last.Devices.Select(d => d.Name));
+        string signature = Locale.Code + "|" + section + "|" + string.Join('|', last.Devices.Select(d => d.Name));
         if (layout == signature) return;
         layout = signature;
         panels.Clear(); charts.Children.Clear();
@@ -147,15 +147,20 @@ internal sealed class PerformancePage : DockPanel, IDisposable
         void AddChart(string category, string label, string hue, string icon, int i = -1, string first = "", string second = "", string other = Blue)
         {
             if (section != "总览" && section != category) return;
-            var panel = new PerformanceChart(label, hue, icon, first, second, other, section == "总览" ? () => Go(category) : null, section == "网络" ? NetworkMenu : null);
+            var panel = new PerformanceChart(i < 0 ? Locale.BuiltIn(label) : label, hue, icon, first, second, other, section == "总览" ? () => Go(category) : null, section == "网络" ? NetworkMenu : null);
             panels.Add((category, i, panel)); charts.Add(panel.M(4, 4, 4, 4));
         }
         AddChart("CPU", "CPU", Mint, "\uE9D9");
         AddChart("内存", "内存", Blue, "\uE950");
-        AddChart("磁盘", "磁盘", Amber, "\uEDA2", first: "读", second: "写", other: Pink);
+        AddChart("磁盘", "磁盘", Amber, "\uEDA2", first: L("readShort"), second: L("writeShort"), other: Pink);
         AddChart("网络", "网络", "#4ACECB", "\uE968", first: "↓", second: "↑", other: "#BAA5FF");
         for (int i = 0; i < last.Devices.Length; i++) AddChart("GPU", "GPU " + i, i % 2 == 0 ? "#BAA5FF" : "#4ACECB", "\uE7F4", i);
         Fit();
+    }
+    internal void LanguageChanged()
+    {
+        layout = "";
+        if (IsVisible) Paint();
     }
     void Paint()
     {
@@ -164,14 +169,14 @@ internal sealed class PerformancePage : DockPanel, IDisposable
         bool offline = watch?.Disconnected == true;
         if (last == null || info == null)
         {
-            message.Visibility = Visibility.Visible; message.Text = offline ? watch!.Message : "正在采样…";
+            message.Visibility = Visibility.Visible; message.Text = offline ? watch!.Message : L("samplingNow");
             return;
         }
         Build(last);
         message.Visibility = panels.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        message.Text = "未获取到 GPU 性能数据";
+        message.Text = L("noGpuMetrics");
         stamp.Visibility = ActualWidth > 870 || paused || offline ? Visibility.Visible : Visibility.Collapsed;
-        stamp.Text = offline ? "采样中断" : paused ? "已暂停" : $"已运行 {info.Uptime.Days} 天 {info.Uptime:hh\\:mm\\:ss}";
+        stamp.Text = offline ? L("interrupted") : paused ? L("paused") : L("uptime", info.Uptime.Days, info.Uptime);
         stamp.ToolTip = offline ? watch!.Message : last.At.LocalDateTime.ToString("HH:mm:ss");
         stamp.Foreground = C(offline || paused ? Amber : Muted);
         int period = app.Opt.SampleSeconds;
@@ -181,10 +186,10 @@ internal sealed class PerformancePage : DockPanel, IDisposable
             {
                 case "CPU": panel.Set(info.Processor, Single(s => s.Cpu), period); break;
                 case "内存": panel.Set(Memory(last.Used) + " / " + Memory(last.Total), Single(s => s.Total > 0 ? 100d * s.Used / s.Total : null), period); break;
-                case "磁盘": panel.Set(info.Volumes.Length + " 个卷", series.Select(s => new SeriesPoint(s.At, s.Desktop?.Read, s.Desktop?.Write)).ToArray(), period); break;
+                case "磁盘": panel.Set(L("volumes", info.Volumes.Length), series.Select(s => new SeriesPoint(s.At, s.Desktop?.Read, s.Desktop?.Write)).ToArray(), period); break;
                 case "网络":
                     var current = Selected(info);
-                    panel.Set(current?.Name ?? (selectedNetwork == null ? "未连接" : "网卡已断开"), series.Select(s =>
+                    panel.Set(current?.Name ?? (selectedNetwork == null ? L("disconnected") : L("adapterOff")), series.Select(s =>
                     {
                         var item = current == null ? null : s.Desktop?.Networks.FirstOrDefault(n => n.Key == current.Key);
                         return new SeriesPoint(s.At, item?.Incoming, item?.Outgoing);
@@ -216,7 +221,7 @@ internal sealed class PerformancePage : DockPanel, IDisposable
         switch (section)
         {
             case "CPU":
-                block.Add(T(last.Cores + " 个逻辑处理器", 16, Paper, true));
+                block.Add(T(L("threads", last.Cores), 16, Paper, true));
                 if (info.Cores.Length == 0) { Stat("CPU", info.Processor); break; }
                 var cores = block.Add(new UniformGrid { Columns = ActualWidth > 1140 ? 8 : 4 }.M(-5, 8, -5));
                 for (int i = 0; i < info.Cores.Length; i++)
@@ -233,28 +238,28 @@ internal sealed class PerformancePage : DockPanel, IDisposable
                 }
                 break;
             case "内存":
-                Stat("物理内存", Memory(last.Total)); Stat("使用中", Memory(last.Used)); Stat("可用", Memory(last.Total - last.Used));
-                Stat("已提交", Memory(info.Commit) + " / " + Memory(info.CommitLimit));
-                Stat("系统缓存", Memory(info.Cache));
+                Stat(L("physical"), Memory(last.Total)); Stat(L("inUse"), Memory(last.Used)); Stat(L("availableRam"), Memory(last.Total - last.Used));
+                Stat(L("committed"), Memory(info.Commit) + " / " + Memory(info.CommitLimit));
+                Stat(L("cache"), Memory(info.Cache));
                 break;
             case "磁盘":
-                if (info.DiskActive != null) Stat("活动时间", Percent(info.DiskActive));
-                Row("磁盘卷", "已用 / 容量", "可用", "读取", "写入");
+                if (info.DiskActive != null) Stat(L("activeTime"), Percent(info.DiskActive));
+                Row(L("volume"), L("usedTotal"), L("availableRam"), L("read"), L("write"));
                 foreach (var v in info.Volumes) Row(v.Name, Memory(v.Total - v.Available) + " / " + Memory(v.Total), Memory(v.Available), DesktopStats.Speed(v.Read), DesktopStats.Speed(v.Write));
                 break;
             case "网络":
-                Row("网络适配器", "接收", "发送", "链路速率");
-                foreach (var n in info.Networks.Where(n => n.Physical || n.Key == selectedNetwork)) Row(n.Name, DesktopStats.Speed(n.Incoming), DesktopStats.Speed(n.Outgoing), n.Link > 0 ? (n.Link / 1e6).ToString("0.#") + " Mbps" : "—");
-                if (Selected(info) == null) block.Add(T("没有活动的网络连接", 14, Muted));
+                Row(L("adapter"), L("receive"), L("send"), L("linkSpeed"));
+                foreach (var n in info.Networks.Where(n => n.Physical || n.Key == selectedNetwork)) Row(n.Name, DesktopStats.Speed(n.Incoming), DesktopStats.Speed(n.Outgoing), n.Link > 0 ? (n.Link / 1e6).ToString("0.#", Locale.Culture) + " Mbps" : "—");
+                if (Selected(info) == null) block.Add(T(L("noNetwork"), 14, Muted));
                 break;
             case "GPU":
                 for (int i = 0; i < last.Devices.Length; i++)
                 {
                     var d = last.Devices[i];
                     block.Add(T("GPU " + i + "   " + d.Name, 16, Paper, true).M(0, i == 0 ? 0 : 16));
-                    if (d.Total != null || d.Used != null) Stat("专用显存", Memory(d.Used) + " / " + Memory(d.Total));
-                    if (d.Shared != null) Stat("共享内存", Memory(d.Shared));
-                    if (d.Temperature != null) Stat("温度", d.Temperature.Value.ToString("0.#") + " °C");
+                    if (d.Total != null || d.Used != null) Stat(L("gpuRam"), Memory(d.Used) + " / " + Memory(d.Total));
+                    if (d.Shared != null) Stat(L("shared"), Memory(d.Shared));
+                    if (d.Temperature != null) Stat(L("temperature"), d.Temperature.Value.ToString("0.#", Locale.Culture) + " °C");
                 }
                 break;
         }
@@ -266,9 +271,9 @@ internal sealed class PerformancePage : DockPanel, IDisposable
         var baseData = MachineWatch.Example(i);
         double wave(double n) => Math.Abs(Math.Sin(i * .131 + n) * Math.Cos(.23 * i + n));
         double spike(double n) => Math.Pow(wave(n), 4);
-        var info = new DesktopStats("16 核心 · 32 个逻辑处理器", Enumerable.Range(0, 32).Select(n => wave(n * .29) * 86).ToArray(),
+        var info = new DesktopStats(L("sampleCpu"), Enumerable.Range(0, 32).Select(n => wave(n * .29) * 86).ToArray(),
             61 * gb, 128 * gb, 16 * gb, gb * (.008 + spike(.5)), gb * (.005 + spike(1.1)) * .24, null, [new("C:", 512 * gb, 288 * gb, null, null)],
-            [new("以太网", gb * .06 * spike(1.8), gb * .025 * spike(.9), 1000000000)], TimeSpan.FromHours(37.8));
+            [new(L("ethernet"), gb * .06 * spike(1.8), gb * .025 * spike(.9), 1000000000)], TimeSpan.FromHours(37.8));
         return baseData with
         {
             At = DateTimeOffset.Now.AddSeconds((i - 59) * seconds),

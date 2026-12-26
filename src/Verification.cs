@@ -9,15 +9,17 @@ public static partial class Verification
             await Task.Delay(450); Probe.Capture(w, Path.Combine(folder, name + ".png"));
         }
         if (scenario == "stress") { await Stress(win, folder); return; }
+        if (scenario == "frames") { await CheckFrames(win, folder); return; }
+        if (scenario == "locales") { await CheckLanguages(win, folder); return; }
         if (scenario == "ui") { await Interface(win, folder); return; }
         if (scenario == "remote-ui") { await RemoteUi(win, folder); return; }
         if (scenario == "update")
         {
             var pref = new Preferences(win, PreferencePage.About); pref.Show(); await Task.Delay(300);
-            await Press(ButtonNamed(pref, "检查更新"));
-            for (int t = 0; t < 150 && VisualText(pref).Contains("检查中"); t++) await Task.Delay(100);
+            await Press(ButtonNamed(pref, L("checkUpdates")));
+            for (int t = 0; t < 150 && VisualText(pref).Contains(L("checking")); t++) await Task.Delay(100);
             await Capture(pref, "release-check");
-            bool ok = VisualText(pref).Contains("当前已是最新正式版本");
+            bool ok = VisualText(pref).Contains(L("currentVersion"));
             pref.Close();
             if (!ok) throw new Exception("manual GitHub release query");
             File.WriteAllText(Path.Combine(folder, "release-check.txt"), "PASS About button found " + ProductInfo.DisplayVersion + " on GitHub Releases");
@@ -92,6 +94,15 @@ public static partial class Verification
             if (!example.Expanded(example.Rows[0].Job.Key) || Application.Current.Windows.OfType<Detail>().Any()) throw new Exception("expand");
             Click(row.CommandButton);
             if (row.CommandText?.TextDecorations?.Count != 1 || Application.Current.Windows.OfType<Detail>().Any()) throw new Exception("selection");
+            row.CommandButton!.Focus();
+            foreach (var mods in new[] { ModifierKeys.Control, ModifierKeys.Control | ModifierKeys.Shift })
+            {
+                Task<string>? copied = null;
+                if (!example.CopySelected(Key.C, mods, (_, read) => copied = read()) || copied == null) throw new Exception("selection copy shortcut");
+                var expected = await example.Read(example.Rows[0].Job);
+                if (await copied != (mods == ModifierKeys.Control ? expected.Command : expected.Text)) throw new Exception("wrong clipboard source");
+            }
+            if (example.CopySelected(Key.C, ModifierKeys.None, (_, _) => { })) throw new Exception("plain C handled as copy");
             await Capture(win, "inline-demo");
             Click(row.CommandButton);
             await Task.Delay(180);
@@ -116,19 +127,19 @@ public static partial class Verification
             if (previous != table.ItemsSource) throw new Exception("node samples reset the job table");
             server.History[^1] = current with { Scheduler = "队列查询失败" };
             farm.Filter("solve"); farm.Filter("");
-            if (!VisualText(farm).Contains("运行中  0")) throw new Exception("stale queue counted as running");
+            if (!VisualText(farm).Contains(L("running") + "  0")) throw new Exception("stale queue counted as running");
             server.History[^1] = current;
-            farm.Filter("优先级");
+            farm.Filter(L("priority"));
             if (table.Items.Count != 1) throw new Exception("pending reason not searchable");
             farm.Filter("");
             farm.Inspect(allocation);
             await Capture(win, "steps-demo");
-            await Press(Controls<Button>(farm).First(b => b.IsVisible && System.Windows.Automation.AutomationProperties.GetName(b) == "计算节点"));
+            await Press(Controls<Button>(farm).First(b => b.IsVisible && System.Windows.Automation.AutomationProperties.GetName(b) == L("compute")));
             await Capture(win, "assigned-demo");
             if (!VisualText(farm).Contains("node01") || VisualText(farm).Contains("node03")) throw new Exception("job nodes");
             farm.Back(); await Task.Delay(180);
             farm.Back();
-            Click(ButtonNamed(farm, "全部作业"));
+            Click(ButtonNamed(farm, L("allJobs")));
             if (!table.Items.OfType<AllocationRow>().All(a => a.ShowServer)) throw new Exception("aggregate host");
             farm.Inspect(table.Items.OfType<AllocationRow>().First());
             farm.Back();

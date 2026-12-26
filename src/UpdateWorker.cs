@@ -68,7 +68,7 @@ internal static partial class Updates
                     }
                     Restart(destination, false);
                 }
-                catch { MessageBox.Show("更新未完成。请从 GitHub Releases 下载程序重新安装。", "Codex Monitor"); }
+                catch { MessageBox.Show(L("recovery"), "Codex Monitor"); }
             }
             return 1;
         }
@@ -100,7 +100,7 @@ internal static partial class Updates
             if (File.Exists(Helper)) File.Delete(Helper);
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception) { }
-        if (args[0] == "--update-rollback") MessageBox.Show("更新失败，已恢复之前的版本。", "Codex Monitor");
+        if (args[0] == "--update-rollback") MessageBox.Show(L("rollback"), "Codex Monitor");
     }
 }
 
@@ -109,13 +109,13 @@ public sealed partial class Preferences
     async void InstallUpdate(string tag)
     {
         if (!IsEnabled || checkingUpdate) return;
-        var dialog = new FrameWindow("更新", 472, 228) { Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.NoResize };
-        dialog.Brand("更新到 " + tag);
+        var dialog = new FrameWindow(L("update"), 472, 228) { Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.NoResize };
+        dialog.Brand(L("updateTo", tag));
         var body = dialog.Root.Add(new StackPanel().M(22, 10, 22));
-        var status = body.Add(T("正在验证版本…", 15));
+        var status = body.Add(T(L("verifying"), 15));
         var track = body.Add(Box(null, Raised, 4).M(0, 16)); track.Height = 6;
         var bar = Box(null, Mint, 4); bar.HorizontalAlignment = HorizontalAlignment.Left; bar.Width = 0; track.Child = bar;
-        var cancel = body.Add(B("取消更新", dialog.Close).M(0, 17));
+        var cancel = body.Add(B(L("cancelUpdate"), dialog.Close).M(0, 17));
         cancel.HorizontalAlignment = HorizontalAlignment.Right;
         using var token = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
         token.CancelAfter(TimeSpan.FromMinutes(8));
@@ -125,8 +125,8 @@ public sealed partial class Preferences
         {
             if (!dialog.IsVisible) return;
             bar.Width = track.ActualWidth * p / 100d;
-            if (p == 100) { applying = true; cancel.IsEnabled = false; status.Text = "正在准备重启…"; }
-            else status.Text = p == 0 ? "正在下载…" : $"正在下载    {p}%";
+            if (p == 100) { applying = true; cancel.IsEnabled = false; status.Text = L("restarting"); }
+            else status.Text = p == 0 ? L("downloading") : L("progress", p);
         });
         dialog.Loaded += async (_, _) =>
         {
@@ -139,14 +139,14 @@ public sealed partial class Preferences
             catch (Exception e)
             {
                 if (!dialog.IsVisible) return;
-                applying = false; cancel.IsEnabled = true; cancel.Content = "关闭";
+                applying = false; cancel.IsEnabled = true; cancel.Content = L("close");
                 status.Text = e switch
                 {
-                    CryptographicException or InvalidDataException => "校验失败，已停止更新。",
-                    UnauthorizedAccessException => "当前安装目录不可写。",
-                    OperationCanceledException => "下载超时，请稍后重试。",
-                    System.Net.Http.HttpRequestException => "下载失败，请检查网络或发布页。",
-                    _ => "更新失败，原版本未更改。"
+                    CryptographicException or InvalidDataException => L("badSignature"),
+                    UnauthorizedAccessException => L("readOnly"),
+                    OperationCanceledException => L("downloadTimeout"),
+                    System.Net.Http.HttpRequestException => L("noDownload"),
+                    _ => L("updateFailed")
                 };
             }
         };

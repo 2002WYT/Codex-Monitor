@@ -1,30 +1,34 @@
-# 隐私与安全
+# Security and privacy
 
-只应添加本人或已获授权的会话目录和 SSH 主机。默认只有本机数据源。监视器不修改 Codex 配置、不监听键盘、不发送遥测。程序会解析会话文件中的工具事件，跳过聊天正文，不运行来自日志的命令。启用远程来源、测试连接、使用远端文件夹、连接 Slurm、打开远端日志、访问外部链接或手动检查与下载更新时会产生网络访问。
+Use only directories, servers and accounts you are authorized to access. Codex Monitor starts with a local source. It reads tool events and skips chat and reasoning records. It does not execute logged commands, record global keystrokes, send telemetry or expose a public listener.
 
-## 登录凭据
+## Report a problem
 
-- 通过系统 OpenSSH 客户端连接。严格检查主机密钥，关闭代理转发和端口转发。只使用可信 SSH 配置。应用不打开私钥内容。
-- 可选密码登录按解析后的主机、端口和账号保存在 Windows 凭据管理器的 `CodexMonitor/SSH/` 条目。通过当前用户专用的临时命名管道向 OpenSSH 的 askpass 子进程提供一次密码。密码不放入程序参数、配置文件、环境变量或导出。
-- 登录凭据属于当前 Windows 用户。同一用户身份下的其他程序可能访问这些凭据。共享计算机宜使用独立账户和专用密钥。更改密码后需在“管理登录凭据”中更新。移除数据源不会自动清掉凭据，可在此窗口或 Windows 凭据管理器中单独移除。
-- 不会跳过主机指纹校验。主机密钥变化时应先联系管理员核验。
+Use GitHub’s private vulnerability reporting channel when available. If it is unavailable, request a private contact first. Public issues should contain only the version, reproduction steps and synthetic examples. Never attach real credentials, hostnames, session logs, database files or unreviewed screenshots.
 
-## Slurm 和文件跟踪
+## SSH and credentials
 
-作业查询限制为当前登录用户。计算节点查询仅使用调度器对该账号开放的节点状态与分区汇总。脚本读取节点的总体资源、可见 NVIDIA 设备和本账号的作业及步骤，不枚举系统进程，不提交、修改或取消计算作业。节点资源数据与作业信息只在内存中展示。打开远端输出时，文件名作为数据传递，仅允许本人拥有的指定后缀常规文件。切勿将敏感信息文件作为终端日志打开。
+- The app uses Windows OpenSSH with strict host-key verification. Agent forwarding and port forwarding are disabled. Use a trusted OpenSSH configuration and verify a new or changed fingerprint with the server administrator.
+- Password login is optional. Saved entries live in Windows Credential Manager under `CodexMonitor/SSH/`, scoped to the resolved host, port and account. A temporary current-user named pipe supplies a single password to the OpenSSH askpass helper. The password is kept out of command arguments, configuration, environment variables and exports.
+- Software running as the same Windows user may be able to access saved credentials. Use separate accounts on shared machines. After a password change, update the saved login through **Manage credentials**. Removing a data source leaves saved credentials intact. Remove them explicitly in the app or Windows Credential Manager.
+- Connecting a server, testing a source, enabling remote collection and following a remote file initiate network requests. Opening a panel for events already recorded locally requires no additional SSH connection.
 
-## 本机数据
+## Slurm and remote logs
 
-`%LOCALAPPDATA%\CodexMonitor` 包含未加密的索引、设置和可选测试数据。命令摘要、目录、服务器别名与会话标识可能涉及隐私。脱敏规则无法保证覆盖所有私有格式或拆分的秘密。分享前复查导出与截图。不要上传真实 rollout、数据库、配置、凭据、私钥或包含秘密的日志。
+Job queries target the signed-in account. Inventory uses the nodes and partition capacity visible through the scheduler. The remote probe reads aggregate login-node metrics and visible NVIDIA devices on demand. It never submits, modifies or cancels jobs. Queue and resource samples remain in memory.
 
-## 问题反馈
+Remote output paths are passed as data. The file reader accepts regular files owned by the connected account with supported log extensions. Only point the terminal at files appropriate for display.
 
-请通过仓库的私密安全报告渠道联系维护者。如仓库尚未启用该渠道，请先请求私下联系方式。公开问题只使用合成样本，附版本、操作步骤和可复现的非敏感现象。
+## Local files and redaction
 
-## 安装与更新
+`%LOCALAPPDATA%\CodexMonitor` stores unencrypted settings, an SQLite index and optional test data. The index contains paths, offsets, identifiers, times and short redacted previews. Reading additional output can require the original files.
 
-- 更新检查由用户触发。程序只向 GitHub 请求此仓库最新的非预发布版本，不附带会话内容、设备清单、电脑名称或账号凭据。网络服务可能接收常规请求所含的信息，如 IP 与软件版本。
-- 选择“更新并重启”后，应用从固定的 GitHub 仓库和 GitHub 资源主机下载清单、签名和当前发行形式对应的文件。使用内置公钥验证 ECDSA P-256 / SHA-256 签名，核对下载文件以及安装后程序的 SHA-256，限制文件大小和提取范围。下载或校验失败时不进入安装流程。
-- 只有在获得所需目录写入权限且检查通过后才启动更新助手。助手等待原进程退出，在原目录安装或替换，并尝试重启。安装异常或新版启动后立即退出时尝试恢复原文件。断电、磁盘故障或外部程序占用文件时可能需要重新安装。
-- 清单签名供已有程序校验升级。首次下载请从项目的 [GitHub Releases](https://github.com/2002WYT/Codex-Monitor/releases) 获取。安装器和 EXE 当前没有 Windows Authenticode 签名。
-- 卸载只移除安装程序管理的内容，个人设置、会话日志及 Windows 凭据会保留。不要在公开 Issue 中粘贴真实日志或登录凭据。
+Common tokens, password arguments, authorization headers, private-key blocks and credentials in URLs are masked. The clipboard and export paths also apply redaction. Custom formats, split secrets and identifying paths can remain visible. Review every export, copied excerpt and screenshot before sharing.
+
+## Releases and updates
+
+- Update checks run on request. GitHub receives the usual request metadata, which may include an IP address and app version. No session data, machine inventory or login credentials are included.
+- **Update and restart** downloads the manifest, signature and matching distribution from the project’s GitHub release and approved asset hosts. The app verifies the ECDSA P-256 signature and SHA-256 hashes, limits download size and checks the extracted executable. A failed verification stops installation.
+- The helper waits for the old process to exit, updates the existing location and attempts to restart the app. It attempts rollback if installation fails or the new version exits immediately. File locks, power loss or disk problems can still require manual reinstallation.
+- The signed checksum list is used by existing installations. The installer and application currently have no Windows Authenticode signature. Obtain the first download from [GitHub Releases](https://github.com/2002WYT/Codex-Monitor/releases).
+- Uninstalling preserves personal settings, the local index, Codex logs and saved Windows credentials.

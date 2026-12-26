@@ -30,10 +30,10 @@ public sealed partial class ResourcesView
             ResizeDirection = GridResizeDirection.Columns,
             ResizeBehavior = GridResizeBehavior.PreviousAndNext,
             KeyboardIncrement = 16,
-            ToolTip = "拖动调整宽度，双击还原"
+            ToolTip = L("resizeHint")
         });
         Grid.SetColumn(split, 1);
-        AutomationProperties.SetName(split, "服务器栏宽度");
+        AutomationProperties.SetName(split, L("sidebarWidth"));
         var handle = this.Add(Box(null, BorderColor, 2));
         handle.Width = 3; handle.Height = 47; handle.IsHitTestVisible = false; Grid.SetColumn(handle, 1);
         split.MouseEnter += (_, _) => handle.Background = C(Mint);
@@ -54,16 +54,16 @@ public sealed partial class ResourcesView
         this.Add(Box(side, Design.Panel, 8, 10, BorderColor));
         var title = side.Add(new DockPanel().M(8, 7, 8, 15), Dock.Top);
         title.Add(serverCount, Dock.Right);
-        title.Add(T("服务器", 16, Paper, true));
-        var add = side.Add(B("添加服务器", () => Edit(null), "\uE710", active: true).M(0, 8), Dock.Bottom);
-        var exit = side.Add(StopButton("全部断开", () => _ = DisconnectEverything()).M(0, 6), Dock.Bottom);
+        title.Add(T(L("servers"), 16, Paper, true));
+        var add = side.Add(B(L("addServer"), () => Edit(null), "\uE710", active: true).M(0, 8), Dock.Bottom);
+        var exit = side.Add(StopButton(L("disconnectAll"), () => _ = DisconnectEverything()).M(0, 6), Dock.Bottom);
         exit.Visibility = Visibility.Collapsed;
         var search = side.Add(new Grid().M(2, 0, 2, 10), Dock.Top);
         search.Add(hostFilter); hostFilter.Padding = new(26, 4, 12, 4);
         var icon = search.Add(Icon("\uE721", 13, Muted).M(8)); icon.HorizontalAlignment = HorizontalAlignment.Left; icon.IsHitTestVisible = false;
-        var hint = search.Add(T("查找服务器", 14, Muted).M(27)); hint.IsHitTestVisible = false;
+        var hint = search.Add(T(L("findServer"), 14, Muted).M(27)); hint.IsHitTestVisible = false;
         search.Visibility = Visibility.Collapsed;
-        AutomationProperties.SetName(hostFilter, "查找服务器");
+        AutomationProperties.SetName(hostFilter, L("findServer"));
         hostFilter.TextChanged += (_, _) => { hint.Visibility = hostFilter.Text == "" ? Visibility.Visible : Visibility.Collapsed; RebuildSources(); };
         hostFilter.PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) { e.Handled = true; hostFilter.Clear(); } };
         side.Add(new ScrollViewer { Content = sources, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
@@ -108,10 +108,10 @@ public sealed partial class ResourcesView
         bool matches(string name) => name.Contains(query, StringComparison.OrdinalIgnoreCase);
         ((Grid)hostFilter.Parent).Visibility = hosts.Count >= 6 || query != "" ? Visibility.Visible : Visibility.Collapsed;
         serverCount.Text = servers.Count == 0 ? "" : servers.Count.ToString();
-        serverCount.ToolTip = "已打开的连接";
+        serverCount.ToolTip = L("connections");
         disconnectAll.Visibility = servers.Count > 1 && !app.DemoMode ? Visibility.Visible : Visibility.Collapsed;
         sources.Children.Clear();
-        var all = sources.Add(B("全部作业", () => Select(null), "\uE8FD", active: selected == null).M(0, 0, 0, 6));
+        var all = sources.Add(B(L("allJobs"), () => Select(null), "\uE8FD", active: selected == null).M(0, 0, 0, 6));
         all.HorizontalContentAlignment = HorizontalAlignment.Left;
         void Line(string name, MachineWatch? server, Source? s)
         {
@@ -129,17 +129,17 @@ public sealed partial class ResourcesView
                 if (!server.Disconnected && server.Last is { Scheduler: "已更新" } sample)
                 {
                     var count = line.Add(T(sample.Queue.Count(j => j.Current).ToString(), 13, Muted).M(5), Dock.Right);
-                    count.ToolTip = "当前作业";
+                    count.ToolTip = L("currentJobs");
                 }
             }
             else line.Add(Icon("\uE968", 15, Muted).M(0, 0, 8));
             line.Add(T(name, 14, selectedLine ? Mint : Paper, server != null));
             pick.Content = line; pick.IsEnabled = !isStopped;
-            pick.ToolTip = isStopped ? "正在断开" : server == null ? "连接 " + name : server.Disconnected ? server.Message : server.Last == null ? "正在连接" : name;
+            pick.ToolTip = isStopped ? L("disconnecting") : server == null ? L("connectHost", name) : server.Disconnected ? server.Message : server.Last == null ? L("connecting") : name;
             if (app.DemoMode) return;
             Button more = grid.Add(server != null
-                ? StopButton("", () => _ = CloseServer(server), "断开 " + name)
-                : B("", () => Edit(s), "\uE70F", "设置 " + name));
+                ? StopButton("", () => _ = CloseServer(server), L("disconnectHost", name))
+                : B("", () => Edit(s), "\uE70F", L("configureHost", name)));
             more.Width = 32; more.HorizontalAlignment = HorizontalAlignment.Right; more.Padding = new(3); more.IsEnabled = !isStopped;
         }
         foreach (var item in servers.Values.Where(s => matches(s.Name))) Line(item.Name, item, null);
@@ -147,10 +147,10 @@ public sealed partial class ResourcesView
         if (inactive.Count > 0)
         {
             sources.Add(Box(null, BorderColor, 0).M(4, 8, 4, 13)).Height = 1;
-            sources.Add(T("可连接", 14, Muted).M(8, 2, 0, 8));
+            sources.Add(T(L("available"), 14, Muted).M(8, 2, 0, 8));
             foreach (var h in inactive) Line(h.ServerName, null, h);
         }
-        if (query != "" && sources.Children.Count == 1) sources.Add(T("未找到服务器", 14, Muted).M(8, 8));
+        if (query != "" && sources.Children.Count == 1) sources.Add(T(L("noServers"), 14, Muted).M(8, 8));
     }
     internal void WindowHidden(bool minimized)
     {

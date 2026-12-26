@@ -48,12 +48,12 @@ public sealed partial class JobRow : Border
         var line = stack.Add(new DockPanel());
         var state = line.Add(H(), Dock.Right);
         state.VerticalAlignment = VerticalAlignment.Top;
-        state.Height = height; state.Width = narrow ? 65 : 72;
+        state.Height = height; state.MinWidth = narrow ? 48 : 72;
         state.Add(Icon(Glyph(j.Status), 14, hue));
-        var label = j.Status == Phase.Unknown && j.Preview != "" && !j.Unconfirmed ? "已返回" : j.Title;
+        var label = j.Status == Phase.Unknown && j.Preview != "" && !j.Unconfirmed ? L("returned") : j.Title;
         if (!quiet) state.Add(T(label, 13, hue).M(5));
-        if (quiet && narrow) state.Width = 24;
-        state.ToolTip = j.Unconfirmed ? "来源未给出最终状态" : j.Title + "   " + j.Duration;
+        if (quiet && narrow) state.MinWidth = 24;
+        state.ToolTip = j.Unconfirmed ? L("noStatus") : j.Title + "   " + j.Duration;
         if (!narrow)
         {
             var time = T(j.Start.LocalDateTime.ToString(j.Start.LocalDateTime.Date == DateTime.Today ? "HH:mm:ss" : "MM-dd HH:mm"), 13, Muted, false, true);
@@ -66,25 +66,25 @@ public sealed partial class JobRow : Border
             elapsed = T(j.Duration, 13, Muted, false, true);
             line.Add(new Border { Child = elapsed, Height = height, VerticalAlignment = VerticalAlignment.Top }.M(8, 0, 12), Dock.Right);
         }
-        Arrow = line.Add(B("", () => r.Owner.Toggle(j), open ? "\uE70D" : "\uE76C", open ? "收起命令" : "展开命令").M(0, 0, 4));
+        Arrow = line.Add(B("", () => r.Owner.Toggle(j), open ? "\uE70D" : "\uE76C", open ? L("collapse") : L("expand")).M(0, 0, 4));
         Arrow.Height = height; Arrow.Width = 30; Arrow.Padding = new(0); Arrow.VerticalAlignment = VerticalAlignment.Top;
         Arrow.Foreground = C(open ? Mint : "#95A3AD");
         System.Windows.Automation.AutomationProperties.SetAutomationId(Arrow, "row-toggle");
-        string shown = j.Route.Host != j.Origin && j.Route.Inner != "" ? j.Route.Inner : j.Command;
+        string shown = j.Route.Host != j.Origin && j.Route.Inner != "" ? j.Route.Interactive ? L("sshSession") : j.Route.Inner : j.Command;
         int inset = 34;
         if (r.HostColumn)
         {
-            var host = T(r.ShowHost ? j.Route.Host : "", 13, Blue, true);
+            var host = T(r.ShowHost ? Locale.RouteLabel(j.Route.Host) : "", 13, Blue, true);
             inset += narrow ? 85 : 148;
-            host.ToolTip = j.Route.Host;
+            host.ToolTip = Locale.RouteLabel(j.Route.Host);
             line.Add(new Border { Child = host, Height = height, Width = narrow ? 75 : 138, VerticalAlignment = VerticalAlignment.Top }.M(0, 0, 10));
         }
-        var code = CommandText = Highlight(Lines(shown, terse ? 1 : 2), r.Filter, r.Size, Paper);
+        var code = CommandText = Highlight(Lines(Locale.DisplayLog(shown), terse ? 1 : 2), r.Filter, r.Size, Paper);
         code.FontFamily = main.CodeFace;
         code.TextWrapping = terse ? TextWrapping.NoWrap : TextWrapping.Wrap;
         code.LineHeight = r.Size + 7; code.LineStackingStrategy = LineStackingStrategy.BlockLineHeight;
         code.MaxHeight = code.LineHeight * (terse ? 1 : 2) + 2;
-        CommandButton = line.Add(Body(r, code, "命令正文").M(0, 0, 10));
+        CommandButton = line.Add(Body(r, code, L("commandText")).M(0, 0, 10));
         CommandButton.MinHeight = height;
         System.Windows.Automation.AutomationProperties.SetAutomationId(CommandButton, "row-command");
         PaintSelection();
@@ -95,12 +95,12 @@ public sealed partial class JobRow : Border
         {
             bool error = j.Parts.LastOrDefault()?.Data.Stream == "stderr" || j.Status == Phase.Failed;
             var output = j.Delta || j.Polled ? string.Join("\n", preview.Split('\n').TakeLast(3)) : Lines(preview, 3);
-            var content = Highlight(output, r.Filter, Math.Max(11, r.Size - 1), error ? "#F7A1A1" : "#B1B7C1");
-            stack.Add(Body(r, content, "输出摘要").M(inset, 2, 0, 4));
+            var content = Highlight(Locale.DisplayLog(output), r.Filter, Math.Max(11, r.Size - 1), error ? "#F7A1A1" : "#B1B7C1");
+            stack.Add(Body(r, content, L("outputPreview")).M(inset, 2, 0, 4));
             content.FontFamily = main.CodeFace; content.LineHeight = r.Size + 5; content.TextWrapping = TextWrapping.Wrap;
             content.LineStackingStrategy = LineStackingStrategy.BlockLineHeight; content.MaxHeight = 3 * content.LineHeight + 2;
         }
-        if (j.Truncated) stack.Add(T("上游输出已截断", 13, Amber).M(34, 4));
+        if (j.Truncated) stack.Add(T(L("truncatedOutput"), 13, Amber).M(34, 4));
     }
 }
 public sealed partial class Pane : Border
@@ -142,11 +142,11 @@ public sealed partial class Pane : Border
         var symbol = key.StartsWith("SSH") ? "\uE968" : key.StartsWith("WSL") ? "\uE756" : key == "全部环境" ? "\uE81C" : "\uE7F4";
         head.Add(Icon(symbol, 19, color).M(20, 0, 12));
         actions = head.Add(H().M(3, 0, 8), Dock.Right);
-        pause = actions.Add(B("", TogglePause, "\uE769", "暂停自动跟随，采集继续"));
-        fail = actions.Add(B("", () => { Failed = !Failed; Active(fail!, Failed); Main.Refresh(); }, "\uE7BA", "仅看失败"));
-        pop = actions.Add(B("", () => Main.Detach(this), "\uE8A7", "弹出独立窗口 / 合并"));
-        menu = actions.Add(B("", Menu, "\uE712", "面板操作"));
-        if (Activity.External(key)) dismiss = actions.Add(B("", () => Main.Hide(this), "\uE711", "收起面板，下次有新命令时重新显示"));
+        pause = actions.Add(B("", TogglePause, "\uE769", L("pauseFollow")));
+        fail = actions.Add(B("", () => { Failed = !Failed; Active(fail!, Failed); Main.Refresh(); }, "\uE7BA", L("failuresOnly")));
+        pop = actions.Add(B("", () => Main.Detach(this), "\uE8A7", L("popMerge")));
+        menu = actions.Add(B("", Menu, "\uE712", L("panelActions")));
+        if (Activity.External(key)) dismiss = actions.Add(B("", () => Main.Hide(this), "\uE711", L("hidePane")));
         foreach (Button b in actions.Children) b.Padding = new(9, 7, 9, 7);
         head.Add(health.M(0, 0, 12), Dock.Right);
         head.Add(mode.M(0, 0, 14), Dock.Right);
@@ -165,6 +165,7 @@ public sealed partial class Pane : Border
         };
         List.PreviewKeyDown += (_, e) =>
         {
+            if (CopySelected(e.Key, Keyboard.Modifiers, CopyFrom)) { e.Handled = true; return; }
             if (List.SelectedItem is not Row r) return;
             if (e.Key == System.Windows.Input.Key.Enter && Keyboard.FocusedElement is not Button) { Main.SelectCommand(this, r.Job); e.Handled = true; }
             if (e.Key == System.Windows.Input.Key.Left || e.Key == System.Windows.Input.Key.Right)
@@ -184,12 +185,12 @@ public sealed partial class Pane : Border
             label.TextAlignment = TextAlignment.Center; label.TextWrapping = TextWrapping.Wrap;
         }
         msg.Add(firstSteps.M(0, 20));
-        firstSteps.Add(B("查找 Codex", Main.FindCodex, "\uE721", active: true).M(0, 0, 10, 5));
-        firstSteps.Add(B("查看 Slurm 作业", Main.OpenResources, "\uE9D9").M(0, 0, 0, 5));
-        configure = msg.Add(B("打开数据源", Main.Settings, "\uE713", active: true).M(0, 14));
+        firstSteps.Add(B(L("findCodex"), Main.FindCodex, "\uE721", active: true).M(0, 0, 10, 5));
+        firstSteps.Add(B(L("viewJobs"), Main.OpenResources, "\uE9D9").M(0, 0, 0, 5));
+        configure = msg.Add(B(L("openSources"), Main.Settings, "\uE713", active: true).M(0, 14));
         configure.HorizontalAlignment = HorizontalAlignment.Center;
         empty = grid.Add(Box(msg, Design.Panel, 8));
-        jump = grid.Add(B("回到最新", () => { Paused = true; TogglePause(); }, active: true).M(0, 0, 16, 12));
+        jump = grid.Add(B(L("latest"), () => { Paused = true; TogglePause(); }, active: true).M(0, 0, 16, 12));
         jump.HorizontalAlignment = HorizontalAlignment.Right; jump.VerticalAlignment = VerticalAlignment.Bottom;
         jump.Visibility = Visibility.Collapsed;
         SizeChanged += (_, _) =>
@@ -203,7 +204,7 @@ public sealed partial class Pane : Border
     {
         Paused = false;
         pause.Content = Icon("\uE769"); Active(pause, false);
-        pause.ToolTip = "暂停自动跟随，采集继续";
+        pause.ToolTip = L("pauseFollow");
         jump.Visibility = Visibility.Collapsed;
     }
     public void TogglePause()
@@ -211,7 +212,7 @@ public sealed partial class Pane : Border
         Paused = !Paused;
         if (Paused) pausedAt = Main.Revision;
         pause.Content = Icon(Paused ? "\uE768" : "\uE769"); Active(pause, Paused);
-        pause.ToolTip = Paused ? "继续跟随" : "暂停自动跟随，采集继续";
+        pause.ToolTip = Paused ? L("resumeFollow") : L("pauseFollow");
         jump.Visibility = Paused ? Visibility.Visible : Visibility.Collapsed;
         if (!Paused)
         {
@@ -224,18 +225,18 @@ public sealed partial class Pane : Border
             if (Main.History && !Main.Detached.ContainsKey(Key)) Find<ScrollViewer>(List)?.ScrollToTop();
             else Follow();
         }
-        else jump.Content = "↓  回到最新";
+        else jump.Content = L("latest");
     }
     void Menu()
     {
         var choices = new List<(string, Action)>();
         if (Activity.External(Key) && !Main.DemoMode)
-            choices.Add((Main.Opt.Pinned.Contains(Key) ? "取消固定" : "固定此面板", () => Main.Pin(Key)));
-        choices.AddRange([("跳到最新", () => { Paused = true; TogglePause(); }
-        ), ("仅看失败  " + (Failed ? "✓" : ""), () => fail.RaiseEvent(new RoutedEventArgs(Button.ClickEvent))),
-            ("字体与字号设置",()=>Main.Typography(this)),("最大化 / 还原", () => Main.Zoom(this)),
-            ("清空当前视图", () => { clearAt = Main.Revision; Main.Refresh(); }
-        ), ("恢复已清空记录", () => { clearAt = 0; Main.Refresh(); }
+            choices.Add((Main.Opt.Pinned.Contains(Key) ? L("unpin") : L("pin"), () => Main.Pin(Key)));
+        choices.AddRange([(L("jump"), () => { Paused = true; TogglePause(); }
+        ), (L("failuresOnly") + (Failed ? "  ✓" : ""), () => fail.RaiseEvent(new RoutedEventArgs(Button.ClickEvent))),
+            (L("fontSettings"),()=>Main.Typography(this)),(L("maximize"), () => Main.Zoom(this)),
+            (L("clearView"), () => { clearAt = Main.Revision; Main.Refresh(); }
+        ), (L("undoClear"), () => { clearAt = 0; Main.Refresh(); }
         )]);
         Choices(menu, choices.ToArray());
     }
@@ -253,13 +254,13 @@ public sealed partial class Pane : Border
         configure.Visibility = !welcome && !Main.History && !Failed ? Visibility.Visible : Visibility.Collapsed;
         if (welcome)
         {
-            bool waiting = h.Message == "检查中";
-            emptyTitle.Text = waiting ? "正在读取 Codex 会话" : h.Ok ? "等待 Codex 执行命令" : h.Message.StartsWith("目录错误") || h.Message == "未启用" ? "尚未找到 Codex 会话" : "无法读取会话";
-            emptyInfo.Text = !waiting && !h.Ok && !h.Message.StartsWith("目录错误") && h.Message != "未启用" ? h.Message : "";
+            bool waiting = h.Message == L("checkPending");
+            emptyTitle.Text = waiting ? L("readingSessions") : h.Ok ? L("waitingCodex") : Locale.Is(h.Message, "invalidPath") || h.Message == L("disabled") ? L("sessionsMissing") : L("unreadable");
+            emptyInfo.Text = !waiting && !h.Ok && !Locale.Is(h.Message, "invalidPath") && h.Message != L("disabled") ? h.Message : "";
         }
         else
         {
-            emptyTitle.Text = Activity.External(Key) ? "等待此环境的命令" : "没有符合条件的命令";
+            emptyTitle.Text = Activity.External(Key) ? L("waitingEnv") : L("noMatches");
             emptyInfo.Text = "";
         }
         emptyInfo.Visibility = emptyInfo.Text == "" ? Visibility.Collapsed : Visibility.Visible;
@@ -270,7 +271,7 @@ public sealed partial class Pane : Border
             foreach (UIElement container in viewport.Children) Find<JobRow>(container)?.Clock();
         var h = Main.Connection(latestJob);
         if (Rows.Count == 0) EmptyState(h);
-        health.Text = Main.DemoMode || h.Ok || Activity.External(Key) && latestJob == null ? "" : "未连接";
+        health.Text = Main.DemoMode || h.Ok || Activity.External(Key) && latestJob == null ? "" : L("disconnected");
         health.Foreground = C(Amber); health.ToolTip = h.Message;
         UpdateMetadata();
     }
@@ -298,25 +299,25 @@ public sealed partial class Pane : Border
             jobs = jobs.Where(j => visibleBefore.Contains(j.Key) || (Paused && j.Revision > pausedAt) || j == last || !j.Done).ToArray();
         }
         PruneInteraction(jobs);
-        caption.Text = Key + (Main.Opt.Pinned.Contains(Key) ? "  ·  已固定" : "");
-        caption.ToolTip = last == null ? Key : Key + "\n" + last.Dir + "\n" + last.Channel + "\n" + last.Updated.LocalDateTime.ToString("yyyy-MM-dd HH:mm:ss");
+        caption.Text = Main.PanelName(Key) + (Main.Opt.Pinned.Contains(Key) ? "  ·  " + L("pinned") : "");
+        caption.ToolTip = last == null ? Main.PanelName(Key) : Main.PanelName(Key) + "\n" + last.Dir + "\n" + last.Channel + "\n" + last.Updated.LocalDateTime.ToString("yyyy-MM-dd HH:mm:ss");
         var h = Main.Connection(last);
         if (jobs.Length == 0) EmptyState(h);
-        health.Text = Main.DemoMode || h.Ok || Activity.External(Key) && latestJob == null ? "" : "未连接";
+        health.Text = Main.DemoMode || h.Ok || Activity.External(Key) && latestJob == null ? "" : L("disconnected");
         health.Foreground = C(Amber); health.ToolTip = h.Message;
         UpdateMetadata();
-        mode.Text = last?.Live == true ? "实时流" : "";
+        mode.Text = last?.Live == true ? L("streaming") : "";
         mode.Foreground = C(Mint);
         mode.ToolTip = last?.Channel;
         empty.Visibility = jobs.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         head.Height = Mini ? 44 : 56;
         UpdateMetadata();
-        if (Paused) jump.Content = "↓  回到最新   +" + jobs.Count(j => j.Revision > pausedAt);
+        if (Paused) jump.Content = L("jumpToLatest", jobs.Count(j => j.Revision > pausedAt));
         int common = 0;
         while (common < Rows.Count && common < jobs.Length && Rows[common].Job.Key == jobs[common].Key) common++;
         if (common < Rows.Count && Rows.Count - common > 40) { Rows.Clear(); common = 0; }
         while (Rows.Count > common) Rows.RemoveAt(Rows.Count - 1);
-        bool differentHosts = (history || Main.Opt.Group != "执行环境") && jobs.Any(j => j.Route.Host != "Windows");
+        bool differentHosts = (history || Main.Opt.Group != "environment") && jobs.Any(j => j.Route.Host != "Windows");
         for (int i = 0; i < jobs.Length; i++)
         {
             bool latest = jobs[i] == last || i == (history ? 0 : jobs.Length - 1);

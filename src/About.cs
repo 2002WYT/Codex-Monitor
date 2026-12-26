@@ -15,9 +15,9 @@ public static class ProductInfo
     public static string DisplayVersion => "v" + Version.ToString(3);
     public static UpdateResult Read(HttpStatusCode code, string text, Version installed)
     {
-        if (code == HttpStatusCode.NotFound) return new("暂未找到公开的正式版本。");
-        if (code is HttpStatusCode.Forbidden or HttpStatusCode.TooManyRequests) return new("GitHub 暂时限制了请求，请稍后再试。");
-        if (code != HttpStatusCode.OK) return new("GitHub 暂时不可用，请稍后再试。");
+        if (code == HttpStatusCode.NotFound) return new(L("noRelease"));
+        if (code is HttpStatusCode.Forbidden or HttpStatusCode.TooManyRequests) return new(L("limited"));
+        if (code != HttpStatusCode.OK) return new(L("gitUnavailable"));
         try
         {
             using var doc = JsonDocument.Parse(text);
@@ -31,15 +31,15 @@ public static class ProductInfo
             }
         }
         catch (JsonException) { }
-        return new("无法识别版本信息，请查看发布页。");
+        return new(L("badRelease"));
     }
     static UpdateResult? FromTag(string? tag, Version installed)
     {
         if (tag == null || !Regex.IsMatch(tag, @"\A[vV]?\d{1,6}\.\d{1,6}\.\d{1,6}\z") ||
             !Version.TryParse(tag.TrimStart('v', 'V'), out var latest)) return null;
         var current = new Version(installed.Major, installed.Minor, Math.Max(0, installed.Build));
-        return latest > current ? new($"发现新版本 v{latest}", true, tag) :
-            latest == current ? new("当前已是最新正式版本。") : new($"本机版本高于已发布的 v{latest}。");
+        return latest > current ? new(L("newer", latest), true, tag) :
+            latest == current ? new(L("currentVersion")) : new(L("ahead", latest));
     }
     internal static UpdateResult? FromRedirect(Uri? location, Version installed)
     {
@@ -69,8 +69,8 @@ public static class ProductInfo
             using var res = await client.GetAsync(Latest, ct);
             return Read(res.StatusCode, await res.Content.ReadAsStringAsync(ct), Version);
         }
-        catch (OperationCanceledException) { return new("检查超时，请稍后再试。"); }
-        catch (HttpRequestException) { return new("无法连接 GitHub，请检查网络或代理设置。"); }
+        catch (OperationCanceledException) { return new(L("timedOut")); }
+        catch (HttpRequestException) { return new(L("noGithub")); }
     }
 }
 public sealed partial class Preferences
@@ -88,31 +88,37 @@ public sealed partial class Preferences
         void Open(string url)
         {
             try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
-            catch { note.Text = "无法打开浏览器。"; }
+            catch { note.Text = L("noBrowser"); }
         }
         var repo = editor.Add(new DockPanel { MinHeight = 76 });
-        repo.Add(B("打开仓库", () => Open(ProductInfo.Repository), "\uE8A7"), Dock.Right);
+        repo.Add(B(L("repository"), () => Open(ProductInfo.Repository), "\uE8A7"), Dock.Right);
         repo.Add(T(ProductInfo.Slug, 16, Paper, true));
         editor.Add(Box(null, BorderColor, 0)).Height = 1;
         var releases = editor.Add(new DockPanel { MinHeight = 76 });
-        var button = releases.Add(B(checkingUpdate ? "检查中…" : "检查更新", CheckForUpdate, "\uE72C", active: true), Dock.Right);
+        var button = releases.Add(B(checkingUpdate ? L("checking") : L("checkUpdates"), CheckForUpdate, "\uE72C", active: true), Dock.Right);
         button.IsEnabled = !checkingUpdate;
-        releases.Add(B("发布记录", () => Open(ProductInfo.Releases), "\uE8A7").M(0, 0, 10), Dock.Right);
-        releases.Add(T("GitHub Releases", 16, Paper, true));
+        var releasePage = releases.Add(B("GitHub Releases", () => Open(ProductInfo.Releases), hint: L("releases")));
+        releasePage.HorizontalAlignment = HorizontalAlignment.Left;
+        releasePage.Padding = new(0, 8, 8, 8);
+        var link = H();
+        link.Add(T("GitHub Releases", 16, Paper, true));
+        link.Add(Icon("\uE8A7", 13, Muted).M(9));
+        releasePage.Content = link;
         if (update != null)
         {
             var result = editor.Add(new DockPanel().M(0, 0, 0, 16));
             if (update.Newer)
             {
                 var tag = update.Tag;
-                result.Add(B("更新并重启", () => InstallUpdate(tag), "\uE896", active: true), Dock.Right);
+                result.Add(B(L("installRestart"), () => InstallUpdate(tag), "\uE896", active: true), Dock.Right);
             }
             result.Add(T(update.Message, 15, update.Newer ? Mint : Muted)).TextWrapping = TextWrapping.Wrap;
         }
         editor.Add(Box(null, BorderColor, 0)).Height = 1;
         var issues = editor.Add(new DockPanel { MinHeight = 76 });
-        issues.Add(B("反馈问题", () => Open(ProductInfo.Repository + "/issues"), "\uE8A7"), Dock.Right);
+        issues.Add(B(L("reportIssue"), () => Open(ProductInfo.Repository + "/issues"), "\uE8A7"), Dock.Right);
         issues.Add(T("GitHub Issues", 16, Paper, true));
+        note.TextWrapping = TextWrapping.Wrap;
         editor.Add(note.M(0, 8));
     }
     async void CheckForUpdate()
@@ -120,7 +126,7 @@ public sealed partial class Preferences
         if (checkingUpdate) return;
         checkingUpdate = true; update = null; SelectPage(PreferencePage.About);
         try { update = await ProductInfo.Check(lifetime.Token); }
-        catch { update = new("无法检查，请手动查看发布页。"); }
+        catch { update = new(L("checkFailed")); }
         finally { checkingUpdate = false; }
         if (!lifetime.IsCancellationRequested && current == null && section == PreferencePage.About) SelectPage(section);
     }

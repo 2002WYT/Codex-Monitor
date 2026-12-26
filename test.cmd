@@ -5,11 +5,16 @@ set DOTNET_CLI_TELEMETRY_OPTOUT=1
 set DOTNET_NOLOGO=1
 dotnet restore tests\Monitor.Tests.csproj --locked-mode || goto :failed
 dotnet run --project tests\Monitor.Tests.csproj --no-restore -c Release || goto :failed
+dotnet run --project tests\Monitor.Tests.csproj --no-build -c Release -- --clipboard || goto :failed
 if not exist "Windows\CodexMonitor.exe" call build.cmd
 if errorlevel 1 goto :failed
 start "" /wait "Windows\CodexMonitor.exe" --check-demo
 if errorlevel 1 goto :failed
 start "" /wait "Windows\CodexMonitor.exe" --check-ui
+if errorlevel 1 goto :failed
+start "" /wait "Windows\CodexMonitor.exe" --check-frames
+if errorlevel 1 goto :failed
+start "" /wait "Windows\CodexMonitor.exe" --check-locales
 if errorlevel 1 goto :failed
 start "" /wait "Windows\CodexMonitor.exe" --check-stress
 if errorlevel 1 goto :failed

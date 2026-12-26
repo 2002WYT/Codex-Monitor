@@ -17,12 +17,12 @@ public record BatchJob(string Id, string Name, string State, string Elapsed, str
 public record MachineSample(DateTimeOffset At, int Cores, double? Cpu, long Used, long Total, DeviceSample[] Devices, BatchJob[] Queue, string Scheduler, DateTimeOffset? QueueTime = null, string Accounting = "", string Steps = "", DateTimeOffset? AccountTime = null, DateTimeOffset? StepTime = null) { public DesktopStats? Desktop { get; init; } }
 public static class ResourceText
 {
-    public static string Percent(double? d) => d is double x ? x.ToString("0.#") + "%" : "—";
+    public static string Percent(double? d) => d is double x ? x.ToString("0.#", Locale.Culture) + "%" : "—";
     public static string Memory(long? b) => b switch
     {
         null => "—",
-        >= 1073741824 => $"{b / 1073741824d:0.##} GB",
-        _ => $"{b / 1048576d:0.#} MB"
+        >= 1073741824 => string.Create(Locale.Culture, $"{b / 1073741824d:0.##} GB"),
+        _ => string.Create(Locale.Culture, $"{b / 1048576d:0.#} MB")
     };
     public static long? Seconds(string s)
     {
@@ -115,32 +115,33 @@ public static class ResourceText
     }
     public static string State(string s) => s.Split(' ')[0].TrimEnd('+') switch
     {
-        "RUNNING" => "运行中",
-        "PENDING" => "排队中",
-        "COMPLETING" => "收尾中",
-        "COMPLETED" => "已完成",
-        "FAILED" => "失败",
-        "CANCELLED" => "已取消",
-        "SUSPENDED" => "挂起",
-        "CONFIGURING" => "分配中",
-        "TIMEOUT" => "超时",
-        "OUT_OF_MEMORY" => "内存超限",
-        "NODE_FAIL" => "节点故障",
-        "PREEMPTED" => "被抢占",
-        "REQUEUED" => "重新排队",
-        "SETTLING" => "待确认",
+        "RUNNING" => L("running"),
+        "UNKNOWN" => L("unknown"),
+        "PENDING" => L("queued"),
+        "COMPLETING" => L("finishing"),
+        "COMPLETED" => L("completed"),
+        "FAILED" => L("failed"),
+        "CANCELLED" => L("cancelled"),
+        "SUSPENDED" => L("suspended"),
+        "CONFIGURING" => L("allocating"),
+        "TIMEOUT" => L("timeout"),
+        "OUT_OF_MEMORY" => L("oom"),
+        "NODE_FAIL" => L("nodeFail"),
+        "PREEMPTED" => L("preempted"),
+        "REQUEUED" => L("requeued"),
+        "SETTLING" => L("settling"),
         _ => s
     };
     public static string Reason(string s) => s.Trim('(', ')') switch
     {
-        "Priority" => "优先级排队",
-        "Resources" => "等待资源",
-        "Dependency" => "等待依赖作业",
-        "QOSMaxJobsPerUserLimit" => "账号并发上限",
-        "ReqNodeNotAvail" => "请求的节点不可用",
-        "JobHeldUser" => "用户挂起",
-        "PartitionTimeLimit" => "超出分区时限",
-        "QOSMaxCpuPerUserLimit" => "账号 CPU 配额限制",
+        "Priority" => L("priority"),
+        "Resources" => L("resources"),
+        "Dependency" => L("dependency"),
+        "QOSMaxJobsPerUserLimit" => L("limitJobs"),
+        "ReqNodeNotAvail" => L("nodeUnavailable"),
+        "JobHeldUser" => L("held"),
+        "PartitionTimeLimit" => L("partitionTime"),
+        "QOSMaxCpuPerUserLimit" => L("cpuQuota"),
         _ => s
     };
     public static string Tres(string s, string name) => s.Split(',').FirstOrDefault(t => t.StartsWith(name + "="))?.Split('=', 2)[1] ?? "—";
@@ -175,7 +176,7 @@ public sealed class WindowsProbe : IMachineProbe
         lastIdle = idle; lastTotal = total;
         cards = await gpuTask;
         if (read) gpuAt = Environment.TickCount64;
-        return new(DateTimeOffset.Now, Environment.ProcessorCount, busy, (long)(mem.Total - mem.Available), (long)mem.Total, sampler.Merge(cards), [], "本机不使用 Slurm") { Desktop = stats };
+        return new(DateTimeOffset.Now, Environment.ProcessorCount, busy, (long)(mem.Total - mem.Available), (long)mem.Total, sampler.Merge(cards), [], L("localOnlyCpu")) { Desktop = stats };
     }
     static async Task<DeviceSample[]> ReadCards(CancellationToken ct)
     {

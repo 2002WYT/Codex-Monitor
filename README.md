@@ -1,172 +1,132 @@
-<img src="docs/icon.png" width="68" alt="Codex Monitor">
+<img src="docs/icon.png" width="64" alt="Codex Monitor">
 
 # Codex Monitor
 
-在 Windows 上查看 Codex 命令、Slurm 作业和本机性能。支持 Windows、WSL 和 SSH。仅使用 Slurm 或本机性能时，可以不安装 Codex。
+**English** · [简体中文](README.zh-CN.md) · [Download for Windows](https://github.com/2002WYT/Codex-Monitor/releases/latest) · [What's new](CHANGELOG.md)
 
-**[下载最新版本](https://github.com/2002WYT/Codex-Monitor/releases/latest)** · [问题反馈](https://github.com/2002WYT/Codex-Monitor/issues)
+Watch Codex commands, follow Slurm jobs and check local performance in a Windows desktop app. Start with a single Windows panel. WSL distributions and SSH hosts appear alongside it as Codex uses them.
 
-| Windows 10 / 11 x64 | 如何启动 |
+**Slurm and Performance work without Codex.** Connect to a cluster over SSH to see your queue, job steps and compute nodes. The app is read-only and can’t submit or cancel jobs.
+
+![Commands grouped by Windows, WSL and SSH host in demo mode](docs/demo.png)
+
+## Get started
+
+Download one of the Windows 10 or 11 x64 builds from [GitHub Releases](https://github.com/2002WYT/Codex-Monitor/releases/latest).
+
+| Download | How to run |
 | --- | --- |
-| 安装版 `CodexMonitor-Setup-版本号-win-x64.exe` | 双击安装。默认装在当前用户的程序目录，可创建桌面快捷方式。支持从 Windows 已安装应用中卸载 |
-| 免安装版 `CodexMonitor-版本号-win-x64.zip` | 解压到可写目录，双击 `CodexMonitor.exe`。不要在压缩包预览里运行 |
-| 源码 | 用 Windows 上的 .NET 8 SDK 构建，运行 `Windows\CodexMonitor.exe`。GitHub 自动提供的 Source code 压缩包不含 EXE |
+| `CodexMonitor-Setup-…-win-x64.exe` | Run the per-user installer. Open **Codex Monitor** from Start. A desktop shortcut is optional. |
+| `CodexMonitor-…-win-x64.zip` | Extract the archive to a writable folder and double-click `CodexMonitor.exe`. |
+| Source code | [Build from source](CONTRIBUTING.md) with the .NET 8 SDK on Windows. |
 
-程序自带 .NET 8 和 WPF 运行库，使用 Windows 自带的 SQLite。首次启动会在当前用户数据目录中建立本地索引。仅 SSH 功能需要系统的 OpenSSH 客户端。桌面程序和安装器没有 Windows 代码签名。下载后可用 PowerShell 的 `Get-FileHash` 与发布页的 `SHA256SUMS.txt` 比对。
+Both builds include the .NET desktop runtime. They use the SQLite library supplied with Windows. The app and installer do not have an Authenticode signature. Each release includes `SHA256SUMS.txt` with hashes for the installer, ZIP and extracted executable.
 
-在 **设置 → 关于 → 检查更新** 中查询 GitHub Releases。使用 [最新正式版本链接](https://docs.github.com/en/repositories/releasing-projects-on-github/linking-to-releases) 查询版本标签，保留 GitHub API 作为备用。发现新版时选择“更新并重启”，程序会验证签名和文件哈希，再更新当前安装。没有定时更新任务。更新前请保存未应用的设置，程序重启会断开本次 SSH 采样。卸载保留个人配置、索引和 Windows 凭据。
+On first launch, choose what you want to monitor.
 
-[版本变化](CHANGELOG.md) · [测试方法](CONTRIBUTING.md) · [隐私与凭据](SECURITY.md)
+- **Codex** — Run a command such as `Get-Date` through Codex. If the Monitor stays empty, choose **View → Find Codex** and select your `.codex` or `sessions` folder. The default is `CODEX_HOME\sessions` or `%USERPROFILE%\.codex\sessions`.
+- **Slurm** — Open **Slurm jobs → Add server**, save a host and select it in the sidebar. See [cluster requirements](#slurm-over-ssh).
+- **This PC** — Open **Performance**. Choose a graph to see individual processors, memory, disk volumes, network adapters or GPUs.
+- **Sample data** — Open **View → Demo mode** to explore the interface with synthetic records. Demo servers make no connections. Previously enabled data sources keep collecting in the background.
 
-![演示模式下的 Windows、WSL 与两台 SSH 主机，全部为合成数据](docs/demo.png)
+Choose a start page in **Settings → General**. Use **Ctrl+,** to open Settings from the main window.
 
-## 第一次使用
+## Languages
 
-1. 首次启动只显示 Windows。未找到会话时，点击“查找 Codex”，也可从 **视图 → 查找 Codex** 或 **设置 → Windows** 进入。选择已找到的目录，或手动选择 `.codex` 或 `sessions`。看到“监视已开启”后，让 Codex 执行一条命令，例如 `Get-Date`。独立终端里与 Codex 无关的活动不会出现。
-2. 默认按执行环境分组。遇到新的 WSL 或 SSH 命令才会显示对应面板，新安装默认永不自动收起，升级时保留已保存的选择。历史记录不触发分屏。主界面显示命令与输出，点开记录可查看原始命令，在“技术信息”里查看退出码、会话、轮次和更正目标。
-3. 外部面板右上角的 × 可立即收起。当前命令的后续输出不会重新弹出面板，同一环境的新命令会再次展开。可从“…”固定常用面板。暂停或弹到独立窗口也会保持面板。
-4. **设置 → 通用** 可把启动页面设为监视器、Slurm 作业或本机性能。可以分别关闭 WSL、SSH 的自动展开，选择“永不自动收起”或设定收起时间（15 秒至 10 分钟），取消固定或调整保留天数。这两个显示开关本身不会启动 WSL 或登录服务器。要停止采集已配置的独立数据源，请在设置左栏选择来源并取消“启用此数据源”。
-5. “设置 → Windows → 检查数据源”可核对本地目录。默认读取 `CODEX_HOME\sessions`，未指定时读取 `%USERPROFILE%\.codex\sessions`。可手动选择 `sessions` 目录，也可从“添加数据源”配置其他授权目录。
-6. “视图 → 演示模式”使用合成数据。演示本身不建立远端连接，已启用的真实来源仍在后台采集。
+The app starts in English. Open **Settings → General → Language**, choose a language and select **Save settings**. The change applies to open windows and is saved for the next launch. The installer has a separate language picker.
 
-![自动分屏设置](docs/settings.png)
+English · 简体中文 · 繁體中文 · 日本語 · 한국어 · Deutsch · Français · Español
 
-在 **设置 → 外观** 切换深色、浅色或跟随系统，并选择强调色。可即时预览，取消会恢复原来的主题。
+Commands, file paths, hostnames and original log output keep their source text. Native Windows file pickers follow the system language.
 
-![外观设置](docs/look.png)
+![General settings, language and panel preferences](docs/settings.png)
 
-## 快速打开监视面板
+## Commands and history
 
-在 **视图** 中选择“打开 WSL 面板”或“服务器列表”，无需先添加独立日志源。打开面板只查看记录，不会唤醒 WSL、主动登录主机或打开交互式终端。需要读取服务器上运行的 Codex 时，请另行配置有权限的日志来源。
+Expand a row with its chevron. Click the command once to highlight it and again to open a separate detail window. Technical details include the exit code, session, turn and execution route. If the route is wrong, correct it locally in that window.
 
-- 只有一个已安装发行版时，从“视图”打开 WSL 会直接显示其面板。用 Ctrl+Shift+W 查看列表并选择其他发行版。
-- 点 **视图 → 服务器列表** 或按 Ctrl+K，输入关键词过滤。列表合并本机 OpenSSH 配置中的明确别名、已配置来源和历史目标。星标置顶收藏，其后优先显示近期使用的主机。用方向键选择，按 Enter 在主窗口打开，Shift+Enter 直接弹到独立窗口。还没有记录的主机可直接输入别名打开空面板。
-- 手动打开的面板保留到手动关闭或退出程序。选择“永不自动收起”后，自动出现的面板也会在本次运行中保留。需要跨次启动常驻时请选择面板“…”中的“固定此面板”。“视图 → 收起未固定的外部面板”可同时关闭多组面板。
-
-![服务器列表，合成数据](docs/servers.png)
-
-## 命令交互与偏好设置
-
-- 点击左侧箭头在当前行下方读取原文和输出，再点一次收起。展开时不会跟随新增行跳到底部。长内容可分页。暂停后点击“回到最新”会收起展开内容并恢复跟随。
-- 历史记录的起止日期包含当天，例如 `2026-03-18`。搜索进行中、日期有误或没有结果时无法导出。导出范围按打开保存窗口前的筛选结果确定。
-- 点击命令正文或其输出，选中的命令会高亮并显示下划线。再次点击同一条正文才打开详情窗口，点击另一条只会切换选中项。Esc 取消选择。详情中的“技术信息”可查看退出码、标识和归类。
-- 顶部搜索框可用 Ctrl+F 聚焦，命令检索和作业检索各自保留搜索内容。
-- **设置 → 字体与字号**，拖动滑杆或点击加减键，预览后保存。Ctrl+T 直接进入此页。全局调整字号会覆盖各面板的独立字号。
-- **设置 → 命令列表**，切换精简显示与范围。默认最近 8 条，同时保留正在执行和刚收到结果的命令。监视器每组上限 1,500 条，完整检索请到历史记录。
-- 主窗口 Ctrl 加加号或减号调整全部面板，Ctrl+0 恢复 16。Ctrl+滚轮可单独调整光标所在面板。面板“…”中的“字体与字号设置”直接打开设置内的对应页面。
-
-![行内阅读和选中状态，合成演示](docs/inline.png)
-
-## Slurm 作业
-
-从 **Slurm 作业 → 添加服务器** 保存显示名称、SSH 主机、用户名及可选端口。也可直接使用本机 OpenSSH 配置中列出的主机。无需为服务器设置 Codex 会话目录。首次登录新主机前，请在系统终端通过 SSH 核对管理员提供的主机指纹，程序不会自动信任陌生密钥。
-
-- 点击左侧主机才开始采样。可同时连接多台，再点击“全部作业”查看汇总。拖动侧栏分隔线调整宽度，双击还原。服务器较多时可使用侧栏搜索。
-- 点击主机旁的圆环方块或右上角“断开连接”，也可点“全部断开”。断开会停止关联的日志跟踪，独立启用的 SSH 会话数据源仍由其设置控制。停止采样不会停止集群作业。
-- 离开 Slurm 页面后，默认 5 分钟自动断开。可在 **设置 → 通用** 选择立即断开、调整延迟或仅手动断开。重新启动程序不会自动登录作业服务器。
-- [squeue](https://slurm.schedmd.com/squeue.html) 提供当前作业，每 30 秒查询一次。可按运行、排队、已结束、异常筛选，按编号、名称、服务器、分区、节点或排队原因搜索。
-- 选中服务器后按 F5 或点击刷新，手动查询最短间隔 10 秒。进入详情后可复制作业号，按 Esc 返回原来的服务器范围和筛选。连接或查询暂时中断时，“全部”保留带有“上次记录”标记的缓存行，不计入各状态数量。
-- [sacct](https://slurm.schedmd.com/sacct.html) 提供最近 7 天历史，通常每 2 分钟查询一次。发现作业离队后会尝试提前更新。每个来源最多读取最后 3,000 条记录，包含步骤。作业离开队列而记账信息仍为活动状态时显示“待确认”。
-- 单击作业可查看排队原因、提交和开始时间、时限、节点、CPU、内存和可用的 GPU 分配。**横条代表已用时限比例，无法推断计算完成度。**
-- 选中运行中的作业时，可用 [sstat](https://slurm.schedmd.com/sstat.html) 补充步骤统计。峰值内存为该步骤单个任务报告的最大值。作业步骤、GPU 用量与历史依赖集群记账配置。不可用的值不会按零显示。
-- **计算节点** 按需调用 [sinfo](https://slurm.schedmd.com/sinfo.html)，页面打开期间约每 60 秒刷新。可按分区、状态、节点名和 GPU 搜索筛选，点击列标题排序。支持从作业详情查看对应的节点。CPU 列为已分配数与总数，负载是系统报告的负载值，内存列为操作系统空闲量与调度配置容量（GiB）。这些数值不能直接当作调度器可分配余量。集群若仅提供分区 GPU 容量表，会分别展示可用 GPU 数与各用卡规模的可运行作业数。
-- **登录节点** 只在该页显示期间采样 CPU、内存和可见 NVIDIA 设备，间隔约 5 秒。作业队列不会定期调用 GPU 工具。程序不会逐台登录计算节点。
-- 服务器需有 Python 3，并能在非交互 SSH 环境调用调度器工具。若“队列为空”，请区分没有匹配作业、登录失败、查询失败以及缺少命令。监视器不会代为提交或取消作业。
-
-![Slurm 队列与状态，合成演示](docs/slurm.png)
-
-![Slurm 作业步骤，合成演示](docs/steps.png)
-
-![计算节点，合成数据](docs/compute.png)
-
-![分区 GPU 容量，合成数据](docs/capacity.png)
-
-## 本机性能
-
-总览展示 CPU、内存、磁盘读写、网络收发与可用 GPU。点击图表或上方标签查看逻辑处理器、分卷统计、内存提交量、显存等详情。缺少驱动或计数器时，无法取得的值以短横线表示。可选 1、2 或 5 秒采样，支持暂停。离开页面或最小化会停止本机性能采样。
-
-网络默认优先选择有默认路由的物理网卡。点击网络详情右上角的网卡名，可以改看无线、WSL 或其他适配器。每条曲线只统计一个网卡。图表悬停读数不会遮掉设备名称。
-
-![性能总览，合成数据](docs/performance.png)
-
-## 实时终端与残差
-
-- 展开命令后点击“终端”可跟踪该命令的可见输出。支持追加事件与后台轮询。交互 SSH 依据来源、会话和调用或终端标识关联可见输入，不推测独立输入的退出码。命令输入历史只用于定位文本。终端为只读窗口。
-- **视图 → 实时终端** 在未选择命令时可打开本地输出文件。选中命令时会跟踪该命令。远端可在 Slurm 页选择服务器后点“跟踪日志”，或进入具体作业点“跟踪输出”。程序尝试通过当前账号作业的 `scontrol` 信息找到标准输出，路径不可用时请填写实际路径并确认开始。
-- 支持 `.out`、`.log`、`.err`、`.txt`、`.stdout`、`.stderr`。远端路径必须指向当前用户拥有的常规文件，支持绝对路径及 `~/`。初次读取末尾 128 KiB，保留最新 5,000 行。本地约 250 毫秒检查一次，远端约 1 秒检查一次。等待创建、文件缩短、常见轮转和临时网络中断均可恢复。
-- 续读时核对上次读到的位置之前最多 128 字节，发现同一文件被改写时重置输出。如果覆盖后这个片段完全相同且文件没有缩短，可能无法识别。
-- 持续输出 PETSc KSP 残差时显示最近 60 个点的对数趋势。新一轮迭代重置图形。程序无法还原写入前被求解器、调度器或 Codex 缓冲的内容。
-
-![逐秒写入的合成 PETSc 输出](docs/terminal.png)
-
-## WSL 与 SSH
-
-### Codex 从本地发起跨环境命令
-
-无需额外连接。Windows 的命令记录中若出现 `wsl.exe -d Ubuntu-22.04 -- bash -lc "cmake --build build -j 8"`，面板会显示发行版和内部命令。仅将工作目录放在 WSL 文件系统中不会触发归类。
-
-`ssh gpu01 "nvidia-smi"` 归入 gpu01。对 `wsl -d Ubuntu -- ssh -J login cpu02 "hostname"`，面板归到 cpu02，详情保留 Windows、WSL、最终主机及原始命令。这条路径只读取发起方的日志，不会额外探测目标服务器。显示的工作目录按原始记录填写，可能是发起端的目录。
-
-无远端命令的 SSH 按交互会话显示。只在日志足以确定关联时显示后续输入和输出。退出码属于记录中的进程，不为每个交互输入推测返回值。
-
-### Codex 自己运行在 WSL 中
-
-在“设置 → 添加数据源 → WSL 发行版”选择发行版，填入 Linux 用户实际目录，例如 `\\wsl.localhost\Ubuntu-22.04\home\example\.codex\sessions`。如 Linux 自定义了 `CODEX_HOME`，请换成对应的共享路径。勾选“启用此数据源”并保存。程序用 `wsl.exe --list --verbose` 获取运行状态，已停止的发行版会被跳过。先自行启动需要的发行版，再做检查。避免为同一目录重复配置来源。
-
-### Codex 自己运行在 SSH 服务器上
-
-1. 仅为已经授权的服务器添加 SSH 来源。请先自行核验远端主机密钥，将可信主机加入 OpenSSH 已知主机列表。系统需有 Windows OpenSSH 客户端，远端 Linux 需要 `python3`。
-2. 在“设置 → 添加数据源 → SSH 服务器”选择本机 `~/.ssh/config` 的明确 Host 别名，或手动输入。账号留空遵循 OpenSSH 配置，端口和跳板机等沿用该配置。默认远端目录为 `~/.codex/sessions`，可填写绝对路径或以 `~/` 开头的路径。
-3. 如果已有可用密钥或 ssh-agent，可以直接测试。密码登录可在“管理登录凭据”将密码保存到当前用户的 Windows 凭据管理器。保存后会优先使用密码，移除凭据后恢复非交互式 OpenSSH 登录。更改密码后需更新本机凭据并重新测试。
-4. 点击“测试连接”会访问所选主机。提示已登录但缺少目录时，检查远端 Codex 是否运行过、`CODEX_HOME` 是否自定义。仅从本地发起 SSH 的用户无需启用远端来源。
-5. 选中“启用此数据源”并保存才会持续采集。刷新间隔 2–300 秒。每个已启用的来源使用独立 SSH 通道，远端的只读 Python 进程随连接退出，不安装服务。目录枚举和增量读取复用连接，不依赖 root。
-6. 网络故障采用最长 120 秒的退避重试。遇到登录失败或主机密钥错误时暂停重试，核验身份、修复凭据后再保存设置。
-
-## 窗口与检索
-
-| 要做的事 | 操作 |
+| Action | Shortcut |
 | --- | --- |
-| 查看完整命令和输出 | 点击左侧箭头展开，或先选中正文再点一次打开详情。详情中有来源链、目录、会话、状态、搜索、分页，以及复制命令和输出。详情展示打开时的记录快照 |
-| 修改识别结果 | 在详情里更正目标名称，或点击“还原识别”。只改变监视器本机归类 |
-| 独立滚动 | 向上滚动或拖动滚动条会暂停跟随，也可点暂停。仍然采集，回到最新按钮显示新增或更新的命令数 |
-| 聚焦一组 | 点击警告图标仅看失败。面板“…”可进入字号设置、清空视图、恢复清空记录。双击面板标题最大化或还原，拖动面板间隔调整比例 |
-| 跨屏 | 点击弹窗图标，移动系统原生窗口。右上角可置顶、切换紧凑悬浮窗或合并。关闭子窗也会合并。保持弹出状态退出主窗口会保存绑定与位置 |
-| 调整分组 | “视图”可按环境、主机、项目或会话分组，或显示跨环境总时间线。1–4 个面板自动排布，更多组在底部翻页。“锁定当前布局”固定已有组的顺序 |
-| 查找与导出 | Ctrl+F 搜索。监视器默认显示最近 8 条，搜索会忽略简短范围。历史记录使用完整保留期，支持环境、状态、项目、会话、关键词以及起止日期（yyyy-MM-dd，含截止日）。选择“导出”保存筛选结果的文本或 JSON |
+| Search commands, output or folders | Ctrl+F |
+| Copy the selected command | Ctrl+C |
+| Copy its available output | Ctrl+Shift+C |
+| Find a server panel | Ctrl+K |
+| Choose a WSL distribution | Ctrl+Shift+W |
+| Open font settings | Ctrl+T |
+| Adjust font size | Ctrl+plus / Ctrl+minus or Ctrl+wheel over a panel |
+| Restore the default size | Ctrl+0 |
+| Refresh the selected Slurm server | F5 |
+| Clear the selection or go back | Esc |
 
-搜索会先检查命令、目录、目标、会话和输出摘要，再按需读原文。历史页对已连接 SSH 源也会取回必要的原文，可能产生额外 SSH 请求。实时监视器中的远端检索仅查已索引内容。保留大量历史时可先缩小日期或环境范围。
+The copy buttons and shortcuts redact common credentials and retry briefly if another application holds the clipboard. New copy requests take precedence over pending ones. Standard editing shortcuts apply inside text fields.
 
-## 如何理解状态和输出
+![Expanded command and selected row](docs/inline.png)
 
-| 显示 | 含义 |
+The monitor shows eight recent commands per panel by default. Running commands and recent results remain visible. Change the range under **Settings → Command list**. Search ignores the compact range. **History** covers the full retention period, with filters for environment, status, project, session and inclusive dates (`yyyy-MM-dd`). Export filtered records as redacted JSON or text.
+
+Scroll up to pause following while collection continues. Pin, detach or maximize panels independently. The **View** menu switches between environment, host, project, session and timeline. Up to four panels fit on a page. Detached windows remember their position, support always-on-top and can switch to compact mode.
+
+### Interpreting activity
+
+The monitor reads tool events in Codex session logs. Commands run in unrelated terminals do not appear. A command with no recent evidence of activity becomes unknown after five minutes and stops counting as running. Later events can update it. A turn ending is not proof that every process exited.
+
+Live updates depend on what the source writes. A process that flushes once at exit yields a single result. Long content is loaded from the original file on demand. If the source has rotated, changed or disconnected, the monitor may have only its indexed summary. Merged output stays merged.
+
+## WSL and SSH panels
+
+When Codex launches a command through `wsl.exe` or `ssh`, the local log usually provides enough information to route it. The monitor groups nested commands by the final target and shows the route in Details. Opening a panel does not initiate an SSH connection or start a stopped distribution.
+
+Use **View → Server list** to search OpenSSH aliases, recent targets and configured sources. Enter opens a panel. Shift+Enter opens it in a separate window. Use the star to keep a favorite at the top. Automatic panels stay open by default. Set a delay in **Settings → General** or close one with its × button.
+
+If Codex itself runs remotely, configure a separate source in **Settings → Add source**.
+
+| Source | Configuration |
 | --- | --- |
-| 实时流 | 运行中多次收到不同的近期输出增量并更新面板。演示中的同名标志仅用于示意 |
-| 日志增量 | 正在观察日志追加、读取轮询输出或回放已有的增量记录。源端可能缓冲，不能保证每行即时显示 |
-| 单次返回 | 获得单次返回，无进程轮询或增量证据。若上游只在结束后写入，不能从日志还原实时逐行输出 |
-| 已发起 / 待批准 / 运行中 | 命令请求、审批或执行事件。连续 5 分钟没有新事件时显示未知，收到后续证据可恢复。该规则仅用于 Codex 命令，Slurm 作业以调度器为准 |
-| 已完成 / 失败 / 已拒绝 / 已取消 / 未知 | 使用退出码或明确的终态证据。缺乏证据时保留未知。`exit —` 表示未记录退出码 |
-| 合并输出 / 分离输出 | 上游已合并时不猜测 stderr。提供独立通道时在详情中区分错误输出和可见输入 |
-| ≈ | 使用日志时间差估算。优先显示上游实际耗时。收到轮次结束但缺少进程结果，或 5 分钟没有新的运行证据时，标记为未知并停止计入当前活动。之后收到可靠的进度或终态仍会更新 |
+| WSL distribution | Choose a running distribution and its actual Linux home, for example `\\wsl.localhost\Ubuntu\home\example\.codex\sessions`. |
+| SSH server | Select a trusted OpenSSH alias or host. Use `~/.codex/sessions` or your custom directory. Test the connection, enable the source and save. |
 
-程序识别普通函数调用、常见 shell 工具、`write_stdin`、部分 Code Mode 字面量调用和有序并行返回。遇到不透明的辅助函数、动态拼接、任意脚本打印或缺少对应关系的并行结果，无法保证还原。不会执行日志中的脚本。多行输出会折叠，详情按页阅读。上游截断无法补回。
+The app correlates interactive SSH input and output when the log supplies matching session and call identifiers. It cannot infer the exit code of an individual interactive input from the exit code of the SSH process.
 
-[官方 App Server 文档](https://learn.chatgpt.com/docs/app-server)描述了 `item/started`、`item/commandExecution/outputDelta` 和 `item/completed`。已核验本机协议定义。程序能读取已有授权记录器写到 `rollout-*.jsonl` 中的同类 JSON-RPC 通知，支持顶层 `timestamp`。本版本未主动附加到其他客户端的私有连接，未启动额外 App Server，未修改 [Hooks](https://learn.chatgpt.com/docs/hooks)。能看到什么取决于来源实际写出的内容。
+## Slurm over SSH
 
-## 维护与隐私
+Use Windows OpenSSH and an authorized Linux account with Python 3. Verify the host key with the cluster administrator before connecting. Scheduler commands must be available in a noninteractive SSH session. Use an existing OpenSSH alias, key or agent, or save a password in Windows Credential Manager.
 
-- 设置和 SQLite 索引位于 `%LOCALAPPDATA%\CodexMonitor`，分别为 `settings.json`、`index.db`。软件不上传日志、不开公网监听、不加遥测，不采集全局键盘事件。JSONL 解析会跳过聊天消息和推理记录。
-- 索引包含路径、来源、关联标识、偏移、时间以及脱敏后的短命令和输出摘要。长命令和长输出从源文件按偏移重新读取并校验内容。原文件消失、改写或远端断开时会提示只能显示摘要。索引及导出均未加密，应按个人工作数据保管。
-- 常见令牌、密码参数、认证头、私钥块和带口令的 URL 会进行规则脱敏。终端转义序列被去除，回车进度按刷新处理，界面仅渲染文本。自定义凭据、跨事件拆分的秘密、机器名和路径可能仍可识别，分享前请复核截图和导出文件。
-- 清空面板只影响视图。“设置 → 通用 → 重建索引”仅清空监视器的索引表并重新读取已启用来源。增加保留天数时自动按新范围重新读取日志。停用来源不会自动擦除旧索引。原始 Codex 日志始终只读。
-- 目录无效时核对 `sessions` 路径。目录空时检查是否启用了会话记录。没有新事件时确认命令由 Codex 调用，清除筛选并恢复跟随。遇到格式变化时先检查最新文件是否有完整换行、是否为 UTF-8 JSONL。单行超过 64 MiB 可能停止该文件的推进，避免无限内存增长。
-- 一条来源断开不会将对应命令判失败。设置页可区分目录、权限、样本格式、无新事件和连接失败。若出现未处理异常，可查看同目录中的 `diagnostic.txt`，其中只记录异常类型与调用栈。
+Selecting a server starts monitoring. **All jobs** combines the connected servers. Drag the sidebar divider to resize it or double-click to reset it. The square stop button disconnects a server and stops related log following. Jobs keep running on the cluster. A separately enabled SSH session source has its own switch.
 
-## 源码与复现
+![Slurm queue with synthetic jobs](docs/slurm.png)
 
-使用 .NET SDK 8.0.424，目标 `net8.0-windows` 和 `win-x64`。选择 WPF 以直接支持多原生窗口、虚拟列表与每显示器 DPI。SQLite 使用 Windows 系统库，未引入第三方 UI 框架。开发和构建用到的 SDK、运行库、发布任务版本已在 `global.json`、项目文件和 `packages.lock.json` 中指定。
+| View | Data and behavior |
+| --- | --- |
+| Job queue | `squeue` checks your jobs every 30 seconds. Search by ID, name, server, partition, node or pending reason. F5 requests a refresh at most once per 10 seconds. |
+| Job history | `sacct` supplies up to seven days of recent accounting records, normally every two minutes. Stale rows are marked and excluded from live status counts. |
+| Job details | Inspect allocations, limits, elapsed time, exit codes and available `sstat` step statistics. The bar shows the **fraction of the time limit used**. It cannot predict completion. |
+| Compute nodes | `sinfo` refreshes about once a minute while this view is open. Filter by partition and state, sort columns or open the nodes assigned to a job. Some sites expose only [partition GPU capacity](docs/capacity.png). |
+| Login node | CPU, memory and visible NVIDIA GPUs are sampled about every five seconds while this view is open. The app does not log in to each compute node. |
 
-- 双击 `dev.cmd` 开发启动。请先关闭正在运行的正式版，程序按单实例运行。
-- 双击 `build.cmd` 锁定还原并构建自包含发布版。请先退出运行中的成品，以免覆盖时被系统锁住。
-- 双击 `test.cmd` 运行自动测试以及发布版的演示和压力回放。回放写入 `%LOCALAPPDATA%\CodexMonitor\replay`，截图和检测结果写入 `evidence`。修改代码后请先重新构建。
-- 当前目录的 `NuGet.Config` 默认使用本机缓存，首次在干净机器上开发时请先执行 [依赖还原](CONTRIBUTING.md)。迁移开发环境需备齐 SDK 8.0.424、8.0.30 的 win-x64 运行包及 Microsoft.NET.ILLink.Tasks。缺少缓存时可以为锁定还原命令指定受信任的 NuGet 源。使用发布程序无需执行这些开发步骤。
-- [脱敏示例配置](settings.example.json)只供对照。建议在界面配置来源。源代码在 [src](src/)，测试代码在 [tests](tests/)。
+[Job steps](docs/steps.png) · [Assigned nodes](docs/assigned.png) · [Login node](docs/node.png)
+
+![Compute nodes with CPU allocation, load and free memory](docs/compute.png)
+
+Free memory is the operating system reading alongside configured capacity. It can differ from scheduler availability. Step memory peaks refer to the largest reported individual task. History, GPU metrics and memory statistics depend on site configuration.
+
+By default, leaving Slurm disconnects active servers after five minutes. Adjust the delay under **Settings → General** or choose manual disconnection. Saved profiles do not sign in automatically at launch.
+
+## Performance and live logs
+
+**Performance** shows CPU, memory, disk, network and GPU graphs at 1, 2 or 5 second intervals. Network selection favors a physical adapter with a default route. Choose an adapter in the [network detail view](docs/network.png) to inspect a virtual interface. Sampling stops when you leave the page or minimize the main window. A dash indicates missing data.
+
+![Performance overview with synthetic readings](docs/performance.png)
+
+Open **View → Live terminal** to follow a selected command or choose a local file. On a connected server, choose **Follow log** or **Follow output** in job details. The app can look up the job’s output path through `scontrol`. Check the path and start following.
+
+The terminal accepts `.out`, `.log`, `.err`, `.txt`, `.stdout` and `.stderr`. Remote logs must be regular files owned by your account. Tail mode starts with up to 128 KiB and retains 5,000 lines. It handles ordinary rotation, truncation and temporary disconnects. Rewrites that preserve both length and the checked prefix can be missed. PETSc KSP residuals appear on a logarithmic plot of the last 60 samples.
+
+![Live terminal following a synthetic solver log](docs/terminal.png)
+
+## Updates and local data
+
+Open **Settings → About → Check for updates** to query GitHub Releases. There is no scheduled update check. When an update is available, choose **Update and restart**. The app verifies the signed checksum manifest and file hashes before updating the installed or portable copy. Save any settings changes first. Restarting ends current SSH monitoring sessions.
+
+The app stores settings and an unencrypted SQLite index in `%LOCALAPPDATA%\CodexMonitor`. Rebuilding the index leaves Codex logs in place. Uninstalling preserves local settings, index and saved credentials. Review exports and screenshots before sharing. Redaction has limits.
+
+[Privacy and credentials](SECURITY.md) · [Build and test](CONTRIBUTING.md) · [Report an issue](https://github.com/2002WYT/Codex-Monitor/issues)

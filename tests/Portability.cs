@@ -1,5 +1,6 @@
 using CodexMonitor;
 using System.IO;
+using System.Text.Json;
 
 partial class Test
 {
@@ -40,6 +41,19 @@ partial class Test
     }
     static void Portability()
     {
+        const string listing = " NAME              ÉTAT              VERSION\r\n* Ubuntu-22.04      En cours d'exécution    2\r\n  Research Linux    Arrêté                  2\r\n";
+        Check(Linux.ParseList(listing) is [{ Default: true, Running: true }, { Name: "Research Linux", Running: false }], "localized WSL list with spaces");
+        var running = Linux.DecodeList(System.Text.Encoding.Unicode.GetBytes("\ufeffResearch Linux\r\n"));
+        Check(Linux.ParseList(listing, running) is [{ Running: false }, { Running: true }], "running WSL names override localized state without starting a distro");
+        Check(Linux.ParseList(listing, "").All(d => !d.Running), "empty list reports no active distributions");
+        Check(new Options().Language == "en" && Options.RestoreSettings("{}").Language == "en", "English first launch and upgrade defaults");
+        foreach (var (old, key) in new[] { ("执行环境", "environment"), ("主机", "host"), ("项目", "project"), ("会话", "session"), ("总时间线", "timeline") })
+        {
+            var migrated = Options.RestoreSettings(JsonSerializer.Serialize(new { Group = old, Language = "zh-cn" }));
+            var roundtrip = Options.RestoreSettings(JsonSerializer.Serialize(migrated));
+            Check(roundtrip.Group == key && roundtrip.Language == "zh-CN", "retain language and grouping " + key);
+        }
+        Check(Options.RestoreSettings("{\"Language\":\"unsupported\"}").Language == "en", "unknown locale falls back to English");
         var baseDir = Path.Combine(Verification.StressFolder, "portable test 中文");
         var home = Path.Combine(baseDir, ".codex");
         var root = Path.Combine(home, "sessions");

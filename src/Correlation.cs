@@ -37,14 +37,14 @@ public sealed class Job
     public long Revision;
     public string Project => Dir.TrimEnd('/', '\\').Replace('\\', '/').Split('/').Last() is { Length: > 0 } p ? p : "未记录项目";
     public string ShortSession => Session.Length > 8 ? Session[^8..] : Session;
-    public string Mode => Live || Delta && Source == "demo" ? "实时流" : Polled || Delta || !Done ? "日志增量" : "";
+    public string Mode => Live || Delta && Source == "demo" ? L("streaming") : Polled || Delta || !Done ? L("incremental") : "";
     public bool Terminal => Status is Phase.Success or Phase.Failed or Phase.Denied or Phase.Cancelled;
-    public string Title => Status switch { Phase.Sent => "已发起", Phase.Approval => "待批准", Phase.Running => "运行中", Phase.Success => "已完成", Phase.Failed => "失败", Phase.Denied => "已拒绝", Phase.Cancelled => "已取消", _ => "未知" };
-    public string Duration => Unconfirmed ? "—" : Seconds is { } d ? (d < 1 ? $"{d * 1000:0} ms" : $"{d:0.##} s") :
-        Done && Updated > Start ? $"≈{(Updated - Start).TotalSeconds:0.##} s" :
+    public string Title => Status switch { Phase.Sent => L("sent"), Phase.Approval => L("approval"), Phase.Running => L("running"), Phase.Success => L("completed"), Phase.Failed => L("failed"), Phase.Denied => L("rejected"), Phase.Cancelled => L("cancelled"), _ => L("unknown") };
+    public string Duration => Unconfirmed ? "—" : Seconds is { } d ? (d < 1 ? string.Create(Locale.Culture, $"{d * 1000:0} ms") : string.Create(Locale.Culture, $"{d:0.##} s")) :
+        Done && Updated > Start ? string.Create(Locale.Culture, $"≈{(Updated - Start).TotalSeconds:0.##} s") :
         !Done && Status is Phase.Running or Phase.Sent && DateTimeOffset.UtcNow - Updated < TimeSpan.FromHours(1)
-        ? $"≈{Math.Max(0, (DateTimeOffset.UtcNow - Start).TotalSeconds):0} s" : "—";
-    public string Channel => Parts.Any(p => p.Data.Stream is "stderr" or "stdout") ? "分离输出" : "合并输出";
+        ? string.Create(Locale.Culture, $"≈{Math.Max(0, (DateTimeOffset.UtcNow - Start).TotalSeconds):0} s") : "—";
+    public string Channel => Parts.Any(p => p.Data.Stream is "stderr" or "stdout") ? L("separated") : L("merged");
     public Job Snapshot() { var copy = (Job)MemberwiseClone(); copy.Parts = new(Parts); return copy; }
     public Job AsOf(DateTimeOffset now)
     {

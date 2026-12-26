@@ -5,13 +5,20 @@ public static class Program
     public static void Main(string[] args)
     {
         if (AskPass.Handle(args)) return;
-        if (args.FirstOrDefault() == "--apply-update") { Environment.ExitCode = Updates.Apply(args); return; }
+        if (args.FirstOrDefault() == "--apply-update")
+        {
+            Locale.Use(Options.Load().Language);
+            Environment.ExitCode = Updates.Apply(args);
+            return;
+        }
         string test = args.Contains("--check-demo") ? "demo" : args.Contains("--check-real") ? "real" : args.Contains("--check-flow") ? "flow" : "";
         if (args.Contains("--check-stress")) test = "stress";
         if (args.Contains("--check-terminal")) test = "terminal";
         if (args.Contains("--check-save")) test = "save";
         if (args.Contains("--check-restore")) test = "restore";
         if (args.Contains("--check-ui")) test = "ui";
+        if (args.Contains("--check-frames")) test = "frames";
+        if (args.Contains("--check-locales")) test = "locales";
         if (args.Contains("--check-budget")) test = "budget";
         if (args.FirstOrDefault() == "--check-remote-ui") test = "remote-ui";
         if (args.FirstOrDefault() == "--check-update") test = "update";
@@ -38,10 +45,12 @@ public static class Program
         try
         {
             if (test != "budget" || !args.Contains("--compare-hardware")) RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
+            var options = test == "" ? Options.Load() : new Options();
+            Locale.Use(options.Language);
             var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
             Theme();
             if (test == "stress") Verification.Prepare();
-            var main = new Dashboard(test);
+            var main = new Dashboard(test, options);
             main.Loaded += (_, _) => Updates.Finish(args);
             app.Run(main);
         }
@@ -51,7 +60,7 @@ public static class Program
             string safe = DateTime.Now.ToString("s") + " " + ex.GetType().Name + " " + new System.Diagnostics.StackTrace(ex, false);
             File.WriteAllText(Path.Combine(Options.Home, "diagnostic.txt"), safe);
             if (test != "") { File.WriteAllText("check-error.txt", safe); Environment.ExitCode = 1; }
-            else MessageBox.Show("无法继续运行。诊断信息已写入本机 CodexMonitor 数据目录。", "Codex Monitor");
+            else MessageBox.Show(L("fatal"), "Codex Monitor");
         }
     }
     [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool IsIconic(IntPtr hwnd);

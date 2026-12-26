@@ -100,12 +100,13 @@ public sealed record Source
 public record Bounds(double X, double Y, double W, double H, bool Top = false, bool Mini = false, bool Max = false);
 public class Options
 {
+    public string Language { get; set; } = Locale.Default;
     public List<Source> Sources { get; set; } = [new() { Id = "local" }];
     public Dictionary<string, string> Corrections { get; set; } = new();
     public Dictionary<string, int> Fonts { get; set; } = new();
     public Dictionary<string, Bounds> Windows { get; set; } = new();
     public Dictionary<string, double> Ratios { get; set; } = new();
-    public string Group { get; set; } = "执行环境";
+    public string Group { get; set; } = "environment";
     public List<string> Locked { get; set; } = [];
     public int Days { get; set; } = 90;
     public bool AutoWsl { get; set; } = true;
@@ -134,6 +135,7 @@ public class Options
     public static Options RestoreSettings(string text)
     {
         var o = JsonSerializer.Deserialize<Options>(text) ?? new();
+        o.Language = Locale.Normalize(o.Language);
         o.Sources ??= [new() { Id = "local" }];
         var ids = new HashSet<string>();
         o.Sources.RemoveAll(s => s == null || s.Type is not ("Windows" or "WSL" or "SSH") || string.IsNullOrWhiteSpace(s.Id) ||
@@ -150,7 +152,14 @@ public class Options
         o.DisconnectAfter = o.DisconnectAfter is -1 or 0 or 300 or 900 or 1800 ? o.DisconnectAfter : 300;
         o.Days = Math.Clamp(o.Days, 1, 3650);
         o.RecentLimit = Math.Clamp(o.RecentLimit, 0, 1500);
-        o.Group ??= "执行环境";
+        o.Group = o.Group switch
+        {
+            "主机" or "host" => "host",
+            "项目" or "project" => "project",
+            "会话" or "session" => "session",
+            "总时间线" or "timeline" => "timeline",
+            _ => "environment"
+        };
         o.StartPage ??= "monitor";
         return o;
     }

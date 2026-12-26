@@ -29,8 +29,9 @@ SetupIconFile=..\src\monitor.ico
 UninstallDisplayIcon={app}\{#AppExe}
 UninstallDisplayName={#AppTitle}
 WizardStyle=modern dynamic
-LanguageDetectionMethod=uilanguage
-ShowLanguageDialog=auto
+LanguageDetectionMethod=none
+ShowLanguageDialog=yes
+UsePreviousLanguage=no
 OutputDir=..\release
 OutputBaseFilename=CodexMonitor-Setup-{#Release}-win-x64
 Compression=lzma2
@@ -40,8 +41,14 @@ CloseApplications=no
 RestartApplications=no
 
 [Languages]
-Name: "zhcn"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"
 Name: "en"; MessagesFile: "compiler:Default.isl"
+Name: "zhcn"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"
+Name: "zhtw"; MessagesFile: "compiler:Languages\ChineseTraditional.isl"
+Name: "ja"; MessagesFile: "compiler:Languages\Japanese.isl"
+Name: "ko"; MessagesFile: "compiler:Languages\Korean.isl"
+Name: "de"; MessagesFile: "compiler:Languages\German.isl"
+Name: "fr"; MessagesFile: "compiler:Languages\French.isl"
+Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked

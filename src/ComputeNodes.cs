@@ -17,18 +17,18 @@ public sealed record ComputeNode(string Name, string State, int? Allocated, int?
     };
     public string Status => State.ToLowerInvariant() switch
     {
-        "idle" => "空闲",
-        "allocated" or "alloc" => "已分配",
-        "mixed" or "mix" => "混合",
-        "completing" or "comp" => "收尾中",
-        "drained" or "drain" => "已排空",
-        "draining" or "drng" => "排空中",
-        "down" => "离线",
-        "maintenance" or "maint" => "维护中",
-        "reserved" or "resv" => "预留",
-        "fail" or "failed" or "failing" => "故障",
-        "idle~" => "已关机",
-        _ when State.EndsWith('*') => "无响应",
+        "idle" => L("idle"),
+        "allocated" or "alloc" => L("allocated"),
+        "mixed" or "mix" => L("mixed"),
+        "completing" or "comp" => L("finishing"),
+        "drained" or "drain" => L("drained"),
+        "draining" or "drng" => L("draining"),
+        "down" => L("offline"),
+        "maintenance" or "maint" => L("maintenance"),
+        "reserved" or "resv" => L("reserved"),
+        "fail" or "failed" or "failing" => L("fault"),
+        "idle~" => L("poweredOff"),
+        _ when State.EndsWith('*') => L("unresponsive"),
         _ => State
     };
     public string GPU => string.Join("  ", Regex.Matches(Gres, @"(?:^|,)gpu(?::([A-Za-z0-9_.-]+))?:(\d+)(?=[(,]|$)", RegexOptions.IgnoreCase)

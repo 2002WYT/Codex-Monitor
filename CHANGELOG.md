@@ -1,51 +1,58 @@
-# 版本变化
+# Changelog
+
+## 1.6.0
+
+- English is the default. Choose English, Simplified Chinese, Traditional Chinese, Japanese, Korean, German, French or Spanish in **Settings → General → Language**. Open windows update without restarting monitoring. The installer offers the same language choices.
+- Command, output and Slurm job ID copies now retry brief Windows clipboard locks. More recent copy requests supersede pending reads. Copy feedback appears next to the button without shifting the layout.
+- Press Ctrl+C on a selected command to copy it or Ctrl+Shift+C to copy the available output.
+- Rounded app windows in both themes, kept maximized windows flush with the screen and removed the duplicate close control on detached windows.
+- Improved column sizing, long labels, chart values and settings controls on narrow windows. The job details page adapts to the available width.
+- Added an English guide, a [Simplified Chinese guide](README.zh-CN.md) and automatic checks for translation coverage, open windows and clipboard contention.
 
 ## 1.5.1
 
-- 手动检查更新时优先读取 GitHub Releases 的公开最新版链接。在共享网络的匿名 API 配额用尽时也能发现新版本。保留 REST API 作为备用。
-- 对版本跳转做仓库与标签校验。下载和安装继续校验签名及 SHA-256。
+- Manual update checks first use the public latest-release link to avoid exhausting shared anonymous API quotas. The GitHub REST API remains available as a fallback.
+- Validate the redirected repository and version tag. Downloads still require signature and SHA-256 verification.
 
 ## 1.5.0
 
-- 增加“查找 Codex”，支持识别自定义主目录、空目录与常用 Windows 目录。启动页可选监视器、Slurm 作业或本机性能。
-- 修正下拉菜单在第二次点击时重开的行为，支持 Esc 和点击外部关闭。增加深色、浅色、跟随系统与五种强调色。
-- 独立的 Slurm 服务器配置支持带机构后缀的用户名和自定义端口。支持方块停止、全部断开、延迟断开、侧栏搜索和宽度记忆。
-- 计算节点支持筛选、排序和按作业定位，适配标准节点列表与分区 GPU 容量表。仅在登录节点页读取登录节点资源。
-- 新增本机性能页，支持逻辑处理器、内存、卷读写、单网卡收发和 GPU 图表。鼠标悬停时在图内显示历史读数。
-- 使用本地文件变更通知增量读写索引，降低空闲刷新频率。主窗口最小化时暂停本机性能采样。
-- 增加当前用户安装程序、关于页、手动检查更新及带签名校验的应用内升级。
+- Find Codex detects custom home directories, empty directories and common Windows locations. Choose Monitor, Slurm jobs or Performance as the start page.
+- Fixed pickers reopening on the second click. Escape and clicking outside dismiss them. Added light, dark and system themes and five accent colors.
+- Added standalone Slurm server profiles, institutional usernames, custom ports, stop buttons, disconnect timers and a resizable, searchable sidebar.
+- Filter and sort compute nodes, inspect a job’s nodes and read cluster-specific partition GPU capacity tables. Login-node metrics are collected on demand.
+- Added local performance charts for logical processors, memory, volumes, network adapters and GPUs. Inspect historical values inside a plot.
+- Switched to incremental local indexing with file notifications. Performance sampling pauses when the main window is minimized.
+- Added a per-user installer, an About page and manually triggered in-app updates with signed manifests.
 
 ## 1.4.0
 
-- Slurm 查询失败时保留上次结果，标出缓存记录并移出实时计数。作业离队时提前刷新记账。修复同号重排、步骤终态被旧采样覆盖等情况。
-- 支持按排队原因搜索、复制作业号、F5 刷新所选服务器、Esc 返回原列表。单台服务器只显示作业号，跨服务器查看时同时显示主机名。
-- 修复监视行和实时终端在命令状态过期后仍显示运行中的问题。修复正文中的退出码被误认成命令结果，以及并行执行时遗漏标准错误的情况。
-- 修复日志原地重写后新旧内容混合、PETSc 新一轮沿用上轮图形、暂停阅读后无法返回最新命令。批量缓冲密集输出。
-- 在敏感输入提示后持续遮盖分段提交的输入，直到换行。历史日期不合法或搜索未完成时禁用导出。
+- Keep cached Slurm records through outages, exclude stale entries from live counts and refresh accounting after a job leaves the queue. Fixed requeue and step reconciliation.
+- Search by pending reason, copy job IDs, refresh with F5 and return to the previous scope with Esc.
+- Expire stale commands in the monitor and terminal. Improved exit code parsing and parallel stderr handling.
+- Detect same-file rewrites, reset PETSc plots on restart and batch large log bursts. Improved follow behavior while reading.
+- Hide sensitive input across split events. Disable history export while filtering or when dates are invalid.
 
 ## 1.3.0
 
-- 箭头原位展开与收起，第一次点击正文高亮并加下划线，再次点击打开详情。
-- 合并顶部导航，搜索框移到标题栏中央，WSL 与服务器列表归入“视图”。字体和列表设为两页独立偏好。
-- 增加 Slurm 多服务器队列、作业步骤、历史、排队原因、时限、资源分配和可选节点趋势。
-- 增加命令跟随、本地及远端输出文件跟踪、交互 SSH 输入关联和 PETSc 残差趋势。
+- Added inline expansion, first-click selection and second-click details.
+- Moved search to the title bar, grouped WSL and server actions in View and separated font and command list settings.
+- Added multi-server Slurm queues, job steps, history, pending reasons, time limits and allocation details.
+- Added live command output, local and remote file following, interactive SSH correlation and PETSc residual plots.
 
 ## 1.2.0
 
-- 增加“永不自动收起”。可手动打开没有新活动的面板，并一次收起未固定的外部面板。
-- 增加 WSL 快捷入口和可搜索的服务器列表，支持收藏、最近使用、快捷键及独立窗口。
-- 统一应用窗口和可执行程序的多分辨率图标。
-- 新增 Aa 字体面板、全局和独立字号、Ctrl 滚轮调整，并减少缩放过程中需要更新的列表行。
-- 默认采用精简列表，支持切换最新一条、最近 8 条和全部，保留运行中的任务和延迟返回。
+- Added an option to keep panels open indefinitely, manual panels and a command to hide unpinned panels.
+- Added WSL shortcuts, a searchable server list, favorites, recent hosts and detached windows.
+- Unified the multi-resolution app icon and introduced global and per-panel font sizes with Ctrl+wheel support.
+- Added compact list ranges while retaining active commands and newly received results.
 
 ## 1.1.0
 
-- Windows 默认单屏。WSL 与 SSH 根据当前活动自动展开，支持手动收起、固定和分别关闭。
-- 区分会话轮次结束和命令实际退出。补齐旧日志的过期处理，不再把数周前未收到最终轮询的命令统计为当前运行。
-- 精简监视列表，将退出码、会话标识、轮次放入详情。窄窗口优先显示命令与输出。
-- SSH 支持从现有配置选择别名、Windows 凭据管理器、复用单个只读连接和按范围续读。区分登录失败、主机密钥异常和远端目录缺失。
-- 新增活动时效、窗口自动收起、真实远端可选测试和 Windows 持续集成配置。
+- Start with a Windows panel and show WSL and SSH panels on demand. Added pinning, dismissal and individual display preferences.
+- Distinguished turn completion from a confirmed process exit. Old incomplete records no longer count as running indefinitely.
+- Moved exit codes and identifiers to Details to prioritize the command and output.
+- Integrated OpenSSH aliases, Credential Manager and reusable read-only sessions. Improved diagnostics and optional remote tests.
 
 ## 1.0.0
 
-首版支持本地 JSONL 监视、命令关联、环境路由、多窗口、历史检索和导出。
+Initial release with local JSONL monitoring, command correlation, execution routing, multiple windows, history search and export.

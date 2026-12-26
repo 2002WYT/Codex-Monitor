@@ -4,13 +4,16 @@ using System.Windows.Shapes;
 namespace CodexMonitor;
 public static partial class Design
 {
-    internal sealed record AccentChoice(string Key, string Label, string Dark, string DarkTint, string Light, string LightTint);
+    internal sealed record AccentChoice(string Key, string Dark, string DarkTint, string Light, string LightTint)
+    {
+        internal string Label => L(Key);
+    }
     internal static readonly AccentChoice[] Accents = [
-        new("mint","薄荷","#73DAB3","#20392F","#067052","#D9F4EA"),
-        new("sky","湖蓝","#75C6FA","#1B3549","#00689A","#DDEFFC"),
-        new("indigo","靛蓝","#A5ADFF","#2E3152","#464AB7","#E7E8FF"),
-        new("lilac","紫藤","#D4AAFF","#402A53","#7D3FA5","#F1E3FC"),
-        new("rose","玫瑰","#FFA8C9","#4B2A38","#A82B60","#FDE4EF")
+        new("mint","#73DAB3","#20392F","#067052","#D9F4EA"),
+        new("sky","#75C6FA","#1B3549","#00689A","#DDEFFC"),
+        new("indigo","#A5ADFF","#2E3152","#464AB7","#E7E8FF"),
+        new("lilac","#D4AAFF","#402A53","#7D3FA5","#F1E3FC"),
+        new("rose","#FFA8C9","#4B2A38","#A82B60","#FDE4EF")
     ];
     static readonly Dictionary<string, string> daylight = new()
     {
@@ -124,9 +127,9 @@ public sealed partial class Preferences
     void LookPage()
     {
         var head = editor.Add(new DockPanel());
-        head.Add(B("恢复默认", () => { draftMode = "dark"; draftAccent = "mint"; SelectPage(PreferencePage.Look); }), Dock.Right);
-        head.Add(T("外观", 21, Paper, true));
-        editor.Add(T("主题", 15, Paper, true).M(0, 19, 0, 12));
+        head.Add(B(L("defaults"), () => { draftMode = "dark"; draftAccent = "mint"; SelectPage(PreferencePage.Look); }), Dock.Right);
+        head.Add(T(L("appearance"), 21, Paper, true));
+        editor.Add(T(L("theme"), 15, Paper, true).M(0, 19, 0, 12));
         var modes = editor.Add(new UniformGrid { Columns = 3 }.M(-5, 0, -5));
         var modeButtons = new List<(string id, Border frame, TextBlock mark)>();
         var swatches = new List<(string id, Border frame, TextBlock mark)>();
@@ -140,12 +143,12 @@ public sealed partial class Preferences
                 mark.Visibility = on ? Visibility.Visible : Visibility.Hidden;
             }
         }
-        foreach (var (id, name) in new[] { ("dark", "深色"), ("light", "浅色"), ("system", "跟随系统") })
+        foreach (var (id, name) in new[] { ("dark", L("dark")), ("light", L("light")), ("system", L("system")) })
         {
             var button = modes.Add(B(name, () => { draftMode = id; PaintTheme(); }).M(5, 0, 5));
             button.Padding = new(0); button.HorizontalContentAlignment = HorizontalAlignment.Stretch;
             var stack = new StackPanel();
-            var frame = Box(stack, Design.Panel, 7, 8, BorderColor); frame.BorderThickness = new(2);
+            var frame = Box(stack, Design.Panel, 7, 5, BorderColor); frame.Padding = new(4, 10, 4, 10); frame.BorderThickness = new(2);
             var sample = stack.Add(new Grid { Height = 79 });
             // These miniature windows intentionally retain both light and dark swatches.
             SolidColorBrush Raw(string s) => new((Color)ColorConverter.ConvertFromString(s));
@@ -172,14 +175,14 @@ public sealed partial class Preferences
             label.Add(T(name, 14, Paper, true)); button.Content = frame;
             modeButtons.Add((id, frame, mark));
         }
-        editor.Add(T("强调色", 15, Paper, true).M(0, 23, 0, 11));
+        editor.Add(T(L("accent"), 15, Paper, true).M(0, 23, 0, 11));
         var choices = editor.Add(new UniformGrid { Columns = 5 }.M(-4, 0, -4));
         foreach (var a in Accents)
         {
             var button = choices.Add(B(a.Label, () => { draftAccent = a.Key; PaintTheme(); }).M(4, 0, 4));
             button.Padding = new(0); button.HorizontalContentAlignment = HorizontalAlignment.Stretch;
             var stack = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
-            var frame = Box(stack, Design.Panel, 7, 8, BorderColor); frame.BorderThickness = new(2);
+            var frame = Box(stack, Design.Panel, 7, 5, BorderColor); frame.Padding = new(4, 10, 4, 10); frame.BorderThickness = new(2);
             var spot = stack.Add(new Grid { Width = 26, Height = 26 });
             spot.Add(new Ellipse { Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString(a.Dark)) });
             var tick = spot.Add(Icon("\uE73E", 14)); tick.HorizontalAlignment = HorizontalAlignment.Center;

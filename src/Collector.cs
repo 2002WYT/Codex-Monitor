@@ -1,7 +1,11 @@
 using System.Collections.Concurrent;
 namespace CodexMonitor;
 
-public record Health(bool Ok, string Message, int Files = 0, int Events = 0, DateTime? Last = null);
+public record Health(bool Ok, string Message, int Files = 0, int Events = 0, DateTime? Last = null)
+{
+    public string Message { get => Locale.Resolve(message); init => message = value; }
+    readonly string message = Message;
+}
 public sealed class Collector(Source src, ITransport transport, IndexDb db, Correlator state, int days)
 {
     readonly Dictionary<string, Cursor> cursors = new();
@@ -69,7 +73,7 @@ public sealed class Collector(Source src, ITransport transport, IndexDb db, Corr
                     }
                     if (last < prefix)
                     {
-                        if (bytes.Length >= MaxLine) issue = "单条记录超过 64 MiB";
+                        if (bytes.Length >= MaxLine) issue = L("tooLarge");
                         break;
                     }
                     // A cursor is committed in the same transaction as its complete records.
@@ -112,24 +116,24 @@ public sealed class Collector(Source src, ITransport transport, IndexDb db, Corr
                 cursors[f.Path] = cur;
                 if (batch < 8 * Chunk || cur.Offset >= f.Size) sizes[f.Path] = (f.Size, f.Modified);
             }
-            catch (FileNotFoundException) { issue = "日志已轮转，等待重扫"; }
+            catch (FileNotFoundException) { issue = L("rotated"); }
         }
         int recognized = cursors.Values.Sum(c => c.Valid), hits = cursors.Values.Sum(c => c.Hits), bad = cursors.Values.Sum(c => c.Bad);
-        var message = issue ?? (fileCount == 0 ? "目录为空 · 未发现会话" : more ? "正在索引历史" : recognized == 0 && files.Any(x => x.Size > 0) ? "格式不兼容或记录未写完" : hits == 0 ? "尚无命令事件" : changed ? "已更新" : "暂无新事件");
-        if (bad > 0) message += " · " + bad + " 条无法解析";
+        var message = issue ?? (fileCount == 0 ? L("noSession") : more ? L("indexing") : recognized == 0 && files.Any(x => x.Size > 0) ? L("incompatible") : hits == 0 ? L("noEvents") : changed ? L("updated") : L("noNewEvents"));
+        if (bad > 0) message = Locale.Join(message, " · ", L("parseFailed", bad));
         return new(issue == null && !(recognized == 0 && files.Any(f => f.Size > 0)), message, fileCount, hits, lastWrite?.ToLocalTime());
     }
     static Cursor NewCursor(LogFile file) => new() { Session = Path.GetFileNameWithoutExtension(file.Path) };
     public static string Error(Exception ex) => ex switch
     {
-        DirectoryNotFoundException or ArgumentException => "目录错误，请检查路径",
-        SshAuthException => "SSH 登录失败，请核对账号或更新凭据",
-        SshKeyException => "请在终端核验主机密钥",
-        UnauthorizedAccessException => "权限不足",
-        InvalidOperationException when ex.Message == "WSL" => "发行版已停止或不可用",
-        NotSupportedException => "远端缺少 python3",
-        JsonException => "返回格式不兼容",
-        _ => "连接或读取失败"
+        DirectoryNotFoundException or ArgumentException => L("invalidPath"),
+        SshAuthException => L("authFailed"),
+        SshKeyException => L("hostKey"),
+        UnauthorizedAccessException => L("denied"),
+        InvalidOperationException when ex.Message == "WSL" => L("distroDown"),
+        NotSupportedException => L("noPython"),
+        JsonException => L("badReply"),
+        _ => L("readFailed")
     };
     public async Task Follow(CancellationToken ct)
     {
@@ -179,18 +183,18 @@ public sealed class Collector(Source src, ITransport transport, IndexDb db, Corr
                         updates.Clear(); needReconcile = false;
                     }
                     var h = await Scan(ct, modified); Report?.Invoke(h); retry = 0;
-                    if (h.Message.StartsWith("正在索引")) { lock (updates) needReconcile = true; delay = local ? 20 : 150; }
+                    if (Locale.Is(h.Message, "indexing")) { lock (updates) needReconcile = true; delay = local ? 20 : 150; }
                 }
                 catch (Exception ex) when (!ct.IsCancellationRequested)
                 {
                     lock (updates) needReconcile = true;
                     if (ex is SshAuthException or SshKeyException)
                     {
-                        Report?.Invoke(new(false, Error(ex) + " · 请重新保存设置"));
+                        Report?.Invoke(new(false, Locale.Join(Error(ex), " · ", L("resave"))));
                         return;
                     }
                     retry = Math.Min(7, retry + 1); delay = Math.Min(120000, 1000 << retry);
-                    Report?.Invoke(new(false, Error(ex) + " · " + delay / 1000 + " 秒后重试"));
+                    Report?.Invoke(new(false, Locale.Join(Error(ex), " · ", L("retry", delay / 1000))));
                 }
                 if (await signal.WaitAsync(delay, ct)) await Task.Delay(120, ct);
             }
@@ -218,7 +222,7 @@ public sealed class Engine
     public void Start(Options options, string dbPath)
     {
         var sources = options.Sources.Where(s => s.Enabled).ToDictionary(s => s.Id);
-        foreach (var s in sources.Values) { readers[s.Id] = Open(s); Health[s.Id] = new(false, "检查中"); }
+        foreach (var s in sources.Values) { readers[s.Id] = Open(s); Health[s.Id] = new(false, L("checkPending")); }
         var token = cts.Token;
         workers.Add(Task.Run(async () =>
         {
@@ -234,11 +238,11 @@ public sealed class Engine
                 }, token)));
             }
             catch (OperationCanceledException) { }
-            catch (Exception) { Health["index"] = new(false, "索引异常 · 请清理缓存"); }
+            catch (Exception) { Health["index"] = new(false, L("indexIssue")); }
         }));
     }
     public Task<Payload> Load(Job j) => Task.Run(() => j.Load(l => readers[j.Source].Read(l.Path, l.Position, l.Size, cts.Token)));
-    public Task Trim(int days) => Task.Run(() => { try { if (!cts.IsCancellationRequested) db?.Purge(days); State.Trim(days); } catch (IOException) { Health["index"] = new(false, "保留策略暂时未执行"); } });
+    public Task Trim(int days) => Task.Run(() => { try { if (!cts.IsCancellationRequested) db?.Purge(days); State.Trim(days); } catch (IOException) { Health["index"] = new(false, L("retentionFailed")); } });
     public async Task Stop()
     {
         Notify = null; cts.Cancel();

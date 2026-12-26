@@ -13,10 +13,15 @@
     <EnableCompressionInSingleFile>false</EnableCompressionInSingleFile>
     <ApplicationIcon>monitor.ico</ApplicationIcon>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
-    <Version>1.5.1</Version>
+    <Version>1.6.0</Version>
     <Product>Codex Monitor</Product>
     <Description>Read-only desktop monitor for local, WSL and SSH Codex execution logs</Description>
     <AssemblyName>CodexMonitor</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Locales\*.json" WithCulture="false">
+      <LogicalName>CodexMonitor.Locales.%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
 </Project>

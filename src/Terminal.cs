@@ -64,19 +64,19 @@ public sealed class Terminal : FrameWindow
     internal int LineCount => lines.Count;
     internal int Points => points.Count;
     internal void WatchFile(string file) { path.Text = file; StartFile(); path.Text = Path.GetFileName(file); }
-    public Terminal(Dashboard owner, Source? source, string id, Job? job = null) : base("实时终端", 960, 690)
+    public Terminal(Dashboard owner, Source? source, string id, Job? job = null) : base(L("terminalLive"), 960, 690)
     {
         main = owner; remote = source; Owner = owner; WindowStartupLocation = WindowStartupLocation.CenterOwner; MinWidth = 610;
-        Brand(main.DemoMode ? "演示 · 实时终端" : "实时终端");
-        pause = Right.Add(B("暂停跟随", Toggle, "\uE769"));
-        Right.Add(B("跳到最新", () => { following = false; Toggle(); }, "\uE74B"));
+        Brand(main.DemoMode ? L("demoTerminal") : L("terminalLive"));
+        pause = Right.Add(B(L("pauseTail"), Toggle, "\uE769"));
+        Right.Add(B(L("jump"), () => { following = false; Toggle(); }, "\uE74B"));
         var tools = Root.Add(new DockPanel().M(17, 6, 17, 14), Dock.Top);
-        play = tools.Add(B("开始跟踪", () => { if (reading != null) Stop(); else StartFile(); }, "\uE768", active: true).M(10), Dock.Right);
-        tools.Add(T(job != null ? job.Route.Host : source?.Host ?? "本地文件", 14, Blue, true).M(0, 0, 12)).MaxWidth = 190;
+        play = tools.Add(B(L("startTail"), () => { if (reading != null) Stop(); else StartFile(); }, "\uE768", active: true).M(10), Dock.Right);
+        tools.Add(T(job != null ? Locale.RouteLabel(job.Route.Host) : source?.Host ?? L("localFile"), 14, Blue, true).M(0, 0, 12)).MaxWidth = 190;
         if (job == null)
         {
-            if (source == null) tools.Add(B("选择文件", Browse, "\uE8B7").M(8), Dock.Right);
-            else path.ToolTip = "输入本人拥有的 .out、.log、.err、.txt、.stdout 或 .stderr 文件的绝对路径";
+            if (source == null) tools.Add(B(L("pickFile"), Browse, "\uE8B7").M(8), Dock.Right);
+            else path.ToolTip = L("absolutePath");
             tools.Add(path);
             path.KeyDown += (_, e) => { if (e.Key == Key.Enter && reading == null) StartFile(); };
         }
@@ -85,7 +85,7 @@ public sealed class Terminal : FrameWindow
             play.Visibility = Visibility.Collapsed;
             if (job.Route.Interactive)
             {
-                historyMenu = tools.Add(B("可见输入", Inputs, "\uE81C"), Dock.Right);
+                historyMenu = tools.Add(B(L("visibleInput"), Inputs, "\uE81C"), Dock.Right);
                 historyMenu.IsEnabled = false;
             }
             tools.Add(T(job.Command, 14, Paper, false, true));
@@ -110,13 +110,13 @@ public sealed class Terminal : FrameWindow
         {
             if (job != null) { await WatchJob(job); return; }
             if (source == null || id == "") { status.Text = ""; return; }
-            status.Text = "正在获取作业输出路径…";
+            status.Text = L("fetchingPath");
             play.IsEnabled = false;
             using var lookup = reading = new CancellationTokenSource();
             using var link = new Remote(source);
             try { var found = await link.JobOutput(id, lookup.Token); if (!lookup.IsCancellationRequested) { path.Text = found; status.Text = ""; } }
             catch (Exception) when (lookup.IsCancellationRequested) { }
-            catch { path.Text = "~/slurm-" + id + ".out"; status.Text = "调度器未返回路径，请填写实际输出文件。"; }
+            catch { path.Text = "~/slurm-" + id + ".out"; status.Text = L("noPath"); }
             if (reading == lookup) reading = null;
             play.IsEnabled = true;
         };
@@ -136,12 +136,12 @@ public sealed class Terminal : FrameWindow
     }
     void Browse()
     {
-        var dialog = new OpenFileDialog { Filter = "终端日志|*.log;*.out;*.err;*.txt;*.stdout;*.stderr" };
+        var dialog = new OpenFileDialog { Filter = L("logFile") + "|*.log;*.out;*.err;*.txt;*.stdout;*.stderr" };
         if (dialog.ShowDialog(this) == true) { Stop(); path.Text = dialog.FileName; StartFile(); }
     }
     void Toggle()
     {
-        following = !following; pause.Content = following ? "暂停跟随" : "继续跟随"; Active(pause, !following);
+        following = !following; pause.Content = following ? L("pauseTail") : L("resumeFollow"); Active(pause, !following);
         Follow();
     }
     void Follow() { if (following && lines.Count > 0) Dispatcher.InvokeAsync(() => Find<ScrollViewer>(log)?.ScrollToBottom(), DispatcherPriority.Loaded); }
@@ -155,14 +155,14 @@ public sealed class Terminal : FrameWindow
         var chunks = text.Split('\n');
         for (int i = 0; i < chunks.Length - 1; i++)
         {
-            if (chunks[i].Contains("-----BEGIN ") && chunks[i].Contains("PRIVATE KEY-----")) { privateBlock = true; pending.Add("[私钥已隐藏]"); }
+            if (chunks[i].Contains("-----BEGIN ") && chunks[i].Contains("PRIVATE KEY-----")) { privateBlock = true; pending.Add(L("hiddenKey")); }
             if (privateBlock)
             {
                 if (chunks[i].Contains("-----END ") && chunks[i].Contains("PRIVATE KEY-----")) privateBlock = false;
                 continue;
             }
             var cleaned = Privacy.Clean(chunks[i].TrimEnd('\r'));
-            pending.Add(cleaned);
+            pending.Add(Locale.DisplayLog(cleaned));
             if (Residuals.Read(cleaned) is { } p)
             {
                 if (points.Count > 0 && p.Iter <= points[^1].Iter) points.Clear();
@@ -173,7 +173,7 @@ public sealed class Terminal : FrameWindow
         if (partial)
         {
             if (unfinished.Length > 131072) unfinished = unfinished[^131072..];
-            pending.Add(privateBlock ? "" : Privacy.Clean(unfinished.TrimEnd('\r')));
+            pending.Add(privateBlock ? "" : Locale.DisplayLog(Privacy.Clean(unfinished.TrimEnd('\r'))));
         }
         lines.Push(pending);
         if (points.Count < 2) chart.Visibility = Visibility.Collapsed;
@@ -182,7 +182,7 @@ public sealed class Terminal : FrameWindow
             chart.Visibility = Visibility.Visible;
             var last = points[^1]; var values = points.TakeLast(60).Select(x => Math.Log10(Math.Max(x.Norm, 1e-300))).ToArray();
             var lo = values.Min(); var hi = values.Max();
-            legend.Text = $"PETSc   第 {last.Iter} 次迭代      残差 {last.Norm:E3}      对数刻度   {lo:0.0} 至 {hi:0.0}";
+            legend.Text = L("petsc", last.Iter, last.Norm, lo, hi);
             trend.Plot(values.Select(v => (double?)(hi == lo ? 50 : (v - lo) / (hi - lo) * 100)));
         }
         Follow();
@@ -209,31 +209,31 @@ public sealed class Terminal : FrameWindow
                     var text = result.Parts.Any(p => p.Stream == "stdin") ? string.Concat(result.Parts.Select(p => p.Stream == "stdin" ? "\n❯ " + p.Text : p.Text)) : result.Text;
                     if (!text.StartsWith(seen, StringComparison.Ordinal)) { Reset(); seen = ""; }
                     Append(text[seen.Length..]); seen = text; revision = next.Revision; unconfirmed = next.Unconfirmed;
-                    status.Text = next.Title + (result.Incomplete ? "    部分内容不可读取" : text.Length == 0 && !next.Done ? "    等待源端写入输出" : "");
+                    status.Text = Locale.Join(next.Title, result.Incomplete || text.Length == 0 && !next.Done ? "    " : "", result.Incomplete ? L("partial") : text.Length == 0 && !next.Done ? L("waitingWrite") : "");
                 }
                 if (next.Done && !next.Unconfirmed) break;
                 await Task.Delay(300, cts.Token);
             }
         }
         catch (OperationCanceledException) { }
-        catch { status.Text = "暂时无法读取该命令的输出。"; }
+        catch { status.Text = L("unreadableOutput"); }
         finally { if (reading == cts) reading = null; }
     }
     internal void DisconnectServer(string name)
     {
         if (remote == null || !name.Equals(remote.ServerName, StringComparison.OrdinalIgnoreCase)) return;
-        Stop(); status.Text = "SSH 已断开";
+        Stop(); status.Text = L("sshDisconnected");
     }
     void Stop()
     {
-        reading?.Cancel(); reading = null; path.IsEnabled = true; play.Content = "开始跟踪"; status.Text = "已停止跟踪";
+        reading?.Cancel(); reading = null; path.IsEnabled = true; play.Content = L("startTail"); status.Text = L("tailStopped");
     }
     async void StartFile()
     {
         string file = path.Text.Trim();
-        if (file == "" || !Regex.IsMatch(file, @"(?i)\.(?:out|log|err|txt|stdout|stderr)$")) { status.Text = "请选择 .out、.log、.err、.txt、.stdout 或 .stderr 文件。"; return; }
+        if (file == "" || !Regex.IsMatch(file, @"(?i)\.(?:out|log|err|txt|stdout|stderr)$")) { status.Text = L("invalidFile"); return; }
         Reset(); using var cts = reading = new CancellationTokenSource(); var ct = cts.Token;
-        play.Content = "停止跟踪"; path.IsEnabled = false;
+        play.Content = L("stopTail"); path.IsEnabled = false;
         string mark = ""; long offset = 0; byte[] guard = []; var decoder = Encoding.UTF8.GetDecoder();
         using var link = remote == null ? null : new Remote(remote);
         try
@@ -287,23 +287,23 @@ public sealed class Terminal : FrameWindow
                         var count = decoder.GetChars(data, 0, data.Length, output, 0, false);
                         Append(new string(output, 0, count));
                     }
-                    status.Text = $"跟踪中    {lines.Count:N0} 行    {DateTime.Now:HH:mm:ss}";
+                    status.Text = L("following", lines.Count, DateTime.Now);
                     await Task.Delay(offset < size ? 20 : remote == null ? 250 : 1000, ct);
                 }
                 catch (Exception error) when (error is DirectoryNotFoundException or FileNotFoundException)
                 {
-                    if (reading == cts) status.Text = "等待输出文件创建…";
+                    if (reading == cts) status.Text = L("waitingCreation");
                     await Task.Delay(remote == null ? 1500 : 5000, ct);
                 }
                 catch (IOException error) when (error is not SshAuthException and not SshKeyException)
                 {
-                    if (reading == cts) status.Text = "读取中断，10 秒后从上次位置继续";
+                    if (reading == cts) status.Text = L("readInterrupted");
                     await Task.Delay(10000, ct);
                 }
             }
         }
         catch (OperationCanceledException) { }
-        catch (Exception ex) { if (reading == cts) { Stop(); status.Text = ex is FileNotFoundException ? "输出文件尚未创建" : Collector.Error(ex); } }
+        catch (Exception ex) { if (reading == cts) { Stop(); status.Text = ex is FileNotFoundException ? L("noOutputFile") : Collector.Error(ex); } }
         finally { if (reading == cts) Stop(); }
     }
 }

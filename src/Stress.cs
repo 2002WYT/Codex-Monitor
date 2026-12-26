@@ -69,7 +69,7 @@ public static partial class Verification
             await Wait(() => pane.Rows.Last().Job.Preview.EndsWith(text));
             await w.Dispatcher.InvokeAsync(() => pane.List.UpdateLayout(), DispatcherPriority.ContextIdle);
             var row = (FrameworkElement?)pane.List.ItemContainerGenerator.ContainerFromIndex(pane.Rows.Count - 1);
-            if (row == null || !row.IsVisible || !VisualText(row).Contains(text.Trim()) || i > 1 && pane.Rows.Last().Job.Mode != "实时流") throw new Exception("delta was not displayed");
+            if (row == null || !row.IsVisible || !VisualText(row).Contains(text.Trim()) || i > 1 && pane.Rows.Last().Job.Mode != L("streaming")) throw new Exception("delta was not displayed");
             logs.Add($"visible before completion: {i} / 6, file append to sampled visual {sw.ElapsedMilliseconds - before} ms");
         }
         string final = string.Concat(Enumerable.Range(1, 6).Select(i => $"delta {i}\n"));

@@ -15,7 +15,7 @@ internal sealed class StopAction : Button
         FontFamily = Sans; FontSize = 14;
         Padding = new(8, 5, 8, 5); MinHeight = 32; VerticalAlignment = VerticalAlignment.Center;
         ToolTip = hint;
-        AutomationProperties.SetName(this, label != "" ? label : hint ?? "断开连接");
+        AutomationProperties.SetName(this, label != "" ? label : hint ?? L("disconnect"));
         var row = H();
         var glyph = row.Add(new Grid { Width = 20, Height = 20, RenderTransformOrigin = new(.5, .5), RenderTransform = scale, SnapsToDevicePixels = false });
         fill = glyph.Add(new Ellipse { Fill = C(Pink), Opacity = 0 });

@@ -20,7 +20,8 @@ public sealed partial class ResourcesView : Grid, IDisposable
     readonly Dictionary<string, MachineWatch> servers = new(StringComparer.OrdinalIgnoreCase);
     readonly StackPanel sources = new();
     readonly DockPanel page = new();
-    readonly TextBlock title = T("Slurm 作业", 19, Paper, true), summary = T("", 13, Muted);
+    readonly WrapPanel modes;
+    readonly TextBlock title = T(L("slurm"), 19, Paper, true), summary = T("", 13, Muted);
     readonly Button connect, back, disconnect, work, node, compute, refresh, remoteOutput;
     readonly ComputeView inventory = new();
     bool computeView;
@@ -32,7 +33,7 @@ public sealed partial class ResourcesView : Grid, IDisposable
     readonly List<Button> filters = [];
     readonly StackPanel empty = new() { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
     readonly TextBlock emptyTitle = T("", 17, Paper, true), emptyHint = T("", 14, Muted);
-    readonly MetricTile cpu = new("CPU", Mint), ram = new("内存", Blue), gpu = new("GPU", Amber);
+    readonly MetricTile cpu = new("CPU", Mint), ram = new(L("memory"), Blue), gpu = new("GPU", Amber);
     readonly Grid plots = new();
     readonly ScrollViewer info = new() { VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
     readonly StackPanel sheet = new();
@@ -52,32 +53,35 @@ public sealed partial class ResourcesView : Grid, IDisposable
         (connect, disconnectAll) = BuildSidebar();
         var main = this.Add(Box(page, Design.Panel, 8, 0, BorderColor)); Grid.SetColumn(main, 2);
         var heading = page.Add(new DockPanel { Height = 50 }.M(14, 3, 12), Dock.Top);
-        disconnect = heading.Add(StopButton("断开连接", Disconnect, "停止采样及关联日志跟踪"), Dock.Right);
-        refresh = heading.Add(B("", RefreshSelected, "\uE72C", "刷新作业与历史 (F5)，查询最短间隔 10 秒"), Dock.Right);
-        remoteOutput = heading.Add(B("跟踪日志", () =>
+        disconnect = heading.Add(StopButton(L("disconnect"), Disconnect, L("stopMonitoring")), Dock.Right);
+        refresh = heading.Add(B("", RefreshSelected, "\uE72C", L("refreshJobs")), Dock.Right);
+        remoteOutput = heading.Add(B(L("followLogs"), () =>
         {
             if (selected != null && hosts.TryGetValue(selected.Name, out var source)) app.OpenTerminalFor(source, "");
         }, "\uE756"), Dock.Right);
-        back = heading.Add(B("返回", Back, "\uE72B").M(0, 0, 6));
+        back = heading.Add(B(L("back"), Back, "\uE72B").M(0, 0, 6));
         heading.Add(title.M(3));
-        var mode = page.Add(new DockPanel().M(16, 0, 15, 12), Dock.Top);
-        work = mode.Add(B("作业队列", () => { nodeView = false; ChangeInventory(false); Back(); }));
-        compute = mode.Add(B("计算节点", () => ChangeInventory(true)).M(6));
-        node = mode.Add(B("登录节点", () => { nodeView = true; ChangeInventory(false); Back(); }).M(6));
-        mode.Add(summary.M(12)).HorizontalAlignment = HorizontalAlignment.Right;
+        page.Add(summary.M(16, 0, 16, 10), Dock.Top).HorizontalAlignment = HorizontalAlignment.Right;
+        var mode = page.Add(new WrapPanel().M(16, 0, 15, 10), Dock.Top);
+        work = mode.Add(B(L("queue"), () => { nodeView = false; ChangeInventory(false); Back(); }));
+        compute = mode.Add(B(L("compute"), () => ChangeInventory(true)).M(6));
+        node = mode.Add(B(L("login"), () => { nodeView = true; ChangeInventory(false); Back(); }).M(6));
+        modes = mode;
         page.Add(Box(null, BorderColor, 0), Dock.Top).Height = 1;
         content.Background = C(Design.Panel); page.Add(content);
         var segments = queuePage.Add(new WrapPanel().M(12, 10, 8, 10), Dock.Top);
         foreach (var name in new[] { "全部", "运行中", "排队中", "已结束", "异常" })
         {
-            var b = segments.Add(B(name, () => { category = name; Draw(); }).M(0, 0, 4));
+            var b = segments.Add(B(Locale.BuiltIn(name), () => { category = name; Draw(); }).M(0, 0, 4));
             b.Tag = name; filters.Add(b);
         }
         var column = AllocationLine.Layout();
-        string[] captions = ["作业名称 / ID", "状态", "分区", "用时 / 时限", "节点或原因"];
+        string[] captions = [L("jobName"), L("status"), L("partition"), L("elapsed"), L("reason")];
         for (int i = 0; i < captions.Length; i++)
         {
-            var label = column.Add(T(captions[i], 13, Muted)); Grid.SetColumn(label, i);
+            var label = column.Add(T(captions[i], 13, Muted).M(0, 0, 5));
+            label.TextWrapping = TextWrapping.Wrap; label.TextTrimming = TextTrimming.None;
+            Grid.SetColumn(label, i);
         }
         var header = queuePage.Add(Box(column, "#1E2126", 0, 0).M(0), Dock.Top); header.Padding = new(20, 10, 28, 10);
         queuePage.Add(detailStatus.M(18, 9, 16, 12), Dock.Bottom);
@@ -149,7 +153,7 @@ public sealed partial class ResourcesView : Grid, IDisposable
     {
         if (app.DemoMode || !refresh.IsEnabled || selected == null) return;
         selected.Refresh(true);
-        summary.Text = "正在刷新…";
+        summary.Text = L("refreshing");
         refresh.IsEnabled = false;
     }
     void Select(MachineWatch? server)
@@ -199,12 +203,22 @@ public sealed partial class ResourcesView : Grid, IDisposable
         nodeView = false; RebuildSources(); info.ScrollToTop(); Draw();
     }
     void Display(UIElement child) { if (content.Child != child) content.Child = child; }
+    internal void LanguageChanged()
+    {
+        if (!started) return;
+        sidebarKey = "";
+        RebuildSources();
+        Locale.Translate(queuePage);
+        Locale.Translate(view);
+        inventory.LanguageChanged();
+        Draw();
+    }
     void Draw()
     {
         bool detail = jobId != "";
         SyncSampling();
         var cancel = selected is { Last: null, Disconnected: false };
-        var action = cancel ? "取消连接" : selected?.Disconnected == true ? "停止重试" : "断开连接";
+        var action = cancel ? L("cancelConnection") : selected?.Disconnected == true ? L("stopRetry") : L("disconnect");
         if (disconnect.Tag is TextBlock caption && caption.Text != action)
         {
             caption.Text = action;
@@ -215,14 +229,16 @@ public sealed partial class ResourcesView : Grid, IDisposable
         disconnect.Visibility = refresh.Visibility = selected != null && !app.DemoMode ? Visibility.Visible : Visibility.Collapsed;
         remoteOutput.Visibility = selected != null && !selected.Local && !app.DemoMode && !detail ? Visibility.Visible : Visibility.Collapsed;
         compute.Visibility = node.Visibility = work.Visibility = selected != null && !selected.Local && !detail ? Visibility.Visible : Visibility.Collapsed;
+        modes.Visibility = work.Visibility;
         Active(work, !nodeView && !computeView); Active(node, nodeView); Active(compute, computeView);
         var sample = selected?.Last;
-        title.Text = detail ? "作业 " + jobId + (computeView ? " · 计算节点" : "") : selected == null ? "我的 Slurm 作业" : selected.Local ? "本机资源" : selected.Name;
+        title.Text = detail ? (computeView ? L("computeTitle", L("job", jobId)) : L("job", jobId)) : selected == null ? L("myJobs") : selected.Local ? L("localResources") : selected.Name;
         static string When(DateTimeOffset? t) => t?.LocalDateTime.ToString(t.Value.LocalDateTime.Date == DateTime.Today ? "HH:mm:ss" : "MM-dd HH:mm") ?? "";
         bool warning = selected?.Disconnected == true || !nodeView && sample != null && sample.Scheduler != "已更新";
-        summary.Text = app.DemoMode ? "" : selected == null ? "最近 7 天" : selected.Disconnected ? selected.Message :
-            sample == null ? "正在连接…" : nodeView ? "采样于 " + selected.Message :
-            sample.QueueTime == null ? sample.Scheduler : (warning ? "上次队列 " : "队列更新 ") + When(sample.QueueTime);
+        summary.Text = app.DemoMode ? "" : selected == null ? L("lastWeek") : selected.Disconnected ? selected.Message :
+            sample == null ? L("connectingNow") : nodeView ? L("sampled", selected.Message) :
+            sample.QueueTime == null ? Locale.BuiltIn(sample.Scheduler) : L(warning ? "previousQueue" : "queueTime", When(sample.QueueTime));
+        summary.Visibility = string.IsNullOrEmpty(summary.Text) ? Visibility.Collapsed : Visibility.Visible;
         summary.ToolTip = summary.Text; summary.Foreground = C(warning ? Amber : Muted);
         if (computeView && selected != null)
         {
@@ -230,8 +246,9 @@ public sealed partial class ResourcesView : Grid, IDisposable
             var snapshot = selected.Inventory;
             if (!selected.Disconnected)
             {
-                summary.Text = app.DemoMode ? "" : snapshot?.At is { } at ? "更新 " + When(at) : "";
+                summary.Text = app.DemoMode ? "" : snapshot?.At is { } at ? L("updatedAt", When(at)) : "";
                 summary.ToolTip = summary.Text;
+                summary.Visibility = summary.Text == "" ? Visibility.Collapsed : Visibility.Visible;
             }
             inventory.Show(selected.Name, snapshot, nodeFilter, jobId, assignment, selected.Disconnected ? selected.Message : "");
             return;
@@ -255,7 +272,7 @@ public sealed partial class ResourcesView : Grid, IDisposable
         foreach (var b in filters)
         {
             var tab = (string)b.Tag;
-            b.Content = tab + "  " + entries.Count(r => r.Matches(tab)); Active(b, tab == category);
+            b.Content = Locale.BuiltIn(tab) + "  " + entries.Count(r => r.Matches(tab)); Active(b, tab == category);
         }
         var shown = entries.Where(r => r.Matches(category)).ToList();
         var old = savedOffset ?? Find<ScrollViewer>(queue)?.VerticalOffset ?? 0;
@@ -265,24 +282,24 @@ public sealed partial class ResourcesView : Grid, IDisposable
         if (previous != null) queue.SelectedItem = shown.FirstOrDefault(r => r.Server == previous.Server && r.Job.Id == previous.Job.Id);
         Find<ScrollViewer>(queue)?.ScrollToVerticalOffset(old);
         empty.Visibility = shown.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        emptyTitle.Text = set.Length == 0 ? "选择一台 Slurm 服务器" : set.All(s => s.Disconnected) ? "连接已中断" : set.All(s => s.Last == null) ? "正在获取队列…" : entries.Count > 0 || filter != "" ? "没有符合条件的作业" : "当前没有可显示的作业";
+        emptyTitle.Text = set.Length == 0 ? L("selectServer") : set.All(s => s.Disconnected) ? L("lost") : set.All(s => s.Last == null) ? L("fetching") : entries.Count > 0 || filter != "" ? L("noMatchJobs") : L("noJobs");
         emptyHint.Text = set.Length == 0 ? "" : string.Join("  ", set.Select(s => s.Disconnected ? s.Message : s.Last is { } m ?
-            m.Scheduler != "已更新" ? m.Scheduler : m.Accounting != "已更新" ? m.Accounting : "" : "").Distinct());
+            m.Scheduler != "已更新" ? Locale.BuiltIn(m.Scheduler) : m.Accounting != "已更新" ? Locale.BuiltIn(m.Accounting) : "" : "").Distinct());
         if (shown.Count == 0 && entries.Count > 0) emptyHint.Text = "";
         IEnumerable<string> Issues(MachineWatch s)
         {
             if (s.Disconnected) { yield return s.Message; yield break; }
             if (s.Last is not { } m) yield break;
-            if (m.Scheduler != "已更新") yield return m.Scheduler;
-            if (m.Accounting != "已更新") yield return m.Accounting;
+            if (m.Scheduler != "已更新") yield return Locale.BuiltIn(m.Scheduler);
+            if (m.Accounting != "已更新") yield return Locale.BuiltIn(m.Accounting);
         }
         var warnings = set.SelectMany(s => Issues(s).Select(issue => (selected == null ? s.Name + " · " : "") + issue)).ToArray();
         bool cached = entries.Any(r => r.Stale);
         if (shown.Count == 0 && warnings.Length > 0 && entries.Count == 0 && filter == "" && !set.All(s => s.Disconnected))
-            emptyTitle.Text = "作业数据不完整";
-        if (shown.Count == 0 && cached && category != "全部") emptyHint.Text = "请在「全部」中查看上次记录，或刷新队列。";
-        detailStatus.Text = warnings.Length > 0 ? string.Join("    ", warnings) + (cached ? "    上次记录不计入状态筛选" : "") :
-            app.DemoMode || set.Length == 0 ? "" : sample?.AccountTime is { } stamp ? "历史更新 " + When(stamp) : "";
+            emptyTitle.Text = L("incompleteJobs");
+        if (shown.Count == 0 && cached && category != "全部") emptyHint.Text = L("seeAll");
+        detailStatus.Text = warnings.Length > 0 ? string.Join("    ", warnings) + (cached ? "    " + L("unconfirmedHint") : "") :
+            app.DemoMode || set.Length == 0 ? "" : sample?.AccountTime is { } stamp ? L("historyTime", When(stamp)) : "";
         detailStatus.Visibility = detailStatus.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         detailStatus.ToolTip = detailStatus.Text;
         detailStatus.Foreground = C(warnings.Length > 0 ? Amber : Muted);
@@ -292,31 +309,31 @@ public sealed partial class ResourcesView : Grid, IDisposable
     void DrawMetrics(MachineWatch host)
     {
         var sample = host.Last is { Total: > 0 } m ? m : null;
-        cpu.Show(Percent(sample?.Cpu), sample == null ? "等待采样" : sample.Cores + " 个逻辑处理器", host.History.Where(h => h.Total > 0).Select(h => h.Cpu));
-        ram.Show(sample == null ? "—" : Memory(sample.Used), sample == null ? "" : $"共 {Memory(sample.Total)}", host.History.Where(h => h.Total > 0).Select(h => h.Total == 0 ? (double?)null : 100d * h.Used / h.Total));
+        cpu.Show(Percent(sample?.Cpu), sample == null ? L("awaitingSample") : L("threads", sample.Cores), host.History.Where(h => h.Total > 0).Select(h => h.Cpu));
+        ram.Show(sample == null ? "—" : Memory(sample.Used), sample == null ? "" : L("total", Memory(sample.Total)), host.History.Where(h => h.Total > 0).Select(h => h.Total == 0 ? (double?)null : 100d * h.Used / h.Total));
         var cards = sample?.Devices ?? [];
-        gpu.Show(Percent(cards.Max(g => g.Busy)), cards.Length == 0 ? "没有可见的 GPU" : cards.Length + " 块设备 · 最高负载", host.History.Where(h => h.Total > 0).Select(h => h.Devices.Max(g => g.Busy)));
+        gpu.Show(Percent(cards.Max(g => g.Busy)), cards.Length == 0 ? L("noGpu") : L("devices", cards.Length), host.History.Where(h => h.Total > 0).Select(h => h.Devices.Max(g => g.Busy)));
         devices.Children.Clear();
         for (int i = 0; i < cards.Length; i++)
         {
             var d = cards[i];
             devices.Add(T($"GPU {i}   {d.Name}", 16, Paper, true));
-            devices.Add(T($"利用率  {Percent(d.Busy)}       显存  {Memory(d.Used)} / {Memory(d.Total)}       温度  {(d.Temperature == null ? "—" : d.Temperature.Value.ToString("0.#") + " °C")}", 14, Muted).M(0, 9, 0, 19)).TextWrapping = TextWrapping.Wrap;
+            devices.Add(T(L("gpuStats", Percent(d.Busy), Memory(d.Used), Memory(d.Total), (d.Temperature == null ? "—" : d.Temperature.Value.ToString("0.#", Locale.Culture) + " °C")), 14, Muted).M(0, 9, 0, 19)).TextWrapping = TextWrapping.Wrap;
         }
     }
     void DrawJob(BatchJob? job, MachineSample? sample)
     {
         sheet.Children.Clear(); sheet.Margin = new(20, 16, 20, 24);
-        if (job == null) { sheet.Add(T("队列正在更新，请返回列表查看最新状态。", 14, Muted)); return; }
+        if (job == null) { sheet.Add(T(L("queueChanging"), 14, Muted)); return; }
         var heading = sheet.Add(new DockPanel());
-        if (!app.DemoMode) heading.Add(B("跟踪输出", () => app.OpenTerminalFor(hosts.GetValueOrDefault(selected!.Name), job.Id), "\uE943", active: true), Dock.Right);
+        if (!app.DemoMode) heading.Add(B(L("followJob"), () => app.OpenTerminalFor(hosts.GetValueOrDefault(selected!.Name), job.Id), "\uE943", active: true), Dock.Right);
         if (!job.Pending && job.NodeList != "" && job.NodeList is not ("Unknown" or "None" or "(null)" or "N/A"))
-            heading.Add(B("计算节点", () => ChangeInventory(true, job.NodeList), "\uE968").M(0, 0, 8), Dock.Right);
+            heading.Add(B(L("compute"), () => ChangeInventory(true, job.NodeList), "\uE968").M(0, 0, 8), Dock.Right);
         Button copyId = null!;
-        copyId = heading.Add(B("复制作业号", () => Copy(job.Id, copyId), "\uE8C8").M(0, 0, 8), Dock.Right);
+        copyId = heading.Add(B(L("copyJob"), () => Copy(job.Id, copyId), "\uE8C8").M(0, 0, 8), Dock.Right);
         heading.Add(T(job.Name, 19, Paper, true)).ToolTip = job.Name;
         bool stale = new AllocationRow(selected!, job).Stale;
-        if (stale) sheet.Add(T("上次记录 · 当前状态暂时无法确认", 14, Amber).M(0, 8));
+        if (stale) sheet.Add(T(L("lastStatus"), 14, Amber).M(0, 8));
         var tone = stale ? Muted : job.Pending ? Amber : job.Failed ? Pink : Mint;
         sheet.Add(T(State(job.State) + "    " + job.Partition + "    " + (job.Pending ? Reason(job.Reason) : job.NodeList), 15, tone).M(0, 9, 0, 16)).TextWrapping = TextWrapping.Wrap;
         if (job.TimeFraction is { } ratio && !job.Pending)
@@ -326,29 +343,36 @@ public sealed partial class ResourcesView : Grid, IDisposable
             track.ColumnDefinitions.Add(new() { Width = new GridLength(1 - ratio, GridUnitType.Star) });
             track.Add(Box(null, tone, 3));
             sheet.Add(Box(track, Raised, 3));
-            sheet.Add(T($"时限已用 {ratio:P0}     {job.Elapsed} / {job.Limit}", 13, Muted).M(0, 7, 0, 10));
+            sheet.Add(T(L("timeUsed", ratio, job.Elapsed, job.Limit), 13, Muted).M(0, 7, 0, 10));
         }
         var pairs = sheet.Add(new UniformGrid { Columns = 2 }.M(0, 4));
+        pairs.SizeChanged += (_, _) => pairs.Columns = pairs.ActualWidth < 660 ? 1 : 2;
         void Pair(string label, string value)
         {
             if (string.IsNullOrWhiteSpace(value) || value is "Unknown" or "N/A" or "—" or "(null)") return;
-            var row = pairs.Add(new DockPanel { MinHeight = 34 }.M(0, 0, 15));
-            row.Add(T(label, 14, Muted)).Width = 98;
+            var row = pairs.Add(new Grid { MinHeight = 34 }.M(0, 0, 15));
+            row.ColumnDefinitions.Add(new() { Width = new GridLength(45, GridUnitType.Star), MaxWidth = 188 });
+            row.ColumnDefinitions.Add(new());
+            var caption = row.Add(T(label, 14, Muted).M(0, 5, 13, 5));
+            caption.TextWrapping = TextWrapping.Wrap;
+            caption.TextTrimming = TextTrimming.None;
             string display = Regex.Replace(value, @"(?<=\d)T(?=\d)", " ");
-            row.Add(T(display, 14, Paper)).ToolTip = display;
+            var item = row.Add(T(display, 14, Paper));
+            item.ToolTip = display;
+            Grid.SetColumn(item, 1);
         }
-        Pair("服务器", selected!.Name);
-        Pair(job.Pending ? "申请资源" : "分配资源", job.Nodes + " 节点    " + job.Cores + " CPU");
-        Pair("GPU 数量", Tres(job.Extras, "gres/gpu"));
-        Pair("分配内存", Tres(job.Extras, "mem"));
-        Pair("申请内存", job.ReqMemory);
-        Pair("提交时间", job.Submit); Pair(job.Pending ? "预计开始" : "开始时间", job.Start);
-        Pair(job.Current ? "预计结束" : "结束时间", job.End); Pair("剩余时限", job.Remaining);
-        Pair("累计 CPU 时间", job.CpuTime); Pair("退出码", job.Exit);
-        Pair("资源明细", job.Extras);
+        Pair(L("server"), selected!.Name);
+        Pair(job.Pending ? L("requested") : L("assigned"), L("nodeCount", job.Nodes) + "    ·    " + L("cpuCount", job.Cores));
+        Pair(L("gpus"), Tres(job.Extras, "gres/gpu"));
+        Pair(L("memAlloc"), Tres(job.Extras, "mem"));
+        Pair(L("memRequest"), job.ReqMemory);
+        Pair(L("submitted"), job.Submit); Pair(job.Pending ? L("expectedStart") : L("started"), job.Start);
+        Pair(job.Current ? L("expectedEnd") : L("finished"), job.End); Pair(L("remaining"), job.Remaining);
+        Pair(L("cpuElapsed"), job.CpuTime); Pair(L("exitCode"), job.Exit);
+        Pair(L("resourceDetails"), job.Extras);
         sheet.Add(Box(null, BorderColor, 0).M(0, 15, 0, 16)).Height = 1;
-        sheet.Add(T("作业步骤", 17, Paper, true).M(0, 0, 0, 9));
-        if (job.Steps.Count == 0) sheet.Add(T(job.Pending ? "作业尚未开始" : sample?.Steps is { Length: > 0 } status && status != "已更新" ? status : "调度器暂未返回步骤统计", 14, Muted));
+        sheet.Add(T(L("steps"), 17, Paper, true).M(0, 0, 0, 9));
+        if (job.Steps.Count == 0) sheet.Add(T(job.Pending ? L("notStarted") : sample?.Steps is { Length: > 0 } status && status != "已更新" ? Locale.BuiltIn(status) : L("noStats"), 14, Muted));
         if (job.Steps.Count > 0)
         {
             void StepLine(string[] data, bool header = false)
@@ -358,18 +382,19 @@ public sealed partial class ResourcesView : Grid, IDisposable
                 for (int i = 0; i < data.Length; i++)
                 {
                     var text = grid.Add(T(string.IsNullOrWhiteSpace(data[i]) ? "—" : data[i], header ? 13 : 14, header ? Muted : i == 0 ? Blue : Paper).M(0, 0, 6));
-                    text.ToolTip = header && i == 5 ? "步骤内单个任务的内存峰值" : data[i]; Grid.SetColumn(text, i);
+                    if (header) { text.TextWrapping = TextWrapping.Wrap; text.TextTrimming = TextTrimming.None; }
+                    text.ToolTip = header && i == 5 ? L("peakHint") : data[i]; Grid.SetColumn(text, i);
                 }
                 sheet.Add(Box(grid, header ? Raised : "#141619", 3, 10).M(0, 2));
             }
-            StepLine(["步骤", "状态", "任务", "CPU 时间", "平均内存", "峰值内存"], true);
+            StepLine([L("step"), L("status"), L("tasks"), L("cpuTime"), L("avgMem"), L("peakMem")], true);
             foreach (var step in job.Steps)
             {
                 StepLine([step.Id, State(step.State), step.Tasks, step.Cpu, step.AverageMemory, step.MaxRss]);
                 if (step.Usage.Contains("gres/gpu"))
                 {
                     var stats = string.Join("    ", step.Usage.Split(',').Where(x => x.StartsWith("gres/gpu")));
-                    sheet.Add(T("GPU 统计    " + stats, 13, Mint).M(10, 4, 0, 8)).TextWrapping = TextWrapping.Wrap;
+                    sheet.Add(T(L("gpuStatsLabel") + "    " + stats, 13, Mint).M(10, 4, 0, 8)).TextWrapping = TextWrapping.Wrap;
                 }
             }
 
@@ -382,7 +407,7 @@ public class AllocationLine : Border
     public static Grid Layout()
     {
         var grid = new Grid();
-        foreach (double width in new[] { 1.75, .94, .85, 1.35, 1.38 }) grid.ColumnDefinitions.Add(new() { Width = new GridLength(width, GridUnitType.Star) });
+        foreach (double width in new[] { 1.48, .97, .97, 1.22, 1.63 }) grid.ColumnDefinitions.Add(new() { Width = new GridLength(width, GridUnitType.Star) });
         return grid;
     }
     public AllocationLine()
@@ -397,10 +422,10 @@ public class AllocationLine : Border
             {
                 var lines = grid.Add(new StackPanel { VerticalAlignment = VerticalAlignment.Center }.M(0, 0, 10));
                 Grid.SetColumn(lines, col); lines.Add(T(text, 14, tint, col == 0)); lines.ToolTip = text + "\n" + sub;
-                if (sub != "") lines.Add(T(sub, 13, Muted).M(0, 4));
+                if (sub != "") lines.Add(T(sub, 13, Muted).M(0, 4)).TextWrapping = col == 4 ? TextWrapping.Wrap : TextWrapping.NoWrap;
                 if (!row.Stale && col == 3 && job.Current && job.Running && job.TimeFraction is { } ratio)
                 {
-                    var track = new Grid { Height = 3, ToolTip = "时限已用 " + ratio.ToString("P0") };
+                    var track = new Grid { Height = 3, ToolTip = L("timeRatio", ratio.ToString("P0", Locale.Culture)) };
                     track.ColumnDefinitions.Add(new() { Width = new GridLength(ratio, GridUnitType.Star) });
                     track.ColumnDefinitions.Add(new() { Width = new GridLength(1 - ratio, GridUnitType.Star) });
                     track.Add(Box(null, Mint, 2));
@@ -408,9 +433,9 @@ public class AllocationLine : Border
                 }
             }
             Cell(0, job.Name, Paper, row.ShowServer ? job.Id + "  ·  " + row.Server.Name : job.Id);
-            Cell(1, row.Stale ? "上次记录" : ResourceText.State(job.State), row.Stale ? Amber : hue, row.Stale ? ResourceText.State(job.State) : "");
+            Cell(1, row.Stale ? L("previous") : ResourceText.State(job.State), row.Stale ? Amber : hue, row.Stale ? ResourceText.State(job.State) : "");
             Cell(2, job.Partition, Paper); Cell(3, job.Elapsed, Paper, job.Limit);
-            Cell(4, job.Pending ? ResourceText.Reason(job.Reason) : job.NodeList, job.Pending ? Amber : Paper, job.Nodes + " 节点  " + job.Cores + " CPU");
+            Cell(4, job.Pending ? ResourceText.Reason(job.Reason) : job.NodeList, job.Pending ? Amber : Paper, L("nodeCount", job.Nodes) + " · " + L("cpuCount", job.Cores));
         };
         MouseLeftButtonUp += (_, e) =>
         {

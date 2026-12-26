@@ -31,6 +31,8 @@ public static partial class Verification
         {
             for (int round = 1; round <= 10; round++)
             {
+                win.ChangeLanguage(Locale.Languages[(round - 1) % Locale.Languages.Length].Code);
+                win.ApplyDisplay();
                 var before = win.Revision;
                 await Task.Delay(5500);
                 if (win.Revision <= before) throw new Exception("stale stream");
@@ -48,7 +50,7 @@ public static partial class Verification
                 foreach (var name in new[] { "capacity", "compute" })
                 {
                     farm.Add(new Source { Type = "SSH", Host = name, Root = "~/.codex/sessions" }); await Task.Delay(400);
-                    await Press(ButtonNamed(farm, "计算节点")); await Task.Delay(1700);
+                    await Press(ButtonNamed(farm, L("compute"))); await Task.Delay(1700);
                 }
                 await farm.DisconnectEverything();
                 if (farm.SessionCount != 0 || samples.Any(x => !x.Disposed)) throw new Exception("server leak");
@@ -61,10 +63,10 @@ public static partial class Verification
                 prevAt = elapsed; previous = used;
                 if (round == 2) baseHandles = p.HandleCount;
                 if (round > 2 && p.HandleCount > baseHandles + 160) throw new Exception("handle growth");
-                File.AppendAllText(path, FormattableString.Invariant($"cycle {round}: seconds {elapsed / 1000d:F1} cpu {fraction:F2}% ws {p.WorkingSet64 / 1048576d:F1} private {p.PrivateMemorySize64 / 1048576d:F1} managed {GC.GetTotalMemory(false) / 1048576d:F1} MiB handles {p.HandleCount} revision {win.Revision}\n"));
+                File.AppendAllText(path, FormattableString.Invariant($"cycle {round} {Locale.Code}: seconds {elapsed / 1000d:F1} cpu {fraction:F2}% ws {p.WorkingSet64 / 1048576d:F1} private {p.PrivateMemorySize64 / 1048576d:F1} managed {GC.GetTotalMemory(false) / 1048576d:F1} MiB handles {p.HandleCount} revision {win.Revision}\n"));
             }
         }
         finally { stop.Cancel(); await logger; }
-        File.AppendAllText(path, "PASS: commands streaming, switch views, performance counters, two simulated servers, stop, history, bounded handles\n");
+        File.AppendAllText(path, "PASS: language changes, commands streaming, switch views, performance counters, two simulated servers, stop, history, bounded handles\n");
     }
 }
