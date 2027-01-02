@@ -4,17 +4,17 @@ namespace CodexMonitor;
 
 internal static class GuidePanel
 {
-    internal static void Attach(StackPanel target, string command)
+    internal static void Attach(StackPanel target, string command, Job? job = null, Options? options = null)
     {
         var analysis = CommandGuide.Analyze(command, Locale.Code);
-        if (analysis == null) return;
-        var guide = analysis.Summary;
+        var guide = job != null && options != null ? GuideRule.Apply(options, job, analysis?.Summary) : analysis?.Summary;
+        if (guide == null) return;
         var block = target.Add(new StackPanel().M(0, 6, 0, 10));
         var heading = block.Add(T(guide.Display, 14, guide.Caution ? Amber : Blue));
         heading.TextWrapping = TextWrapping.Wrap;
         heading.TextTrimming = TextTrimming.None;
         AutomationProperties.SetAutomationId(heading, "CommandExplanation");
-        if (analysis.Steps.Length <= 1) return;
+        if (analysis == null || analysis.Steps.Length <= 1) return;
 
         var steps = new StackPanel { Visibility = Visibility.Collapsed };
         Button expand = null!;

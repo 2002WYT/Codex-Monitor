@@ -20,6 +20,7 @@ public static class Program
         if (args.Contains("--check-frames")) test = "frames";
         if (args.Contains("--check-locales")) test = "locales";
         if (args.Contains("--check-budget")) test = "budget";
+        if (args.FirstOrDefault() == "--check-storage") test = "storage";
         if (args.FirstOrDefault() == "--check-remote-ui") test = "remote-ui";
         if (args.FirstOrDefault() == "--check-update") test = "update";
         using var gate = new Mutex(true, "Local\\CodexMonitorApp" + test, out var first);
@@ -45,13 +46,19 @@ public static class Program
         try
         {
             if (test != "budget" || !args.Contains("--compare-hardware")) RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
-            var options = test == "" ? Options.Load() : new Options();
+            var options = test == "" ? Options.Startup() : new Options();
+            if (options == null) return;
             Locale.Use(options.Language);
             var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
             Theme();
             if (test == "stress") Verification.Prepare();
             var main = new Dashboard(test, options);
-            main.Loaded += (_, _) => Updates.Finish(args);
+            main.ContentRendered += OnRendered;
+            void OnRendered(object? sender, EventArgs e)
+            {
+                main.ContentRendered -= OnRendered;
+                main.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () => Updates.Finish(args));
+            }
             app.Run(main);
         }
         catch (Exception ex)

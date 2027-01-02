@@ -14,7 +14,7 @@ public record BatchJob(string Id, string Name, string State, string Elapsed, str
     public bool Failed => !Current && State is not ("COMPLETED" or "RUNNING" or "PENDING" or "COMPLETING" or "UNKNOWN" or "SETTLING");
     public double? TimeFraction => ResourceText.Seconds(Elapsed) is { } e && ResourceText.Seconds(Limit) is > 0 and var l ? Math.Clamp((double)e / l, 0, 1) : null;
 }
-public record MachineSample(DateTimeOffset At, int Cores, double? Cpu, long Used, long Total, DeviceSample[] Devices, BatchJob[] Queue, string Scheduler, DateTimeOffset? QueueTime = null, string Accounting = "", string Steps = "", DateTimeOffset? AccountTime = null, DateTimeOffset? StepTime = null) { public DesktopStats? Desktop { get; init; } }
+public record MachineSample(DateTimeOffset At, int Cores, double? Cpu, long Used, long Total, DeviceSample[] Devices, BatchJob[] Queue, string Scheduler, DateTimeOffset? QueueTime = null, string Accounting = "", string Steps = "", DateTimeOffset? AccountTime = null, DateTimeOffset? StepTime = null) { public DesktopStats? Desktop { get; init; } public int RejectedRows { get; init; } public bool ControllerOnly { get; init; } }
 public static class ResourceText
 {
     public static string Percent(double? d) => d is double x ? x.ToString("0.#", Locale.Culture) + "%" : "—";
@@ -44,11 +44,37 @@ public static class ResourceText
         return cards.ToArray();
     }
     public static BatchJob[] Jobs(string queue, string accounting = "", string stepData = "", bool preferFinal = false)
+        => ParseJobs(queue, accounting, stepData, preferFinal, out _);
+    internal static string StateCode(string value) => value.Trim().Split(' ')[0].TrimEnd('+');
+    static bool FinalStep(string s) => StateCode(s) is not ("RUNNING" or "PENDING" or "CONFIGURING" or "COMPLETING" or "UNKNOWN" or "SETTLING");
+    internal static BatchJob[] ParseJobs(string queue, string accounting, string stepData, bool preferFinal, out int rejected)
     {
+        int bad = 0;
         Dictionary<string, BatchJob> jobs = [];
-        IEnumerable<string[]> Lines(string s) => s.Split('\n', StringSplitOptions.RemoveEmptyEntries)
-          .Select(l => l.Split('|', StringSplitOptions.TrimEntries).Select(v => Privacy.Clean(v)).ToArray());
-        var records = Lines(accounting).Where(a => a.Length >= 16).ToArray();
+        IEnumerable<string[]> Lines(string s, params int[] widths)
+        {
+            foreach (string line in s.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var raw = line.TrimEnd('\r');
+                bool structured = raw.Contains('\u001f');
+                var cols = raw.Split(structured ? '\u001f' : '|', StringSplitOptions.TrimEntries);
+                string[]? row = null;
+                foreach (int width in widths)
+                {
+                    if (cols.Length < width || ((structured || width <= 6) && cols.Length != width)) continue;
+                    int start = cols.Length - width + 2;
+                    if (string.IsNullOrEmpty(cols[0]) || !char.IsAsciiDigit(cols[0][0])) continue;
+                    if (width > 6 && (!Regex.IsMatch(cols[start], @"^[A-Z][A-Z_+]*(?: by \d+)?$") ||
+                        !int.TryParse(cols[start+3], out _) || !int.TryParse(cols[start+4], out _))) continue;
+                    if (cols.Length == width) row = cols;
+                    else row = [cols[0], string.Join("|", cols[1..start]), ..cols[start..]];
+                    break;
+                }
+                if (row == null) { bad++; continue; }
+                yield return row.Select(v => Privacy.Clean(v)).ToArray();
+            }
+        }
+        var records = Lines(accounting, 20, 16).ToArray();
         foreach (var a in records.Where(a => !a[0].Contains('.')))
         {
             var state = a[2].Split(' ')[0].TrimEnd('+');
@@ -65,7 +91,7 @@ public static class ResourceText
             };
         }
         HashSet<string> restarted = [];
-        foreach (var a in Lines(queue))
+        foreach (var a in Lines(queue, 15, 10))
         {
             if (a.Length < 10 || a[0] == "") continue;
             jobs.TryGetValue(a[0], out var hist);
@@ -83,7 +109,8 @@ public static class ResourceText
                 Usage = hist?.Usage ?? ""
             };
             // A requeue reuses its ID. Finished resource usage belongs to the previous allocation.
-            if (job.Pending || hist is { Running: false, Pending: false })
+            if (job.Pending || hist is { Running: false, Pending: false } ||
+                hist != null && job.Start.Length > 0 && hist.Start.Length > 0 && hist.Start != job.Start)
             {
                 restarted.Add(job.Id);
                 job = job with { Extras = "", CpuTime = "", Usage = "" };
@@ -93,13 +120,13 @@ public static class ResourceText
         foreach (var a in records.Where(a => a[0].Contains('.')))
         {
             if (jobs.TryGetValue(a[0].Split('.')[0], out var job) && !job.Pending && !restarted.Contains(job.Id))
-                job.Steps.Add(new(a[0], a[2], a[3], a.ElementAtOrDefault(17) ?? "", a[14], a.ElementAtOrDefault(18) ?? "", a.ElementAtOrDefault(19) ?? "", a.ElementAtOrDefault(16) ?? ""));
+                job.Steps.Add(new(a[0], StateCode(a[2]), a[3], a.ElementAtOrDefault(17) ?? "", a[14], a.ElementAtOrDefault(18) ?? "", a.ElementAtOrDefault(19) ?? "", a.ElementAtOrDefault(16) ?? ""));
         }
-        foreach (var a in Lines(stepData))
+        foreach (var a in Lines(stepData, 6, 5))
         {
             if (a.Length < 5 || !jobs.TryGetValue(a[0].Split('.')[0], out var job) ||
                 !job.Current || job.State != "RUNNING") continue;
-            if (job.Steps.Any(step => step.Id == a[0] && step.State is "FAILED" or "COMPLETED" or "CANCELLED" or "TIMEOUT")) continue;
+            if (job.Steps.Any(step => step.Id == a[0] && FinalStep(step.State))) continue;
             job.Steps.RemoveAll(step => step.Id == a[0]);
             job.Steps.Add(new(a[0], "RUNNING", job.Elapsed, a[1], a[2], a[3], a[4], a.ElementAtOrDefault(5) ?? ""));
         }
@@ -111,6 +138,7 @@ public static class ResourceText
                     copy.Steps[i] = copy.Steps[i] with { State = "SETTLING" };
             jobs[job.Id] = copy;
         }
+        rejected = bad;
         return jobs.Values.OrderByDescending(x => x.Current).ThenByDescending(x => x.Running).ThenByDescending(x => x.Submit).ToArray();
     }
     public static string State(string s) => s.Split(' ')[0].TrimEnd('+') switch

@@ -59,13 +59,7 @@ internal static partial class Updates
                 try
                 {
                     // The worker is an exact copy of the original single-file application.
-                    if (!File.Exists(destination) || HashFile(destination) != HashFile(Helper))
-                    {
-                        var restore = destination + ".restore-" + Guid.NewGuid().ToString("N");
-                        File.Copy(Helper, restore);
-                        CheckFile(restore, HashFile(Helper));
-                        File.Move(restore, destination, true);
-                    }
+                    RestoreProgram(Helper,destination);
                     Restart(destination, false);
                 }
                 catch { MessageBox.Show(L("recovery"), "Codex Monitor"); }
@@ -73,29 +67,63 @@ internal static partial class Updates
             return 1;
         }
     }
+    internal static void RestoreProgram(string original, string destination)
+    {
+        string hash = HashFile(original);
+        if (File.Exists(destination) && HashFile(destination) == hash) return;
+        var restore = destination + ".restore-" + Guid.NewGuid().ToString("N");
+        try
+        {
+            File.Copy(original, restore);
+            CheckFile(restore, hash);
+            File.Move(restore, destination, true);
+        }
+        finally { if (File.Exists(restore)) File.Delete(restore); }
+    }
     static bool Restart(string executable, bool updated)
     {
         var start = new ProcessStartInfo(executable) { WorkingDirectory = Path.GetDirectoryName(executable)!, UseShellExecute = false };
         start.ArgumentList.Add(updated ? "--updated" : "--update-rollback");
         start.ArgumentList.Add(Environment.ProcessId.ToString(CultureInfo.InvariantCulture));
+        string token = Guid.NewGuid().ToString("N");
+        using var signal = new EventWaitHandle(false, EventResetMode.ManualReset, @"Local\CodexMonitorReady-" + token);
+        if (updated) start.ArgumentList.Add(token);
         using var app = Process.Start(start) ?? throw new IOException();
         if (!updated) return true;
-        for (int i = 0; i < 150; i++)
+        return AwaitReady(app, signal, 30000, () =>
+            MessageBox.Show(L("updateWait"), "Codex Monitor", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes);
+    }
+    internal static bool AwaitReady(Process app, WaitHandle signal, int timeout, Func<bool> waitAgain)
+    {
+        while (!app.HasExited)
         {
-            if (app.WaitForExit(100)) return false;
-            app.Refresh();
-            if (app.MainWindowHandle != IntPtr.Zero) return true;
+            for (int ms = 0; ms < timeout && !app.HasExited; ms += 100)
+                if (signal.WaitOne(100)) return !app.HasExited;
+            if (app.HasExited) break;
+            if (waitAgain()) continue;
+            if (signal.WaitOne(0) && !app.HasExited) return true;
+            // Roll back only after the new process has exited. Never force termination.
+            if (!app.HasExited)
+            {
+                try { app.CloseMainWindow(); } catch (InvalidOperationException) { }
+                app.WaitForExit();
+            }
+            break;
         }
-        // Never replace an executable that is still running on a slower machine.
-        return !app.HasExited;
+        return false;
     }
     internal static async void Finish(string[] args)
     {
-        if (args.Length != 2 || args[0] is not ("--updated" or "--update-rollback") || !int.TryParse(args[1], out var id)) return;
+        if (args.Length is not (2 or 3) || args[0] is not ("--updated" or "--update-rollback") || !int.TryParse(args[1], out var id)) return;
         try
         {
             using var worker = Process.GetProcessById(id);
             if (!string.Equals(worker.MainModule?.FileName, Helper, StringComparison.OrdinalIgnoreCase)) return;
+            if (args[0] == "--updated" && args.Length == 3 && Guid.TryParseExact(args[2], "N", out _))
+            {
+                using var ready = EventWaitHandle.OpenExisting(@"Local\CodexMonitorReady-" + args[2]);
+                ready.Set();
+            }
             await worker.WaitForExitAsync();
             if (File.Exists(Helper)) File.Delete(Helper);
         }

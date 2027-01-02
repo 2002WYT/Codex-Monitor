@@ -5,6 +5,9 @@ public sealed partial class Dashboard
     Pane? selectedPane;
     readonly Dictionary<string, Detail> details = new();
 
+    internal string CommandStamp(Job job) => Locale.RouteLabel(Target(job)) + "  ·  " +
+        job.Start.LocalDateTime.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+
     internal void SelectCommand(Pane pane, Job job)
     {
         bool open = selectedPane == pane && pane.SelectedKey == job.Key;
@@ -24,7 +27,7 @@ public sealed partial class Dashboard
         if (details.TryGetValue(j.Key, out var old))
         {
             if (old.WindowState == WindowState.Minimized) old.WindowState = WindowState.Normal;
-            old.Activate(); return;
+            old.Activate(); if (Filter != "") old.FindText(Filter); return;
         }
         var detail = new Detail(this, j, Target(j));
         details[j.Key] = detail;
@@ -61,8 +64,10 @@ public sealed partial class Pane
         }
         else
         {
+            if (!Reading && !Paused) pausedAt = Main.Revision;
             collapsed.Remove(job.Key); expanded.Add(job.Key);
         }
+        if (!Paused && !Reading) jump.Visibility = Visibility.Collapsed;
         foreach (var row in OnScreen().ToArray())
             if (row.DataContext is Row r && r.Job.Key == job.Key) row.Reflow();
     }
@@ -116,10 +121,9 @@ public sealed partial class JobRow
         CommandText.Foreground = selected ? C("#95F6DA") : C(Quiet(r) ? "#D0D5DD" : Paper);
         if (CommandButton != null)
         {
-            string hint = selected ? Locale.Join(L("secondClick"), "\n", L("copyCommand"), "    Ctrl+C\n", L("copyOutput"), "    Ctrl+Shift+C") :
-                Locale.RouteLabel(r.Job.Route.Chain) + "\n" + r.Job.Dir + "\n" + r.Job.Start.LocalDateTime.ToString("yyyy-MM-dd HH:mm:ss");
-            CommandButton.ToolTip = r.Owner.Main.Opt.ShowExplanations && r.Owner.Main.Opt.GuideMode == "hover" && r.Job.Guide is { } guide
-                ? guide.Display + "\n\n" + hint : hint;
+            string hint = r.Owner.Main.CommandStamp(r.Job);
+            CommandButton.ToolTip = r.Owner.Main.Opt.ShowExplanations && r.Owner.Main.Opt.GuideMode == "hover" && r.Job.Explain(r.Owner.Main.Opt) is { } guide
+                ? guide.Display + "\n" + hint : hint;
         }
     }
     static bool Quiet(Row r) => r.Owner.Main.Opt.Compact && r.Job.Done && !r.Latest && r.Filter == "" && r.Job.Status is not (Phase.Failed or Phase.Denied);
@@ -175,8 +179,9 @@ public sealed partial class JobRow
         if (narrow) { copy.Content = Icon("\uE756"); copyText.Content = Icon("\uE8C8"); }
         if (!narrow) tools.Add(Icon("\uE8B7", 14, Muted).M(1, 0, 8));
         var folder = tools.Add(T(job.Dir.Length == 0 ? Locale.RouteLabel(job.Route.Chain) : job.Dir, 13, Muted).M(0, 0, 6));
-        folder.ToolTip = Locale.RouteLabel(job.Route.Chain) + "\n" + job.Dir;
-        if (panel.Main.Opt.ShowExplanations) GuidePanel.Attach(container, data.Command);
+        folder.ToolTip = panel.Main.CommandStamp(job);
+        panel.Main.AttachSubmission(container,job,data);
+        if (panel.Main.Opt.ShowExplanations) GuidePanel.Attach(container, data.Command, job, panel.Main.Opt);
         var body = container.Add(new StackPanel().M(0, 5));
         var footer = container.Add(new DockPanel().M(0, 6, 0, 0));
         var nav = footer.Add(H(), Dock.Right);

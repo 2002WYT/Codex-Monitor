@@ -12,6 +12,7 @@ public static partial class Verification
         if (scenario == "frames") { await CheckFrames(win, folder); return; }
         if (scenario == "locales") { await CheckLanguages(win, folder); return; }
         if (scenario == "ui") { await Interface(win, folder); return; }
+        if (scenario == "storage") { await CheckStorage(win, folder); return; }
         if (scenario == "remote-ui") { await RemoteUi(win, folder); return; }
         if (scenario == "update")
         {
@@ -115,6 +116,10 @@ public static partial class Verification
                     throw new Exception("guide save");
                 var guideRow = Controls<JobRow>(win.Panes["Windows"]).First(r => r.DataContext is Row x && x.Job.Command.StartsWith("git status"));
                 var hover = guideRow.CommandButton!.ToolTip?.ToString() ?? "";
+                var cmd = ((Row)guideRow.DataContext).Job;
+                string stamp = "Windows  ·  " + cmd.Start.LocalDateTime.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+                if (hover != (mode == "hover" ? cmd.Guide!.Display + "\n" + stamp : stamp))
+                    throw new Exception("Unexpected command hover metadata");
                 if (hover.Contains("工作区") != (mode == "hover") || VisualText(guideRow).Contains("工作区") != (mode == "always"))
                     throw new Exception("guide visibility");
                 if (mode == "always")
@@ -182,7 +187,10 @@ public static partial class Verification
             Click(row.Arrow);
             await Task.Delay(300);
             if (!example.Expanded(example.Rows[0].Job.Key) || Application.Current.Windows.OfType<Detail>().Any()) throw new Exception("expand");
+            var beforeSelection = row.CommandButton?.ToolTip as string;
             Click(row.CommandButton);
+            if (beforeSelection == null || beforeSelection != row.CommandButton?.ToolTip as string)
+                throw new Exception("Command hover changed after selection");
             if (row.CommandText?.TextDecorations?.Count != 1 || Application.Current.Windows.OfType<Detail>().Any()) throw new Exception("selection");
             row.CommandButton!.Focus();
             foreach (var mods in new[] { ModifierKeys.Control, ModifierKeys.Control | ModifierKeys.Shift })
@@ -224,6 +232,8 @@ public static partial class Verification
             farm.Filter("");
             farm.Inspect(allocation);
             await Capture(win, "steps-demo");
+            await Press(ButtonNamed(farm, L("watchJob")));
+            await Press(ButtonNamed(farm, L("unwatchJob")));
             await Press(Controls<Button>(farm).First(b => b.IsVisible && System.Windows.Automation.AutomationProperties.GetName(b) == L("compute")));
             await Capture(win, "assigned-demo");
             if (!VisualText(farm).Contains("node01") || VisualText(farm).Contains("node03")) throw new Exception("job nodes");
@@ -237,6 +247,8 @@ public static partial class Verification
             Click(ButtonNamed(farm, "cluster-demo"));
             farm.ExampleMetrics();
             await Capture(win, "node-demo");
+            await Press(ButtonNamed(farm,L("storageSpace")));
+            ApplyTheme("light","mint"); await Capture(win,"storage-light"); ApplyTheme("dark","mint");
             win.OpenPerformance(); await Capture(win, "performance-demo");
             var perf = Find<PerformancePage>(win)!;
             perf.Go("网络"); await Task.Delay(180);
@@ -272,6 +284,11 @@ public static partial class Verification
             var detail = new Detail(win, panel.Rows.Last().Job, panel.Key); detail.Show(); await Capture(detail, "detail-demo"); detail.Close();
             win.Switch(true);
             await Capture(win, "history-demo");
+            var historyPane = win.Panes["全部环境"];
+            historyPane.Failed = true; win.Refresh();
+            if (win.HistoryRows.Length != 1 || historyPane.Rows.Count != 1) throw new Exception("history failure scope");
+            await Capture(win, "history-filtered");
+            historyPane.Failed = false; win.Refresh();
             var jobs = win.Panes["全部环境"].Rows.Select(x => x.Job).ToArray();
             var filters = Find<WrapPanel>(win);
             var dates = filters!.Children.OfType<StackPanel>().SelectMany(x => x.Children.OfType<TextBox>()).TakeLast(2).ToArray();
@@ -290,6 +307,38 @@ public static partial class Verification
             await win.ExportTo(file, true, jobs);
             await win.ExportTo(Path.Combine(folder, "demo-export.txt"), false, jobs);
             if (JsonDocument.Parse(File.ReadAllText(file)).RootElement.GetArrayLength() != 12) throw new InvalidOperationException();
+            var searchBox = Controls<TextBox>(win).First(b => System.Windows.Automation.AutomationProperties.GetName(b) == L("search"));
+            searchBox.Text = "stencil"; await Task.Delay(500);
+            await Capture(win,"matched-source");
+            searchBox.Clear();
+            var lex = new Preferences(win,PreferencePage.Commands);
+            lex.Show(); await Task.Delay(200);
+            Exception? editorError = null;
+            var editButton = ButtonNamed(lex,L("editRules"));
+            editButton.BringIntoView();
+            _ = win.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(async () =>
+            {
+                var editor = lex.OwnedWindows.OfType<Window>().FirstOrDefault();
+                try
+                {
+                    if (editor == null) throw new Exception("missing glossary editor");
+                    TextBox FieldFor(string key) => Controls<TextBox>(editor).First(b => System.Windows.Automation.AutomationProperties.GetName(b)==L(key));
+                    FieldFor("project").Text = "solver";
+                    FieldFor("ruleProgram").Text = "./stencil";
+                    FieldFor("ruleMeaning").Text = "Run the stencil benchmark";
+                    FieldFor("ruleParams").Text = "--size = Grid size";
+                    FieldFor("rulePreview").Text = "./stencil --size 64";
+                    await Capture(editor,"glossary");
+                    if (!VisualText(editor).Contains("Grid size")) throw new Exception("glossary preview");
+                    ButtonNamed(editor,L("applyRules")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                }
+                catch (Exception ex) { editorError = ex; }
+                finally { if (editor?.IsVisible == true) editor.Close(); }
+            }));
+            await Press(editButton);
+            if (editorError != null) throw editorError;
+            await Press(ButtonNamed(lex,L("saveSettings")));
+            if (win.Opt.Lexicon.Count != 1) throw new Exception("glossary not saved");
             File.WriteAllText(Path.Combine(folder, "windows.txt"), "PASS detach / merge / off-screen recovery / pause / font / zoom / details / server filter / inline expand / select / open / collapse / expired status / Slurm demo / queue outage / reason search / preserve aggregate view / prevent invalid or pending export / close with visible tooltip");
         }
         else if (scenario == "flow")

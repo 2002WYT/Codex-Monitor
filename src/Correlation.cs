@@ -42,18 +42,20 @@ public sealed class Job
             return guide;
         }
     }
+    internal Explanation? Explain(Options o) => GuideRule.Apply(o, this, Guide);
     internal Purpose Purpose => classification ??= CommandRank.Identify(Route.Inner.Length > 0 ? Route.Inner : Command);
     internal Importance Importance => CommandRank.Level(Status, Purpose);
     internal void ResetClassification() { classification = null; guideLanguage = null; guide = null; }
     public Entry? StartEntry;
     public List<Entry> Parts = new();
     public string Preview = "";
-    public long Revision;
+    public long Revision, FirstRevision;
+    public bool Fallback;
     public string Project => Dir.TrimEnd('/', '\\').Replace('\\', '/').Split('/').Last() is { Length: > 0 } p ? p : "未记录项目";
     public string ShortSession => Session.Length > 8 ? Session[^8..] : Session;
     public string Mode => Live || Delta && Source == "demo" ? L("streaming") : Polled || Delta || !Done ? L("incremental") : "";
     public bool Terminal => Status is Phase.Success or Phase.Failed or Phase.Denied or Phase.Cancelled;
-    public string Title => Status switch { Phase.Sent => L("sent"), Phase.Approval => L("approval"), Phase.Running => L("running"), Phase.Success => L("completed"), Phase.Failed => L("failed"), Phase.Denied => L("rejected"), Phase.Cancelled => L("cancelled"), _ => L("unknown") };
+    public string Title => Fallback ? L("fallbackCall") : Status switch { Phase.Sent => L("sent"), Phase.Approval => L("approval"), Phase.Running => L("running"), Phase.Success => L("completed"), Phase.Failed => L("failed"), Phase.Denied => L("rejected"), Phase.Cancelled => L("cancelled"), _ => L("unknown") };
     public string Duration => Unconfirmed ? "—" : Seconds is { } d ? (d < 1 ? string.Create(Locale.Culture, $"{d * 1000:0} ms") : string.Create(Locale.Culture, $"{d:0.##} s")) :
         Done && Updated > Start ? string.Create(Locale.Culture, $"≈{(Updated - Start).TotalSeconds:0.##} s") :
         !Done && Status is Phase.Running or Phase.Sent && DateTimeOffset.UtcNow - Updated < TimeSpan.FromHours(1)
@@ -67,11 +69,12 @@ public sealed class Job
         copy.Status = Phase.Unknown; copy.Done = true; copy.Unconfirmed = true;
         return copy;
     }
-    public async Task<Payload> Load(Func<Link, Task<byte[]>> fetch)
+    public async Task<Payload> Load(Func<Link, Task<byte[]>> fetch, CancellationToken cancel = default)
     {
         bool incomplete = false; string command = Command; var parts = new List<(string Stream, string Text)>();
         async Task<Item> Full(Entry e)
         {
+            cancel.ThrowIfCancellationRequested();
             if (e.Link is not { } l) return e.Data;
             try
             {
@@ -83,6 +86,7 @@ public sealed class Job
                     return Parser.Parse(bytes, c, Start.UtcDateTime)[l.Slot];
                 }
             }
+            catch (OperationCanceledException) when (cancel.IsCancellationRequested) { throw; }
             catch (Exception) { }
             incomplete = true; return e.Data;
         }
@@ -97,13 +101,13 @@ public sealed class Job
         var original = string.Concat(parts.Select(p => p.Text));
         var output = Privacy.Clean(original);
         if (output != original) parts = [("", output)];
-        return new(command, output, parts, incomplete);
+        return new(Privacy.Clean(command), output, parts, incomplete);
     }
 }
 
 public sealed class Correlator
 {
-    readonly HashSet<string> seen = new();
+    readonly Dictionary<(string Source, string Uid), DateTimeOffset> seen = new();
     readonly Dictionary<string, Job> jobs = new();
     readonly Dictionary<string, Job> ids = new(), pids = new();
     readonly Dictionary<string, List<Entry>> pending = new();
@@ -113,26 +117,49 @@ public sealed class Correlator
     // Code Mode script inspection is a fallback for older logs. Its outer call ID
     // is unrelated to the IDs of the zero, one or many processes it starts.
     // Never collapse real executions by command text or time proximity.
-    bool Visible(Job j)
-    {
-        if (!j.Wrapped || j.Status is Phase.Approval or Phase.Denied ||
-            !executions.TryGetValue((j.Source, j.Session, j.Turn), out var latest)) return true;
-        return !j.Done && j.Start > latest;
-    }
     public Job[] Snapshot(Dictionary<string, Job>? cache = null)
     {
-        lock (this) return jobs.Values.Where(Visible).Select(j =>
+        lock (this)
         {
-            if (cache == null) return j.Snapshot();
-            if (cache.TryGetValue(j.Key, out var old) && old.Revision == j.Revision) return old;
-            return cache[j.Key] = j.Snapshot();
-        }).ToArray();
+            // Match one wrapper per actual execution, never combine distinct process IDs.
+            var counts = new Dictionary<(string Source, string Session, string Turn, string Command), int>();
+            foreach (var j in jobs.Values.Where(x => x.StartEntry?.Data.Execution == true && x.Turn.Length > 0))
+            {
+                var k = (j.Source, j.Session, j.Turn, j.Command);
+                counts[k] = counts.GetValueOrDefault(k) + 1;
+            }
+            List<Job> rows = [];
+            foreach (var j in jobs.Values)
+            {
+                bool inferred = j.Wrapped && j.Status is not (Phase.Approval or Phase.Denied) &&
+                    executions.TryGetValue((j.Source, j.Session, j.Turn), out var latest) && (j.Done || j.Start <= latest);
+                if (inferred)
+                {
+                    var k = (j.Source, j.Session, j.Turn, j.Command);
+                    if (counts.GetValueOrDefault(k) > 0 && !j.Command.EndsWith('…') && !j.Command.Contains("••••"))
+                    { counts[k]--; continue; }
+                }
+                if (cache != null && cache.TryGetValue(j.Key, out var old) && old.Revision == j.Revision && old.Fallback == inferred)
+                { rows.Add(old); continue; }
+                var row = j.Snapshot();
+                if (inferred)
+                {
+                    row.Fallback = row.Unconfirmed = row.Done = true;
+                    row.Status = Phase.Unknown; row.Exit = null;
+                }
+                if (cache != null) cache[j.Key] = row;
+                rows.Add(row);
+            }
+            return rows.ToArray();
+        }
     }
+    internal int SeenCount => seen.Count;
     public void Trim(int days)
     {
         lock (this)
         {
             var since = DateTimeOffset.UtcNow.AddDays(-days);
+            foreach (var key in seen.Where(p => p.Value < since).Select(p => p.Key).ToArray()) seen.Remove(key);
             foreach (var key in executions.Where(p => p.Value < since).Select(p => p.Key).ToArray()) executions.Remove(key);
             foreach (var table in new[] { jobs, ids, pids })
                 foreach (var key in table.Where(p => p.Value.Updated < since).Select(p => p.Key).ToList()) table.Remove(key);
@@ -143,8 +170,8 @@ public sealed class Correlator
     }
     public void Apply(Source src, Entry e, string standard = "默认发行版")
     {
-        if (!seen.Add(e.Source + e.Uid)) return;
         var a = e.Data;
+        if (!seen.TryAdd((e.Source, e.Uid), a.At)) return;
         var scope = src.Id + "|" + a.Session + "|";
         string id = scope + a.Turn + "|" + a.Id;
         string pid = scope + a.Pid;
@@ -186,6 +213,7 @@ public sealed class Correlator
             }
             job = new Job
             {
+                FirstRevision = Revision + 1,
                 Key = Entry.Hash(Encoding.UTF8.GetBytes(id)),
                 Origin = src.Label,
                 Id = a.Id,
@@ -200,6 +228,17 @@ public sealed class Correlator
                 Wrapped = a.Wrapped
             };
             ids[id] = job; jobs[id] = job;
+        }
+        // A rewritten log can reuse the session, call ID and timestamp. Replace
+        // the command and its lazy link together so replay and details agree.
+        if (a.Cmd.Length != 0 && job.StartEntry?.Data.Kind == a.Kind &&
+            (a.Kind == Kind.Start || a.Execution) && job.Command != a.Cmd && a.At >= job.StartEntry.Data.At)
+        {
+            job.Command = a.Cmd;
+            job.StartEntry = e;
+            job.Dir = a.Dir;
+            job.Route = Routing.Detect(src.Label, a.Cmd, standard);
+            job.ResetClassification();
         }
         if (a.Execution)
         {

@@ -28,6 +28,7 @@ public static partial class Design
         [Blue] = "#175DB1",
         [Amber] = "#8D5104",
         [Pink] = "#B52943",
+        ["#FFAA49"] = "#8D5104",
         [Lilac] = "#365F95",
         ["#101315"] = "#F6F8FA",
         ["#141619"] = "#F8FAFC",

@@ -123,6 +123,30 @@ public static partial class Verification
         if (farm.SessionCount != 0 || !probes[0].Disposed) throw new Exception("cancel connection");
         await Press(ButtonNamed(farm, "east-cluster")); await Task.Delay(150);
         await Press(ButtonNamed(farm, "compute-west")); await Task.Delay(150);
+        var activeSource = farm.CurrentWatch!.Source!;
+        var linkedSource = activeSource with { Id = "review-fixture", Enabled = true };
+        win.Opt.Sources.Add(linkedSource);
+        Exception? connectionError = null;
+        _ = win.Dispatcher.BeginInvoke(DispatcherPriority.Loaded,new Action(async () =>
+        {
+            var details = win.OwnedWindows.OfType<Window>().FirstOrDefault(d => d.Title == L("connections"));
+            try
+            {
+                await Task.Delay(130);
+                if (details == null || !VisualText(details).Contains(L("independentSource")) ||
+                    !VisualText(details).Contains(L("stopSample"))) throw new Exception("connection scopes");
+                Probe.Capture(details, Path.Combine(folder,"connection-uses.png"));
+            }
+            catch(Exception ex) { connectionError=ex; }
+            finally { details?.Close(); }
+        }));
+        win.ShowConnections(activeSource);
+        if (connectionError != null) throw connectionError;
+        win.Opt.Sources.Remove(linkedSource);
+        farm.LocateReceipt(activeSource,"4216");
+        if (farm.CurrentWatch?.Name != "compute-west" || farm.CurrentWatch.SelectedJob != "4216" || farm.SessionCount != 2)
+            throw new Exception("same job number on two clusters");
+        farm.Back(); win.ResourceQuery(false,""); farm.Filter("");
         foreach (var name in new[] { L("disconnect"), L("disconnectAll"), L("disconnectHost", "east-cluster") })
         {
             var stop = ButtonNamed(farm, name);

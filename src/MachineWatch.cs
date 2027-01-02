@@ -6,6 +6,8 @@ public sealed class MachineWatch : IDisposable
     readonly SemaphoreSlim wake = new(0, 1);
     readonly bool demo;
     public string Name { get; }
+    internal string Scope { get; }
+    internal Source? Source => remote;
     public bool Local => remote == null;
     public readonly List<MachineSample> History = [];
     public MachineSample? Last => History.LastOrDefault();
@@ -15,25 +17,33 @@ public sealed class MachineWatch : IDisposable
     public int Period;
     public bool SampleLogin { get; set; }
     public bool SampleNodes { get; set; }
+    internal bool SampleStorage { get; set; }
+    internal StorageSnapshot? Storage { get; private set; }
+    internal bool ReadingStorage { get; private set; }
+    internal bool StorageFailed { get; private set; }
+    readonly StorageSchedule storageSchedule = new();
     public ComputeSnapshot? Inventory { get; private set; }
     public bool IsStopped => stop.IsCancellationRequested;
     Task? loop;
     internal Func<IMachineProbe>? ProbeFactory;
     internal int? WorkerId;
     public string SelectedJob = "";
+    internal string Receipt = "";
     public bool Disconnected;
     internal bool ConnectionCancelled { get; private set; }
     public MachineWatch(Source? source, bool simulated = false)
     {
+        Scope = Entry.Hash(Encoding.UTF8.GetBytes(string.Join("\u001f", source?.Host, source?.Port, source?.User, source?.ServerName)));
         remote = source; Name = source?.ServerName ?? "Windows"; demo = simulated; Period = Local ? 2 : 30;
     }
     public void Begin()
     {
         if (loop != null || IsStopped) return;
-        if (demo) { for (int i = 0; i < 40; i++) History.Add(Example(i)); Inventory = ExampleNodes(); Message = L("example"); Changed?.Invoke(this); return; }
+        if (demo) { for (int i = 0; i < 40; i++) History.Add(Example(i)); Inventory = ExampleNodes(); Storage = StorageProbe.Example(); Message = L("example"); Changed?.Invoke(this); return; }
         loop = Loop();
     }
-    bool manual;
+    bool manual, storageRequested;
+    internal void RefreshStorage() { storageRequested = true; Refresh(); }
     public void Refresh(bool force = false)
     {
         if (stop.IsCancellationRequested || demo) return;
@@ -51,10 +61,11 @@ public sealed class MachineWatch : IDisposable
             while (!ct.IsCancellationRequested)
             {
                 int wait = SampleLogin ? 5 : Period;
+                bool refreshStorage = storageRequested; storageRequested = false;
                 try
                 {
                     probe ??= ProbeFactory?.Invoke() ?? (Local ? new WindowsProbe() : new LinuxProbe(remote!));
-                    if (probe is LinuxProbe remoteProbe) { remoteProbe.Inspect = SelectedJob; remoteProbe.Resources = SampleLogin; remoteProbe.ForceRefresh = manual; }
+                    if (probe is LinuxProbe remoteProbe) { remoteProbe.Inspect = SelectedJob; remoteProbe.Receipt = Receipt; remoteProbe.Resources = SampleLogin; remoteProbe.ForceRefresh = manual; }
                     bool refreshInventory = manual;
                     manual = false;
                     var sample = await Task.Run(() => probe.Sample(ct), ct);
@@ -82,7 +93,28 @@ public sealed class MachineWatch : IDisposable
                     nodeRead = null;
                     wait = e is SshAuthException or SshKeyException or NotSupportedException ? -1 : Math.Min(120, 5 << Math.Min(retries++, 5));
                 }
+                bool storageDue = !Disconnected && SampleStorage && probe is LinuxProbe &&
+                    storageSchedule.Due(refreshStorage, Environment.TickCount64);
+                ReadingStorage = storageDue;
                 Changed?.Invoke(this);
+                if (storageDue && probe is LinuxProbe login)
+                {
+                    try
+                    {
+                        var data = await Task.Run(() => login.Storage(ct), ct);
+                        if (ct.IsCancellationRequested) break;
+                        Storage = data;
+                        StorageFailed = false;
+                    }
+                    catch (Exception) when (!ct.IsCancellationRequested)
+                    {
+                        // A quota timeout must not replace a valid queue snapshot or reconnect the server.
+                        StorageFailed = true;
+                    }
+                    finally { ReadingStorage = false; }
+                    if (ct.IsCancellationRequested) break;
+                    Changed?.Invoke(this);
+                }
                 if (wait < 0) await wake.WaitAsync(ct); else await wake.WaitAsync(TimeSpan.FromSeconds(wait), ct);
             }
         }

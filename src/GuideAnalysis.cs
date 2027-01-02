@@ -104,7 +104,9 @@ internal static partial class CommandGuide
                 return;
             }
             if (head.Kind == Form.Block) { partial = true; return; }
-            string op = Base(head.Value);
+            var path = head.Value.Replace('\\', '/');
+            bool relative = path.StartsWith("./") || path.StartsWith("../");
+            string op = relative ? head.Value : Base(head.Value);
             if (op is "function" or "filter" or "class" or "enum")
             {
                 Add(line, scope, "定义函数或类型", setup:true); return;
@@ -170,6 +172,7 @@ internal static partial class CommandGuide
             {
                 if (redirect != null) Add(line, scope, redirect, true);
             }
+            if (relative && ByPath(head.Value, a, line, scope)) { Redirect(); return; }
             if (Wrapper(op, a, line, scope, nesting, input)) { Redirect(); return; }
 
             foreach (var expression in blocks.Where(w => w.Kind == Form.Expression))

@@ -7,6 +7,11 @@ public static partial class Verification
     {
         var aliases = SshLogin.Aliases();
         var requested = Environment.GetCommandLineArgs().Skip(2).ToArray();
+        if (requested is ["--job" or "--receipt", var server, var id])
+        {
+            await RemoteJob(win, folder, server, id, requested[0] == "--receipt");
+            return;
+        }
         if (requested.Length is < 1 or > 4 || requested.Any(x => !aliases.Contains(x))) throw new Exception("named authorization required");
         var report = Path.Combine(folder, "scheduler.txt");
         var lines = new List<string>();

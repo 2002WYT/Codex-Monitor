@@ -179,7 +179,12 @@ public static partial class Verification
             farm.Back(); farm.Back();
             await Inspect(win, "jobs");
             Require(VisualText(farm).Contains(L("jobName")) && VisualText(farm).Contains(L("running")), "job table labels");
+            await Press(ButtonNamed(farm,L("storageSpace")));
+            await Inspect(win, "storage", code is "zh-CN" or "en");
+            Require(VisualText(farm).Contains(L("personalQuota")) && VisualText(farm).Contains(L("projectQuota")), "storage labels");
             win.Width = 800; win.Height = 590;
+            await Inspect(win, "storage-small", code is "de" or "fr" or "es" or "en");
+            await Press(ButtonNamed(farm,L("queue")));
             await Inspect(win, "jobs-small", code is "de" or "fr" or "es" or "en");
             farm.Filter(L("priority"));
             Require(table.Items.Count == 1, "localized Slurm reason filter");

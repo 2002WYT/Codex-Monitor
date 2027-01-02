@@ -219,6 +219,7 @@ public sealed class Terminal : FrameWindow
         catch { status.Text = L("unreadableOutput"); }
         finally { if (reading == cts) reading = null; }
     }
+    internal Source? LiveSource => reading == null ? null : remote;
     internal void DisconnectServer(string name)
     {
         if (remote == null || !name.Equals(remote.ServerName, StringComparison.OrdinalIgnoreCase)) return;

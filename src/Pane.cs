@@ -62,7 +62,7 @@ public sealed partial class JobRow : Border
         state.Height = height; state.MinWidth = narrow ? 18 : 72;
         state.Add(Icon(Glyph(j.Status), 14, hue));
         var label = j.Status == Phase.Unknown && j.Preview != "" && !j.Unconfirmed ? L("returned") : j.Title;
-        if (!quiet && !narrow) state.Add(T(label, 13, hue).M(5));
+        if ((!quiet || j.Fallback) && !narrow) state.Add(T(label, 13, hue).M(5));
         state.ToolTip = j.Unconfirmed ? L("noStatus") : j.Title + "   " + j.Duration;
         if (main.Opt.ShowImportance)
             line.Add(new Border { Child = new ImportanceLabel(j), Height = height, VerticalAlignment = VerticalAlignment.Top }
@@ -94,7 +94,17 @@ public sealed partial class JobRow : Border
             host.ToolTip = Locale.RouteLabel(j.Route.Host);
             line.Add(new Border { Child = host, Height = height, Width = narrow ? 75 : 138, VerticalAlignment = VerticalAlignment.Top }.M(0, 0, 10));
         }
-        var code = CommandText = Highlight(Lines(Locale.DisplayLog(shown), terse ? 1 : 2), r.Filter, r.Size, Paper);
+        var visibleCommand = Lines(Locale.DisplayLog(shown), terse ? 1 : 2);
+        var hit = r.Filter.Length == 0 ? null : main.Hit(j);
+        bool inlineMatch = hit is { Field: "commandText" } && visibleCommand.Length <= 65 && !narrow &&
+            visibleCommand.Contains(r.Filter, StringComparison.OrdinalIgnoreCase);
+        if (inlineMatch)
+        {
+            var link = line.Add(B(L("command"), () => main.Details(j)).M(0, 0, 8), Dock.Right);
+            link.Foreground = C(Blue); link.FontSize = 13; link.Padding = new(6, 1, 6, 1); link.Height = height;
+            link.ToolTip = hit!.Preview;
+        }
+        var code = CommandText = Highlight(visibleCommand, r.Filter, r.Size, Paper);
         code.FontFamily = main.CodeFace;
         code.TextWrapping = terse ? TextWrapping.NoWrap : TextWrapping.Wrap;
         code.LineHeight = r.Size + 7; code.LineStackingStrategy = LineStackingStrategy.BlockLineHeight;
@@ -103,7 +113,16 @@ public sealed partial class JobRow : Border
         CommandButton.MinHeight = height;
         System.Windows.Automation.AutomationProperties.SetAutomationId(CommandButton, "row-command");
         PaintSelection();
-        if (!open && main.Opt.ShowExplanations && main.Opt.GuideMode == "always" && j.Guide is { } guide)
+        if (!inlineMatch && hit is { Hit: true })
+        {
+            var match = Highlight(L(hit.Field) + "  ·  " + hit.Preview, r.Filter, 13, Blue);
+            var locate = stack.Add(B("", () => main.Details(j)).M(inset, 3, 0, 2));
+            locate.Content = match; locate.Padding = new Thickness(0, 2, 4, 2);
+            locate.HorizontalContentAlignment = HorizontalAlignment.Left;
+            locate.HorizontalAlignment = HorizontalAlignment.Stretch;
+            locate.ToolTip = hit.Field == "hitFolder" ? j.Dir : hit.Preview;
+        }
+        if (!open && main.Opt.ShowExplanations && main.Opt.GuideMode == "always" && j.Explain(main.Opt) is { } guide)
         {
             var description = stack.Add(T(guide.Display, Math.Clamp(r.Size - 1, 13, 17), guide.Caution ? Amber : Blue).M(inset, 2, 0, 3));
             description.TextWrapping = TextWrapping.Wrap;
@@ -214,7 +233,7 @@ public sealed partial class Pane : Border
         configure = msg.Add(B(L("openSources"), Main.Settings, "\uE713", active: true).M(0, 14));
         configure.HorizontalAlignment = HorizontalAlignment.Center;
         empty = grid.Add(Box(msg, Design.Panel, 8));
-        jump = grid.Add(B(L("latest"), () => { Paused = true; TogglePause(); }, active: true).M(0, 0, 16, 12));
+        jump = grid.Add(B(L("latest"), () => { Paused = true; bool keep = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift); ResumeOrPause(keep); if (keep) Find<ScrollViewer>(List)?.ScrollToEnd(); }, hint: L("keepExpanded"), active: true).M(0, 0, 16, 12));
         jump.HorizontalAlignment = HorizontalAlignment.Right; jump.VerticalAlignment = VerticalAlignment.Bottom;
         jump.Visibility = Visibility.Collapsed;
         SizeChanged += (_, _) =>
@@ -231,7 +250,9 @@ public sealed partial class Pane : Border
         pause.ToolTip = L("pauseFollow");
         jump.Visibility = Visibility.Collapsed;
     }
-    public void TogglePause()
+    internal bool Included(Job j) => j.Revision > clearAt && (!Failed || j.Status == Phase.Failed);
+    public void TogglePause() => ResumeOrPause(false);
+    void ResumeOrPause(bool keepOpen)
     {
         Paused = !Paused;
         if (Paused) pausedAt = Main.Revision;
@@ -240,7 +261,8 @@ public sealed partial class Pane : Border
         jump.Visibility = Paused ? Visibility.Visible : Visibility.Collapsed;
         if (!Paused)
         {
-            if (Reading)
+            pausedAt = Main.Revision;
+            if (Reading && !keepOpen)
             {
                 expanded.Clear(); reads.Clear(); pages.Clear();
                 foreach (var row in OnScreen().ToArray()) row.Reflow();
@@ -313,7 +335,7 @@ public sealed partial class Pane : Border
             if (last.Done) previousDelta.Remove(last.Key);
             last.Live = live.Contains(last.Key);
         }
-        var filtered = input.Where(j => j.Revision > clearAt && (!Failed || j.Status == Phase.Failed));
+        var filtered = input.Where(Included);
         var jobs = filtered.ToArray();
         if (!history && !Paused && !Reading && !Failed && Main.Filter.Length == 0)
             jobs = Activity.Recent(jobs, Main.Opt.RecentLimit, last);
@@ -324,7 +346,7 @@ public sealed partial class Pane : Border
         }
         PruneInteraction(jobs);
         caption.Text = Main.PanelName(Key) + (Main.Opt.Pinned.Contains(Key) ? "  ·  " + L("pinned") : "");
-        caption.ToolTip = last == null ? Main.PanelName(Key) : Main.PanelName(Key) + "\n" + last.Dir + "\n" + last.Channel + "\n" + last.Updated.LocalDateTime.ToString("yyyy-MM-dd HH:mm:ss");
+        caption.ToolTip = last == null ? Main.PanelName(Key) : Main.CommandStamp(last);
         var h = Main.Connection(last);
         if (jobs.Length == 0) EmptyState(h);
         health.Text = Main.DemoMode || h.Ok || Activity.External(Key) && latestJob == null ? "" : L("disconnected");
@@ -336,7 +358,12 @@ public sealed partial class Pane : Border
         empty.Visibility = jobs.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         head.Height = Mini ? 44 : 56;
         UpdateMetadata();
-        if (Paused) jump.Content = L("jumpToLatest", jobs.Count(j => j.Revision > pausedAt));
+        if (Paused || Reading && !history)
+        {
+            int fresh = jobs.Count(j => j.FirstRevision > pausedAt);
+            jump.Visibility = Paused || fresh > 0 ? Visibility.Visible : Visibility.Collapsed;
+            jump.Content = fresh == 0 ? L("latest") : L("jumpToLatest", fresh);
+        }
         int common = 0;
         while (common < Rows.Count && common < jobs.Length && Rows[common].Job.Key == jobs[common].Key) common++;
         if (common < Rows.Count && Rows.Count - common > 40) { Rows.Clear(); common = 0; }

@@ -171,16 +171,11 @@ Fortran fpm
 
         void LaunchedProgram(string[] args, int line)
         {
-            int j=1;
-            while (j < args.Length && args[j].StartsWith('-'))
+            int j = LaunchBoundary(args);
+            if (j < args.Length && args[j] is "mpirun" or "mpiexec" or "mpiexec.hydra" or "orterun" or "srun")
             {
-                string flag=args[j++];
-                if (flag=="--") break;
-                if (flag is "-np" or "-n" or "--ntasks" or "--np" or "--n" or "-c" or "-N" or "--nodes"
-                    or "--host" or "-H" or "--hostfile" or "--bind-to" or "--map-by" or "--cpus-per-task"
-                    or "--gres" or "-p" or "--partition" or "-t" or "--time" or "--gpus" or "--mem") j++;
-                else if (flag is not ("--oversubscribe" or "--allow-run-as-root" or "--exclusive" or "--pty")
-                         && !flag.Contains('=') && !char.IsAsciiDigit(flag[^1])) return;
+                if (Hpc(args[j..], out _) is { } description) Add(line, "", description);
+                j += LaunchBoundary(args[j..]);
             }
             if (j<args.Length) ByPath(args[j],args[j..],line,"",true);
         }

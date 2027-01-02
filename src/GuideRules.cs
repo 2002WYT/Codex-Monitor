@@ -27,6 +27,25 @@ internal static partial class CommandGuide
     static readonly Regex duration = new(@"^(?:\d{1,4}-)?\d{1,4}(?::\d{1,2}){0,2}\z", RegexOptions.CultureInvariant);
     static readonly Regex petscName = new(@"^[a-zA-Z0-9_]{1,24}\z", RegexOptions.CultureInvariant);
 
+    internal static int LaunchBoundary(string[] args)
+    {
+        int j = 1;
+        while (j < args.Length && args[j].StartsWith('-'))
+        {
+            string flag = args[j++];
+            if (flag == "--") break;
+            if (flag is "-np" or "-n" or "--ntasks" or "--np" or "--n" or "-c" or "-N" or "--nodes"
+                or "--host" or "-H" or "--hostfile" or "--bind-to" or "--map-by" or "--cpus-per-task"
+                or "--gres" or "-p" or "--partition" or "-t" or "--time" or "--gpus" or "--mem"
+                or "-G" or "--gpus-per-node" or "--gpus-per-task" or "--ntasks-per-node" or "--array"
+                or "--dependency" or "-a" or "-d" or "-J" or "--job-name" or "-A" or "--account"
+                or "-o" or "--output" or "-e" or "--error" or "--mpi" or "--export" or "--wrap") j++;
+            else if (flag is not ("--oversubscribe" or "--allow-run-as-root" or "--exclusive" or "--pty" or "--test-only" or "--parsable" or "--wait")
+                     && !flag.Contains('=') && !char.IsAsciiDigit(flag[^1])) break;
+        }
+        return Math.Min(j, args.Length);
+    }
+
     static string? Hpc(string[] a, out bool risk)
     {
         risk = false;
@@ -37,6 +56,8 @@ internal static partial class CommandGuide
         bool monitor = a.Any(s => s is "-ksp_monitor" or "-ksp_monitor_true_residual" or "-snes_monitor" or "-ts_monitor");
         bool solver = monitor || a.Any(s => s is "-ksp_type" or "-pc_type" or "-ksp_rtol" or "-ksp_max_it" or "-snes_type");
         if (!slurm && !mpi && !solver) return null;
+        var full = a;
+        if (slurm || mpi) a = full[..LaunchBoundary(full)];
         if (slurm)
         {
             notes.Add(op switch {
@@ -76,6 +97,7 @@ internal static partial class CommandGuide
             if (n != "") notes.Add($"请求 {n} 个进程");
             if (a.Contains("--oversubscribe")) notes.Add("允许进程数超过可用槽位");
         }
+        a = full;
         if (solver)
         {
             if (!mpi && !slurm) notes.Add("使用 PETSc 求解参数");

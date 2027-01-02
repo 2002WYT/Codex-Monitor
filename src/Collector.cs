@@ -14,13 +14,33 @@ public sealed class Collector(Source src, ITransport transport, IndexDb db, Corr
     public Action<Entry>? Observed;
     const int Chunk = 1024 * 1024;
     internal int MaxLine { get; init; } = 64 * 1024 * 1024;
-    int fileCount;
+    int fileCount, verifyNext;
+    long verifyAt = Environment.TickCount64 + 300000, pruneAt;
+    const int ProbeLength = 4096;
+    // Incremental change detector. Never re-read the first block on an ordinary append.
+    static string PrefixFingerprint(ReadOnlySpan<byte> bytes, string previous = "")
+    {
+        if (!ulong.TryParse(previous, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var hash))
+            hash = 14695981039346656037UL;
+        foreach (byte b in bytes) hash = unchecked((hash ^ b) * 1099511628211UL);
+        return hash.ToString("X16", CultureInfo.InvariantCulture);
+    }
+    async Task<bool> Unchanged(LogFile file, Cursor c, CancellationToken ct)
+    {
+        if (file.Size == 0) return true;
+        int n = (int)Math.Min(file.Size, ProbeLength);
+        var head = await transport.Read(file.Path, 0, n, ct);
+        if (head.Length != n || c.Fingerprint != PrefixFingerprint(head)) return false;
+        if (file.Size <= ProbeLength) return true;
+        var tail = await transport.Read(file.Path, file.Size - 64, 64, ct);
+        return c.Tail == Entry.Hash(tail);
+    }
     DateTime? lastWrite;
-    public async Task<Health> Scan(CancellationToken ct, string[]? modified = null)
+    public async Task<Health> Scan(CancellationToken ct, string[]? modified = null, bool scheduled = false, bool full = false)
     {
         // Use change notifications only for files observed by a complete, scoped enumeration.
         // New, renamed or missing files and watcher errors all force reconciliation.
-        bool delta = transport is Files && modified is { Length: > 0 and < 65 } && modified.All(sizes.ContainsKey);
+        bool delta = !full && transport is Files && modified is { Length: > 0 and < 65 } && modified.All(sizes.ContainsKey);
         List<LogFile> files = [];
         if (delta)
         {
@@ -38,9 +58,25 @@ public sealed class Collector(Source src, ITransport transport, IndexDb db, Corr
             var ts = files.Max(f => f.Modified);
             if (lastWrite == null || ts > lastWrite) lastWrite = ts;
         }
+        if (!delta && Environment.TickCount64 >= pruneAt)
+        {
+            var live = files.Select(x => x.Path).ToHashSet(StringComparer.Ordinal);
+            foreach (var path in sizes.Keys.Where(x => !live.Contains(x)).ToArray())
+            { sizes.Remove(path); cursors.Remove(path); }
+            db.PruneFiles(src.Id, live, days);
+            pruneAt = Environment.TickCount64 + 3600000;
+        }
+        string? audit = null;
+        if (!delta && files.Count > 0 && Environment.TickCount64 >= verifyAt)
+        {
+            audit = files[verifyNext++ % files.Count].Path;
+            verifyAt = Environment.TickCount64 + 300000;
+        }
         bool changed = false, more = false;
         string? issue = null;
-        foreach (var f in files.Where(x => sizes.GetValueOrDefault(x.Path) != (x.Size, x.Modified)).OrderByDescending(x => x.Modified))
+        foreach (var f in files.Where(x => sizes.GetValueOrDefault(x.Path) != (x.Size, x.Modified) ||
+            modified?.Contains(x.Path, StringComparer.OrdinalIgnoreCase) == true || x.Path == audit ||
+            !scheduled).OrderByDescending(x => x.Modified))
         {
             ct.ThrowIfCancellationRequested();
             try
@@ -48,6 +84,8 @@ public sealed class Collector(Source src, ITransport transport, IndexDb db, Corr
                 if (!cursors.TryGetValue(f.Path, out var cur)) cur = db.Get(src.Id, f.Path) ?? NewCursor(f);
                 if (cur.Format != Cursor.CurrentFormat || cur.Offset > f.Size ||
                     cur.Offset == f.Size && cur.Modified != f.Modified) cur = NewCursor(f);
+                if (cur.Offset == f.Size && cur.Modified == f.Modified && (sizes.ContainsKey(f.Path) || modified?.Contains(f.Path) == true)
+                    && !await Unchanged(f, cur, ct)) cur = NewCursor(f);
                 if (cur.Offset == f.Size && cur.Modified == f.Modified) { cursors[f.Path] = cur; sizes[f.Path] = (f.Size, f.Modified); continue; }
                 int batch = 0;
                 bool check = true;
@@ -128,6 +166,11 @@ public sealed class Collector(Source src, ITransport transport, IndexDb db, Corr
                     int tail = Math.Min(pos, 64);
                     if (pos >= 64 || start == 0) work.Tail = Entry.Hash(bytes.AsSpan(pos - tail, tail));
                     else work.Tail = "";
+                    if (cur.Offset < ProbeLength)
+                    {
+                        int n = (int)Math.Min(ProbeLength - cur.Offset, pos - prefix);
+                        work.Fingerprint = PrefixFingerprint(bytes.AsSpan(prefix, n), cur.Fingerprint);
+                    }
                     db.Save(src.Id, f.Path, work, entries);
                     cur = work; cursors[f.Path] = cur;
                     lock (state) foreach (var e in entries) { state.Apply(src, e, Linux.Standard); Observed?.Invoke(e); }
@@ -177,11 +220,15 @@ public sealed class Collector(Source src, ITransport transport, IndexDb db, Corr
             lock (updates)
             {
                 if (file == null || updates.Count >= 64) needReconcile = true;
-                else if (!needReconcile) updates.Add(file);
+                else updates.Add(file);
             }
             try { signal.Release(); } catch (Exception ex) when (ex is SemaphoreFullException or ObjectDisposedException) { }
         }
-        void Wake(object? _, FileSystemEventArgs e) => Notify(e.ChangeType == WatcherChangeTypes.Changed ? e.FullPath : null);
+        void Wake(object? _, FileSystemEventArgs e)
+        {
+            if (e.ChangeType != WatcherChangeTypes.Changed) lock (updates) needReconcile = true;
+            Notify(e.FullPath);
+        }
         try
         {
             while (!ct.IsCancellationRequested)
@@ -204,13 +251,18 @@ public sealed class Collector(Source src, ITransport transport, IndexDb db, Corr
                         }
                     }
                     string[]? modified = null;
+                    bool full;
                     lock (updates)
                     {
-                        if (local && watcher != null && !needReconcile && updates.Count > 0 && Environment.TickCount64 - fullScan < 30000) modified = updates.ToArray();
-                        else fullScan = Environment.TickCount64;
+                        if (updates.Count > 0) modified = updates.ToArray();
+                        full = needReconcile || Environment.TickCount64 - fullScan >= 30000;
+                        if (full)
+                        {
+                            fullScan = Environment.TickCount64;
+                        }
                         updates.Clear(); needReconcile = false;
                     }
-                    var h = await Scan(ct, modified); Report?.Invoke(h); retry = 0;
+                    var h = await Scan(ct, modified, scheduled: true, full: full); Report?.Invoke(h); retry = 0;
                     if (Locale.Is(h.Message, "indexing")) { lock (updates) needReconcile = true; delay = local ? 20 : 150; }
                 }
                 catch (Exception ex) when (!ct.IsCancellationRequested)
@@ -269,7 +321,14 @@ public sealed class Engine
             catch (Exception) { Health["index"] = new(false, L("indexIssue")); }
         }));
     }
-    public Task<Payload> Load(Job j) => Task.Run(() => j.Load(l => readers[j.Source].Read(l.Path, l.Position, l.Size, cts.Token)));
+    public async Task<Payload> Load(Job j, CancellationToken cancellation = default)
+    {
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(cts.Token, cancellation);
+        var ct = stop.Token;
+        var result = await Task.Run(() => j.Load(l => readers[j.Source].Read(l.Path, l.Position, l.Size, ct), cancellation), cancellation).ConfigureAwait(false);
+        cancellation.ThrowIfCancellationRequested();
+        return result;
+    }
     public Task Trim(int days) => Task.Run(() => { try { if (!cts.IsCancellationRequested) db?.Purge(days); State.Trim(days); } catch (IOException) { Health["index"] = new(false, L("retentionFailed")); } });
     public async Task Stop()
     {

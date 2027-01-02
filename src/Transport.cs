@@ -123,11 +123,20 @@ public class Files(Source source) : ITransport
 public class Remote(Source source) : ITransport, IDisposable
 {
     // One foreground worker per enabled source. EOF ends it when the channel closes.
+    internal bool StorageOnly { get; init; }
+    internal bool IncludeStorage { get; init; }
+    const string StorageWorker = """
+import sys,json
+def get(r):
+    if r["op"]=="storage": return storage()
+    raise ValueError()
+""";
     const string Worker = """
 import sys,os,json
 root=os.path.realpath(os.path.expanduser(sys.argv[1]))
 def check(err): raise err
 def get(r):
+    if r["op"]=="storage": return storage()
     if r["op"]=="metrics": return metrics(r)
     if r["op"]=="nodes": return nodes()
     if r["op"]=="joblog":
@@ -172,6 +181,8 @@ def get(r):
     with open(p,"rb") as f:
         f.seek(int(r["offset"]))
         return f.read(min(67108864,max(0,int(r["length"]))))
+""";
+    const string Serve = """
 for req in sys.stdin.buffer:
     try:
         data=get(json.loads(req.decode("utf-8")))
@@ -195,7 +206,10 @@ for req in sys.stdin.buffer:
     async Task Connect(CancellationToken ct)
     {
         if (!Valid(source)) throw new ArgumentException();
-        var cmd = "python3 -u -c " + Quote((LinuxProbe.Python + "\n" + Worker).Replace("\r\n", "\n")) + " " + Quote(source.Root);
+        var program = StorageOnly ? StorageProbe.Python + "\n" + StorageWorker :
+            LinuxProbe.Python + "\n" + (IncludeStorage ? StorageProbe.Python : "") + "\n" + Worker;
+        var cmd = "python3 -B -u -c " + Quote((program + "\n" + Serve).Replace("\r\n", "\n")) +
+            (StorageOnly ? "" : " " + Quote(source.Root));
         var login = SshLogin.MayUsePassword(source) ? await SshLogin.Resolve(source, ct) : null;
         bool saved = login != null && WindowsVault.Exists(login.Key);
         List<string> flags = ["-T", "-o", "LogLevel=ERROR", "-o", "ForwardAgent=no", "-o", "ControlPath=none", "-o", "NumberOfPasswordPrompts=1", "-o", "StrictHostKeyChecking=yes", "-o", "UpdateHostKeys=no", "-o", "ClearAllForwardings=yes", "-o", "ConnectTimeout=8", "-o", "ServerAliveInterval=8", "-o", "ServerAliveCountMax=2"];
@@ -284,7 +298,8 @@ for req in sys.stdin.buffer:
         if (serial.Wait(0)) { try { Disconnect(); } finally { serial.Release(); } }
         else _ = Task.Run(async () => { await serial.WaitAsync(); try { Disconnect(); } finally { serial.Release(); } });
     }
-    internal Task<byte[]> Metrics(string job, bool refresh, bool resources, CancellationToken ct) => Request(new { op = "metrics", job, refresh, resources }, ct);
+    internal Task<byte[]> Storage(CancellationToken ct) => Request(new { op = "storage" }, ct);
+    internal Task<byte[]> Metrics(string job, bool refresh, bool resources, CancellationToken ct, string receipt = "") => Request(new { op = "metrics", job, refresh, resources, receipt }, ct);
     internal Task<byte[]> Nodes(CancellationToken ct) => Request(new { op = "nodes" }, ct);
     public Task<byte[]> Tail(string file, string mark, long offset, CancellationToken ct) => Request(new { op = "tail", file, mark, offset }, ct);
     internal async Task<string> JobOutput(string job, CancellationToken ct) => Encoding.UTF8.GetString(await Request(new { op = "joblog", job }, ct));

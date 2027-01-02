@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.0
+
+- Open Storage next to Login node to see quotas and file systems for the selected server. Right-click a server to check storage alone.
+- Show user and project limits separately from file system capacity. Track space and inode usage, with warnings at 80% and 90%.
+- Added an offline project glossary, watched Slurm jobs, job timelines and links from submission receipts. Improved command capture, search and filtered exports.
+
 ## 1.7.0
 
 - Offline command explanations are enabled by default. Hover over a command, switch to inline descriptions, or turn them off under **Settings → Command list**.

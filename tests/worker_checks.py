@@ -132,6 +132,23 @@ class QueueTests(unittest.TestCase):
         self.sample(job="43")
         self.assertEqual("",self.sample(job="99")["steps"])
 
+    def test_job_name_keeps_field_boundaries(self):
+        for delimiter in ("|","\x1f"):
+            self.raw["squeue"]="43|sample|RUNNING|01:00|10:00|1|4|cpu|n01|n01|a|b|c|9:00|2G\n".replace("|",delimiter).replace("sample","x|y")
+            self.clock+=31
+            packet=self.sample(job="43")
+            self.assertEqual(["43","x|y","RUNNING"],packet["queueRows"][0][:3])
+            self.assertIn("43.0",packet["steps"])
+
+    def test_new_allocation_does_not_inherit_cached_steps(self):
+        self.sample(job="43")
+        self.raw["squeue"]=self.raw["squeue"].replace("|a|b|","|a|new-start|")
+        self.raw["sstat"]="43.1|8|00:01|1M|2M\n"
+        self.clock+=11
+        packet=self.sample(job="43",refresh=True)
+        self.assertIn("43.1",packet["steps"])
+        self.assertNotIn("43.0",packet["steps"])
+
     def test_history_survives_accounting_outage(self):
         self.sample()
         self.raw["sacct"]=None

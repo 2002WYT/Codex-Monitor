@@ -40,6 +40,7 @@ public record Cursor
     public string Turn { get; set; } = "";
     public string Dir { get; set; } = "";
     public long Offset { get; set; }
+    public string Fingerprint { get; set; } = "";
     public string Tail { get; set; } = "";
     public int Bad { get; set; }
     public int Valid { get; set; }
@@ -55,6 +56,32 @@ public static class Privacy
     static readonly Regex escapes = R(@"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\|$)|\x1b\[[0-?]*[ -/]*[@-~]|[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]");
     static readonly Regex blocks = R(@"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z0-9 ]*PRIVATE KEY-----|\z)");
     static readonly Regex keys = R("""((?:authorization|proxy-authorization|cookie|set-cookie)\s*["']?\s*[:=]\s*)[^\r\n]+|((?:\b(?:bearer|basic)\s+)|(?:(?:(?<![\w.-])[\w.-]{0,120}(?:password|passwd|secret|token|api[_-]?key|access[_-]?key|credential)|pwd(?=[ \t]*[:=])|--password|-pass)\b["']*\s*(?:[:=][ \t]*|[ \t]+)))(?:"[^"\r\n]*"|'[^'\r\n]*'|[^\s,;}"']+)|\b(?:sk-[\w-]{10,}|gh[oprsu]_[\w-]{12,}|github_pat_[\w-]+|AKIA[A-Z0-9]{16}|eyJ[\w-]+\.[\w-]+\.[\w-]+)\b|(?<=://)[^/\s:@]+:[^\s/@]+(?=@)""");
+    static readonly Regex programs = R(@"(?<![\w.:-])(?<exe>curl|mysql|mysqladmin|mysqldump|mariadb|sshpass|ssh|scp)(?:\.exe)?\b|[;&|\n]");
+    static readonly Regex loginArg = R("""(?<!\S)(?<flag>(?:-u|--(?:proxy-)?user(?:[ \t]+|=)|(?-i:-p))[ \t]*)(?:"(?:\\.|[^"\\\n])*"|'[^'\n]*'|[^\s"';&|]+)+""");
+    static string ScrubOptions(string text)
+    {
+        if (!text.Contains('-')) return text;
+        Match marker = programs.Match(text);
+        if (!marker.Success) return text;
+        string program = "";
+        return loginArg.Replace(text, option =>
+        {
+            while (marker.Success && marker.Index < option.Index)
+            {
+                program = marker.Groups["exe"].Value.ToLowerInvariant();
+                marker = marker.NextMatch();
+            }
+            var flag = option.Groups["flag"].Value;
+            bool hide = program switch
+            {
+                "curl" => !flag.StartsWith("-p", StringComparison.Ordinal) && option.Value.Contains(':'),
+                "mysql" or "mariadb" or "mysqladmin" or "mysqldump" => flag == "-p",
+                "sshpass" => flag.Trim() == "-p",
+                _ => false
+            };
+            return hide ? flag + "••••" : option.Value;
+        });
+    }
     static readonly Regex refresh = R(@"[^\n\r]*\r(?!\n)");
     public static string Clean(string? raw)
     {
@@ -64,7 +91,7 @@ public static class Privacy
             var s = escapes.Replace(raw, "").Replace("\r\n", "\n");
             if (s.Contains('\r')) s = refresh.Replace(s, "");
             if (s.Contains("PRIVATE KEY", StringComparison.OrdinalIgnoreCase)) s = blocks.Replace(s, "[私钥已隐藏]");
-            return keys.Replace(s, "$1$2••••");
+            return keys.Replace(ScrubOptions(s), "$1$2••••");
         }
         catch (RegexMatchTimeoutException) { return "[内容过于复杂，已安全隐藏]"; }
     }

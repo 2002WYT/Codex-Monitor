@@ -85,6 +85,7 @@ public sealed partial class Preferences
         draftImportance = main.Opt.ShowImportance;
         draftExplanations = main.Opt.ShowExplanations;
         draftGuide = main.Opt.GuideMode;
+        useRules = main.Opt.UseLexicon; rules = [.. main.Opt.Lexicon];
         draftLimit = main.Opt.RecentLimit;
     }
     void SaveDraft()
@@ -97,11 +98,12 @@ public sealed partial class Preferences
         main.Opt.RecentLimit = draftLimit;
         main.Opt.ShowExplanations = draftExplanations;
         main.Opt.GuideMode = draftGuide;
-        if (main.Opt.ShowImportance != draftImportance)
-        {
-            main.Opt.ShowImportance = draftImportance;
-            main.SetImportance(null);
-        }
+        main.Opt.UseLexicon = useRules; main.Opt.Lexicon = [.. rules];
+        main.Opt.ShowImportance = draftImportance;
+    }
+    void ApplyDraft(bool resetImportance)
+    {
+        if (resetImportance) main.SetImportance(null);
         foreach (var p in main.Panes.Values) p.Size = Math.Clamp(draftOverrides.GetValueOrDefault(p.Key, draftSize), 11, 30);
         main.AppearanceChanged();
     }
@@ -225,6 +227,7 @@ public sealed partial class Preferences
         guideTitle.Cursor = Cursors.Hand;
         guideTitle.MouseLeftButtonUp += (_, _) => toggleGuide.IsChecked = toggleGuide.IsChecked != true;
         editor.Add(Box(null, BorderColor, 0)).Height = 1;
+        LexiconRow();
         editor.Add(T(L("listSize"), 15, Paper, true).M(0, 15, 0, 10));
         var ranges = editor.Add(new UniformGrid { Rows = 1, Columns = 3 }.M(-4, 0, -4, 0));
         void Preview()

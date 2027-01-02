@@ -17,15 +17,32 @@ internal sealed class PerformancePage : DockPanel, IDisposable
     readonly DockPanel page = new();
     MachineWatch? watch;
     bool paused;
+    readonly HashSet<DateTimeOffset> interruptions = [];
+    bool newSegment;
     string? selectedNetwork;
     NetworkRate? Selected(DesktopStats info) => selectedNetwork == null ? info.MainNetwork : info.Networks.FirstOrDefault(x => x.Key == selectedNetwork);
+    void SetAdapter(string? key)
+    {
+        selectedNetwork = app.Opt.NetworkKey = key; app.TrySave(); Paint();
+    }
+    internal static SeriesPoint[] NetworkPoints(IEnumerable<MachineSample> input, string? key)
+    {
+        string? previous = null;
+        return input.Select(s =>
+        {
+            var item = key == null ? s.Desktop?.MainNetwork : s.Desktop?.Networks.FirstOrDefault(x => x.Key == key);
+            bool switched = previous != null && item != null && previous != item.Key;
+            if (item != null) previous = item.Key;
+            return new SeriesPoint(s.At, item?.Incoming, item?.Outgoing, switched ? item?.Name : null);
+        }).ToArray();
+    }
     void NetworkMenu(Button button)
     {
         if (series.LastOrDefault()?.Desktop is not { } info) return;
-        List<(string, Action)> list = [(L("autoSelect"), () => { selectedNetwork = null; Paint(); })];
+        List<(string, Action)> list = [(L("autoSelect"), () => SetAdapter(null))];
         foreach (var item in info.Networks.OrderByDescending(n => n.Physical))
         {
-            list.Add((item.Name + (item.Physical ? "" : " · " + L("virtual")), () => { selectedNetwork = item.Key; Paint(); }));
+            list.Add((item.Name + (item.Physical ? "" : " · " + L("virtual")), () => SetAdapter(item.Key)));
         }
         Choices(button, list.ToArray());
     }
@@ -35,7 +52,7 @@ internal sealed class PerformancePage : DockPanel, IDisposable
     public bool ActiveProbe => watch != null;
     public PerformancePage(Dashboard owner)
     {
-        app = owner;
+        app = owner; selectedNetwork = owner.Opt.NetworkKey;
         LastChildFill = true;
         this.Add(Box(tools, Design.Panel, 8, 8, BorderColor).M(0, 0, 0, 7), Dock.Top);
         var group = tools.Add(H());
@@ -79,6 +96,7 @@ internal sealed class PerformancePage : DockPanel, IDisposable
             for (int i = 0; i < 60; i++) series.Add(Synthetic(i, app.Opt.SampleSeconds));
             Paint(); return;
         }
+        newSegment = series.Count > 0;
         watch = new MachineWatch(null) { Period = app.Opt.SampleSeconds };
         watch.Changed += Update;
         watch.Begin();
@@ -112,8 +130,9 @@ internal sealed class PerformancePage : DockPanel, IDisposable
         if (sender != watch) return;
         if (!sender.Disconnected && sender.Last?.Desktop != null)
         {
+            if (newSegment) { interruptions.Add(sender.Last.At); newSegment = false; }
             series.Add(sender.Last);
-            if (series.Count > 60) series.RemoveAt(0);
+            if (series.Count > 60) { interruptions.Remove(series[0].At); series.RemoveAt(0); }
         }
         Paint();
     }
@@ -148,6 +167,7 @@ internal sealed class PerformancePage : DockPanel, IDisposable
         {
             if (section != "总览" && section != category) return;
             var panel = new PerformanceChart(i < 0 ? Locale.BuiltIn(label) : label, hue, icon, first, second, other, section == "总览" ? () => Go(category) : null, section == "网络" ? NetworkMenu : null);
+            panel.Interruptions = interruptions;
             panels.Add((category, i, panel)); charts.Add(panel.M(4, 4, 4, 4));
         }
         AddChart("CPU", "CPU", Mint, "\uE9D9");
@@ -189,11 +209,9 @@ internal sealed class PerformancePage : DockPanel, IDisposable
                 case "磁盘": panel.Set(L("volumes", info.Volumes.Length), series.Select(s => new SeriesPoint(s.At, s.Desktop?.Read, s.Desktop?.Write)).ToArray(), period); break;
                 case "网络":
                     var current = Selected(info);
-                    panel.Set(current?.Name ?? (selectedNetwork == null ? L("disconnected") : L("adapterOff")), series.Select(s =>
-                    {
-                        var item = current == null ? null : s.Desktop?.Networks.FirstOrDefault(n => n.Key == current.Key);
-                        return new SeriesPoint(s.At, item?.Incoming, item?.Outgoing);
-                    }).ToArray(), period);
+                    var label = current == null ? (selectedNetwork == null ? L("disconnected") : L("adapterOff")) :
+                        L(selectedNetwork == null ? "autoAdapter" : "manualAdapter", current.Name);
+                    panel.Set(label, NetworkPoints(series, selectedNetwork), period);
                     break;
                 case "GPU":
                     var device = last.Devices[i];
@@ -250,7 +268,11 @@ internal sealed class PerformancePage : DockPanel, IDisposable
             case "网络":
                 Row(L("adapter"), L("receive"), L("send"), L("linkSpeed"));
                 foreach (var n in info.Networks.Where(n => n.Physical || n.Key == selectedNetwork)) Row(n.Name, DesktopStats.Speed(n.Incoming), DesktopStats.Speed(n.Outgoing), n.Link > 0 ? (n.Link / 1e6).ToString("0.#", Locale.Culture) + " Mbps" : "—");
-                if (Selected(info) == null) block.Add(T(L("noNetwork"), 14, Muted));
+                if (Selected(info) == null)
+                {
+                    block.Add(T(L("noNetwork"), 14, Muted));
+                    if (selectedNetwork != null) block.Add(B(L("autoSelect"), () => SetAdapter(null))).HorizontalAlignment = HorizontalAlignment.Left;
+                }
                 break;
             case "GPU":
                 for (int i = 0; i < last.Devices.Length; i++)

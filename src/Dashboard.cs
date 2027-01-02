@@ -55,7 +55,7 @@ public sealed partial class Dashboard : FrameWindow
     readonly string[] groups = ["environment", "host", "project", "session", "timeline"];
     string environment = L("anyEnvironment"), phase = L("anyStatus"), maximized = "", signature = "";
     Job[] data = [], matches = [];
-    int page, searchId; long seen = -1;
+    int page; long seen = -1;
     int runningCount;
     DateTime rollover = DateTime.Today;
     Dictionary<string, Job> snapshots = new();
@@ -182,7 +182,7 @@ public sealed partial class Dashboard : FrameWindow
         SystemEvents.DisplaySettingsChanged += Display;
         Loaded += (_, _) =>
         {
-            if (test is "ui" or "remote-ui" or "update" or "locales" or "frames") { Refresh(); Verify(); return; }
+            if (test is "ui" or "storage" or "remote-ui" or "update" or "locales" or "frames") { Refresh(); Verify(); return; }
             if (test is "demo" or "terminal") SetDemo(true);
             else { StartEngine(); Refresh(); if (!check && Opt.StartPage == "slurm") OpenResources(); else if (!check && Opt.StartPage == "performance") OpenPerformance(); }
             pulse.Start();
@@ -193,7 +193,7 @@ public sealed partial class Dashboard : FrameWindow
             if (ready) return;
             e.Cancel = true; if (closing) return; closing = true;
             if (ActiveFlyout != null) ActiveFlyout.IsOpen = false;
-            performance?.Dispose(); var disconnect = machines?.DisconnectEverything() ?? Task.CompletedTask; machines?.Dispose(); pulse.Stop(); searchDelay.Stop(); SystemEvents.DisplaySettingsChanged -= Display; SystemEvents.UserPreferenceChanged -= WindowsThemeChanged;
+            StopQuery(); performance?.Dispose(); var disconnect = machines?.DisconnectEverything() ?? Task.CompletedTask; machines?.Dispose(); pulse.Stop(); searchDelay.Stop(); SystemEvents.DisplaySettingsChanged -= Display; SystemEvents.UserPreferenceChanged -= WindowsThemeChanged;
             if ((!check || scenario == "save") && !DemoMode)
             {
                 Opt.Windows["@main"] = SaveRect();
@@ -206,7 +206,11 @@ public sealed partial class Dashboard : FrameWindow
         };
     }
     void Display(object? s, EventArgs e) => Dispatcher.InvokeAsync(() => { Recover(); foreach (var w in Detached.Values) w.Recover(); });
-    public void TrySave() { if (!DemoMode && !check) try { Opt.Save(); } catch { status.Text = L("saveFailed"); } }
+    public bool TrySave()
+    {
+        if (!DemoMode && !check) try { Opt.Save(); } catch { status.Text = L("saveFailed"); return false; }
+        return true;
+    }
     public Health Connection(Job? j) => DemoMode ? new(true, L("synthetic")) : Engine.Health.GetValueOrDefault(j?.Source ?? Opt.Sources.FirstOrDefault(s => s.Enabled && s.Type == "Windows")?.Id ?? "local") ?? new(false, L("disabled"));
     string Target(Job j) => Opt.Corrections.GetValueOrDefault(j.Key, j.Route.Host == "WSL · 默认发行版" ? "WSL · " + Linux.Standard : j.Route.Host);
     string MonitorGroup(Job j) => Opt.Group switch
@@ -226,13 +230,16 @@ public sealed partial class Dashboard : FrameWindow
         filtering = !ready;
         if (exportButton != null)
         {
-            exportButton.IsEnabled = ready && History && dateError == "" && matches.Length > 0;
+            int count = HistoryRows.Length;
+            if (exportButton.Content is StackPanel p && p.Children[^1] is TextBlock caption)
+                caption.Text = L("export") + " · " + count;
+            exportButton.IsEnabled = ready && History && dateError == "" && count > 0;
             exportButton.Opacity = exportButton.IsEnabled ? 1 : .48;
         }
     }
     void Schedule()
     {
-        searchId++; searchDelay.Stop(); searchDelay.Start();
+        StopQuery(); searchDelay.Stop(); searchDelay.Start();
         dateError = ""; ExportReady(false);
         if (History) UpdateFooter();
     }
@@ -262,7 +269,7 @@ public sealed partial class Dashboard : FrameWindow
                 data = check && scenario is not ("stress" or "budget") ? jobs.Where(SafeTest).ToArray() : jobs;
                 if (check && scenario is not ("stress" or "budget")) foreach (var j in data) { j.Dir = "Windows"; j.Session = "本机验收"; }
                 seen = revision;
-                if (!Alternate) _ = Search();
+                if (!Alternate) _ = Search(true);
                 else foreach (var key in Detached.Keys) Panes[key].Render(data.Where(j => MonitorGroup(j) == key).ToArray());
             }
             else if (!Alternate && !History && Opt.Group == "environment" && now >= activity.NextChange) Refresh();
@@ -272,11 +279,13 @@ public sealed partial class Dashboard : FrameWindow
         finally { busy = false; }
     }
     static bool Contains(string s, string q) => s.Contains(q, StringComparison.OrdinalIgnoreCase);
-    async Task Search()
+    async Task SearchSnapshot(bool changed, CancellationToken ct)
     {
-        int generation = ++searchId;
         string q = Filter, pr = project.Text, ss = session.Text;
-        searchDelay.Stop(); ExportReady(false);
+        searchDelay.Stop();
+        if (!changed) ExportReady(false);
+        if (cachedWord != q) hits.Clear();
+        cachedWord = q;
         static bool ReadDate(string input, DateTime fallback, out DateTime value)
         {
             if (string.IsNullOrWhiteSpace(input)) { value = fallback; return true; }
@@ -300,31 +309,32 @@ public sealed partial class Dashboard : FrameWindow
         }
         var scope = data.Where(j => (Priority == null || j.Importance == Priority) && (!History || ((Locale.Is(environment, "anyEnvironment") || Target(j) == environment) && (Locale.Is(phase, "anyStatus") || phase == j.Title)
             && Contains(j.Dir, pr) && Contains(j.Session, ss) && j.Start.LocalDateTime >= start && j.Start.LocalDateTime < end))).ToArray();
-        if (q == "") { matches = scope; ExportReady(true); Refresh(); return; }
+        if (q == "") { hits.Clear(); incompleteSearch = 0; matches = scope; ExportReady(true); Refresh(); return; }
         var result = new List<Job>();
+        var nextHits = new Dictionary<string, SearchResult>();
         var update = Stopwatch.StartNew();
+        int skipped = 0;
         foreach (var j in scope.Reverse())
         {
-            if (generation != searchId) return;
-            bool hit = Contains(j.Command, q) || Contains(j.Preview, q) || Contains(j.Dir, q) || Contains(Target(j), q) || Contains(j.Session, q);
-            if (!hit && (j.Parts.Count > 0 || j.StartEntry?.Link != null))
+            ct.ThrowIfCancellationRequested();
+            if (!hits.TryGetValue(j.Key, out var hit) || hit.Revision != j.Revision || hit.Incomplete)
+                hit = await Locate(j, q, ct);
+            ct.ThrowIfCancellationRequested();
+            nextHits[j.Key] = hit;
+            if (hit.Hit) result.Add(j);
+            if (hit.Incomplete) skipped++;
+            if (update.ElapsedMilliseconds >= 300)
             {
-                if (j.Parts.Any(p => Contains(p.Data.Body, q))) hit = true;
-                else if (j.Parts.Any(p => p.Link != null) || j.StartEntry?.Link != null)
+                if (!changed)
                 {
-                    if (EngineIsRemote(j) && (!History || !Connection(j).Ok)) continue;
-                    var payload = await Engine.Load(j);
-                    hit = Contains(payload.Command, q) || Contains(payload.Text, q);
+                    hits = nextHits; matches = result.AsEnumerable().Reverse().ToArray(); Refresh();
                 }
-            }
-            if (hit) result.Add(j);
-            if (update.ElapsedMilliseconds >= 300 && generation == searchId)
-            {
-                matches = result.AsEnumerable().Reverse().ToArray(); Refresh(); update.Restart();
+                update.Restart();
                 await Dispatcher.Yield(DispatcherPriority.Background);
             }
         }
-        if (generation != searchId) return;
+        ct.ThrowIfCancellationRequested();
+        hits = nextHits; incompleteSearch = skipped;
         matches = result.AsEnumerable().Reverse().ToArray(); ExportReady(true); Refresh();
     }
     bool EngineIsRemote(Job j) => Opt.Sources.Any(s => s.Id == j.Source && s.Type == "SSH");
@@ -371,6 +381,7 @@ public sealed partial class Dashboard : FrameWindow
             var items = History && Detached.ContainsKey(key) ? data.Where(j => MonitorGroup(j) == key).ToArray() : map.GetValueOrDefault(key) ?? [];
             pane.Render(items);
         }
+        if (History) ExportReady(!filtering);
         runningCount = map.Values.Sum(group => group.Count(j => j.Status == Phase.Running));
         string sig = string.Join('\n', visible) + "|" + History;
         if (sig != signature)
@@ -397,7 +408,7 @@ public sealed partial class Dashboard : FrameWindow
             return;
         }
         int good = Engine.Health.Values.Count(x => x.Ok);
-        status.Text = DemoMode ? L("demo") : History ? L("records", matches.Length) :
+        status.Text = History ? L("records", HistoryRows.Length) + (incompleteSearch > 0 ? " · " + L("skippedHits", incompleteSearch) : "") + (DemoMode ? " · " + L("demo") : "") : DemoMode ? L("demo") :
             good == 0 ? (Engine.Health.Values.Any(h => h.Message == L("checkPending")) ? L("connecting") : L("disconnected")) :
             good < Engine.Health.Count ? L("someOffline") : runningCount > 0 ? L("nRunning", runningCount) : L("monitoring");
         status.Foreground = C(DemoMode || good < Engine.Health.Count ? Amber : History ? Muted : good > 0 ? Mint : Muted);
@@ -470,6 +481,7 @@ public sealed partial class Dashboard : FrameWindow
         Item(L("wsl"), "\uE756", () => ShowPanelPicker(true), "Ctrl ⇧ W");
         Item(L("serverList"), "\uE968", () => ShowPanelPicker(false), "Ctrl K");
         Item(L("terminalLive"), "\uE943", OpenTerminal);
+        if (!DemoMode) Item(L("connections"), "\uE968", () => ShowConnections());
         if (!DemoMode) Item(L("findCodex"), "\uE721", FindCodex);
         Sep();
         foreach (var g in groups) Item(Locale.BuiltIn(g), Opt.Group == g ? "\uE73E" : "", () =>
@@ -524,7 +536,7 @@ public sealed partial class Dashboard : FrameWindow
     {
         if (PerfActive) return;
         if (performance == null) { performance = new PerformancePage(this) { Visibility = Visibility.Collapsed }; workspace.Add(performance); }
-        ClearSelection(); searchDelay.Stop(); searchId++;
+        ClearSelection(); searchDelay.Stop(); StopQuery();
         if (machines?.Visibility == Visibility.Visible)
         {
             machineQuery = search.Text; machines.OnLeave(); machines.Visibility = Visibility.Collapsed;
@@ -545,7 +557,7 @@ public sealed partial class Dashboard : FrameWindow
         if (ResourcesActive) return;
         LeavePerformance();
         if (machines == null) { machines = new ResourcesView(this); workspace.Add(machines); }
-        ClearSelection(); searchDelay.Stop(); searchId++;
+        ClearSelection(); searchDelay.Stop(); StopQuery();
         savedQuery = search.Text; changingSearch = true; search.Text = machineQuery; changingSearch = false;
         placeholder.Text = L("jobSearch");
         area.Visibility = Visibility.Collapsed; filters.Visibility = Visibility.Collapsed;
@@ -588,28 +600,68 @@ public sealed partial class Dashboard : FrameWindow
         filters.Add(B(L("reset"), () => { project.Clear(); session.Clear(); from.Clear(); until.Clear(); environment = L("anyEnvironment"); phase = L("anyStatus"); search.Clear(); HistoryFields(); SetImportance(null); }).M(8));
         Button export = null!; exportButton = export = filters.Add(B(L("export"), () => Choices(export, (L("jsonRedacted"), () => Export(true)), (L("textRedacted"), () => Export(false))), "\uE74E", active: true));
     }
-    async void Export(bool json)
+    void Export(bool json)
     {
         if (!History || Alternate || exportButton?.IsEnabled != true || filtering || dateError != "") return;
         // Freeze the visible selection before the modal dialog pumps new log events.
-        var rows = matches;
+        var rows = HistoryRows.Select(j => j.Snapshot()).ToArray();
+        if (rows.Length == 0) return;
         var save = new SaveFileDialog { Filter = json ? "JSON|*.json" : L("textFile") + "|*.txt", FileName = "CodexMonitor-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") };
         if (save.ShowDialog(this) != true) return;
+        while (!closing)
+        {
+            using var stop = new CancellationTokenSource();
+            var dialog = new DialogWindow(L("export"), 420, 198) { Owner = this, MinHeight = 180, WindowStartupLocation = WindowStartupLocation.CenterOwner };
+            dialog.Brand(L("export"));
+            var box = dialog.Root.Add(new StackPanel().M(22, 12));
+            var number = box.Add(T("0 / " + rows.Length, 16, Paper, true));
+            box.Add(B(L("cancel"), dialog.Close).M(0, 17)).HorizontalAlignment = HorizontalAlignment.Right;
+            int? missing = null;
+            bool failed = false;
+            dialog.Closing += (_, _) => stop.Cancel();
+            dialog.Loaded += async (_, _) =>
+            {
+                try { missing = await ExportTo(save.FileName, json, rows, stop.Token, n => number.Text = n + " / " + rows.Length); }
+                catch (OperationCanceledException) { }
+                catch { failed = true; }
+                if (dialog.IsVisible) dialog.Close();
+            };
+            dialog.ShowDialog();
+            if (missing != null) Prompt(this, L("exported", rows.Length, missing), confirm: false);
+            if (!failed || !Prompt(this, L("writeFailed") + "\n" + L("retryExport"))) break;
+        }
+    }
+    internal async Task<int> ExportTo(string file, bool json, Job[] rows, CancellationToken cancel = default, Action<int>? progress = null)
+    {
+        var tmp = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(file))!, ".cm-" + Guid.NewGuid().ToString("N") + ".tmp");
         try
         {
-            int missing = await ExportTo(save.FileName, json, rows);
-            Prompt(this, L("exported", rows.Length, missing), confirm: false);
+            int missing = await WriteExport(tmp, json, rows, cancel, progress);
+            cancel.ThrowIfCancellationRequested();
+            if (new FileInfo(tmp).Length <= 3) throw new InvalidDataException();
+            if (json)
+            {
+                using var input = File.OpenRead(tmp);
+                input.Position = 3; // UTF-8 BOM
+                int count = 0;
+                await foreach (var _ in JsonSerializer.DeserializeAsyncEnumerable<JsonElement>(input, cancellationToken: cancel)) count++;
+                if (count != rows.Length) throw new InvalidDataException();
+            }
+            cancel.ThrowIfCancellationRequested();
+            File.Move(tmp, file, true);
+            return missing;
         }
-        catch { Prompt(this, L("writeFailed"), confirm: false); }
+        finally { if (File.Exists(tmp)) File.Delete(tmp); }
     }
-    internal async Task<int> ExportTo(string file, bool json, Job[] rows)
+    async Task<int> WriteExport(string file, bool json, Job[] rows, CancellationToken cancel, Action<int>? progress)
     {
         int missing = 0;
         using var writer = new StreamWriter(file, false, new UTF8Encoding(true));
         if (json) await writer.WriteLineAsync("[");
         for (int i = 0; i < rows.Length; i++)
         {
-            var j = rows[i]; var payload = await Engine.Load(j); if (payload.Incomplete) missing++;
+            cancel.ThrowIfCancellationRequested();
+            var j = rows[i]; var payload = await Engine.Load(j, cancel); if (payload.Incomplete) missing++;
             var row = new
             {
                 time = j.Start,
@@ -620,11 +672,12 @@ public sealed partial class Dashboard : FrameWindow
                 state = j.Title,
                 code = j.Exit,
                 duration = j.Duration,
-                command = Locale.DisplayLog(payload.Command),
-                output = Locale.DisplayLog(payload.Text),
+                command = Locale.DisplayLog(Privacy.Clean(payload.Command)),
+                output = Locale.DisplayLog(Privacy.Clean(payload.Text)),
                 truncated = j.Truncated || payload.Incomplete,
                 demo = DemoMode
             };
+            progress?.Invoke(i + 1);
             await writer.WriteLineAsync(json ? JsonSerializer.Serialize(row) + (i == rows.Length - 1 ? "" : ",") : $"{row.time:u} {row.origin} → {row.target}  {row.state}  {L("exitCode")} {row.code}   {row.duration}\n{row.directory}   {row.session}\n{row.command}\n{row.output}\n{(row.truncated ? L("incomplete") : "")}");
         }
         if (json) await writer.WriteLineAsync("]");
@@ -688,6 +741,8 @@ public sealed partial class Dashboard : FrameWindow
     public void ApplyDisplay()
     {
         machines?.PreferencesChanged();
+        foreach (var pane in Panes.Values) pane.UpdateAppearance();
+        foreach (var detail in details.Values) detail.Reflow();
         foreach (var key in Detached.Keys.Where(k => !Activity.Enabled(Opt, k)).ToArray()) Detached[key].Close();
         Refresh();
     }
@@ -706,7 +761,7 @@ public sealed partial class Dashboard : FrameWindow
     {
         MergeAll(); await Engine.Stop();
         if (clean) { using var db = new IndexDb(dbPath); db.Purge(0); }
-        Engine = new(); seen = -1; snapshots = new(); Panes.Clear(); area.Child = null; signature = ""; data = matches = []; page = 0; searchId++;
+        Engine = new(); seen = -1; snapshots = new(); Panes.Clear(); area.Child = null; signature = ""; data = matches = []; page = 0; StopQuery();
         StartEngine(); Switch(false);
     }
     static bool SafeTest(Job j) => (j.Command.StartsWith("Write-Output \"MONITOR_CHECK_A 中文正常\"") || j.Command.StartsWith("Write-Output \"MONITOR_CHECK_B\"") || j.Command.StartsWith("Write-Output \"MONITOR_CHECK_FLOW\"")) && j.Command.Length < 370;

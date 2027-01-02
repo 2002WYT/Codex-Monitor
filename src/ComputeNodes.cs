@@ -156,7 +156,8 @@ public sealed record ComputeSnapshot(DateTimeOffset? At, string Status, ComputeN
                 {
                     var pair = spec.Split('-', 2);
                     if (pair.Length == 1) { if (rest[..length].SequenceEqual(spec)) { match = true; break; } continue; }
-                    if (pair[0].StartsWith('0') && pair[0].Length > 1 && pair[0].Length != length) continue;
+                    bool padded = pair[0].Length > 1 && pair[0][0] == '0';
+                    if (padded ? length != pair[0].Length : length > 1 && rest[0] == '0') continue;
                     if (int.TryParse(pair[0], out int min) && int.TryParse(pair[1], out int max) && min <= value && value <= max) { match = true; break; }
                 }
                 if (!match) break;

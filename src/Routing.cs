@@ -5,6 +5,7 @@ public static class Routing
 {
     // Keep the original quoting of every argument after the executable.
     record Arg(string Value, int Start);
+    internal static string[] Words(string cmd) => Split(cmd).Select(a => a.Value).ToArray();
     static List<Arg> Split(string cmd)
     {
         List<Arg> t = new();
@@ -133,13 +134,50 @@ public class Options
     public int RecentLimit { get; set; } = 8;
     public static readonly string Home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CodexMonitor");
     public static string FileName => Path.Combine(Home, "settings.json");
-    public static Options Load()
+    [System.Text.Json.Serialization.JsonIgnore] internal bool ReadFailed { get; private set; }
+    public bool SystemAlerts { get; set; }
+    public bool OnlyFailures { get; set; }
+    public int QuietFrom { get; set; }
+    public int QuietTo { get; set; }
+    public bool UseLexicon { get; set; } = true;
+    public List<GuideRule> Lexicon { get; set; } = [];
+    public string? NetworkKey { get; set; }
+    internal Options EditableCopy()
     {
-        try { return RestoreSettings(File.ReadAllText(FileName)); } catch { return new(); }
+        var copy = (Options)MemberwiseClone();
+        copy.Pinned = [.. Pinned];
+        return copy;
+    }
+    public static Options Load() => LoadFile(FileName);
+    internal static Options LoadFile(string path)
+    {
+        try { return RestoreSettings(File.ReadAllText(path)); }
+        catch (FileNotFoundException) { return new(); }
+        catch (DirectoryNotFoundException) { return new(); }
+        catch { return new() { ReadFailed = true }; }
+    }
+    internal static Options? Startup()
+    {
+        while (true)
+        {
+            var o = Load();
+            if (!o.ReadFailed) return o;
+            var choice = MessageBox.Show(L("configRecovery"), "Codex Monitor", MessageBoxButton.YesNoCancel, MessageBoxImage.Warning);
+            if (choice == MessageBoxResult.Yes) continue;
+            if (choice == MessageBoxResult.Cancel) return o;
+            try { return RestoreBackup(FileName); }
+            catch { MessageBox.Show(L("saveFailed"), "Codex Monitor"); }
+        }
+    }
+    internal static Options RestoreBackup(string path)
+    {
+        var restored = RestoreSettings(File.ReadAllText(path + ".bak"));
+        restored.Write(path, path + ".invalid-" + Guid.NewGuid().ToString("N"));
+        return restored;
     }
     public static Options RestoreSettings(string text)
     {
-        var o = JsonSerializer.Deserialize<Options>(text) ?? new();
+        var o = JsonSerializer.Deserialize<Options>(text) ?? throw new JsonException();
         o.Language = Locale.Normalize(o.Language);
         if (text.Contains("\"ChineseGuide\"") && !text.Contains("\"ShowExplanations\""))
         {
@@ -153,6 +191,9 @@ public class Options
         var ids = new HashSet<string>();
         o.Sources.RemoveAll(s => s == null || s.Type is not ("Windows" or "WSL" or "SSH") || string.IsNullOrWhiteSpace(s.Id) ||
             string.IsNullOrWhiteSpace(s.Root) || s.User == null || s.Host == null || s.DisplayName == null || !ids.Add(s.Id));
+        o.QuietFrom = Math.Clamp(o.QuietFrom, 0, 23); o.QuietTo = Math.Clamp(o.QuietTo, 0, 23);
+        o.Lexicon ??= [];
+        o.Lexicon.RemoveAll(x => x == null || !x.Valid);
         o.Servers ??= [];
         o.Servers.RemoveAll(x => x == null || !x.Valid);
         o.Windows ??= []; o.Fonts ??= []; o.Corrections ??= []; o.Ratios ??= []; o.Pinned ??= []; o.RecentPanels ??= []; o.Locked ??= []; o.Favorites ??= [];
@@ -178,9 +219,29 @@ public class Options
     }
     public void Save(string? destination = null)
     {
-        Directory.CreateDirectory(Home);
+        if (ReadFailed) throw new IOException();
         string path = destination ?? FileName;
-        File.WriteAllText(path + ".tmp", JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
-        File.Move(path + ".tmp", path, true);
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
+        Write(path, path + ".bak");
+    }
+    void Write(string path, string backup)
+    {
+        string tmp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            var json = JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true });
+            File.WriteAllText(tmp, json);
+            if (File.Exists(path))
+            {
+                if (backup == path + ".bak") RestoreSettings(File.ReadAllText(path));
+                File.Replace(tmp, path, backup);
+            }
+            else
+            {
+                File.Move(tmp, path);
+                if (!File.Exists(backup)) File.Copy(path, backup);
+            }
+        }
+        finally { if (File.Exists(tmp)) File.Delete(tmp); }
     }
 }

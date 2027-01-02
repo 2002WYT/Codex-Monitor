@@ -48,9 +48,27 @@ public sealed class IndexDb : IDisposable
     {
         lock (this) { Cursor? c = null; Query("SELECT data FROM files WHERE source=? AND path=?", s => c = JsonSerializer.Deserialize<Cursor>(s), source, path); return c; }
     }
+    internal void PruneFiles(string source, HashSet<string> live, int days)
+    {
+        lock (this)
+        {
+            List<string> stale = [];
+            var cutoff = DateTime.UtcNow.AddDays(-days);
+            Query("SELECT path FROM files WHERE source=?", path => {
+                if (!live.Contains(path) && stale.Count < 256) stale.Add(path);
+            }, source);
+            foreach (string path in stale)
+                if (Get(source, path)?.Modified < cutoff)
+                    Exec("DELETE FROM files WHERE source=? AND path=?", source, path);
+        }
+    }
     public void Replay(Action<Entry> callback)
     {
-        lock (this) Query("SELECT data FROM events ORDER BY rowid", s => callback(JsonSerializer.Deserialize<Entry>(s)!));
+        lock (this) Query("SELECT data FROM events ORDER BY rowid", s =>
+        {
+            var e = JsonSerializer.Deserialize<Entry>(s)!;
+            callback(e with { Data = e.Data with { Cmd = Privacy.Clean(e.Data.Cmd), Body = Privacy.Clean(e.Data.Body) } });
+        });
     }
     public void Save(string source, string path, Cursor c, List<Entry> events)
     {

@@ -15,6 +15,18 @@ public sealed partial class ResourcesView
     bool dragging;
     internal double SidebarSize => sidebar.ActualWidth;
     internal int SessionCount => servers.Count;
+    internal IEnumerable<MachineWatch> Connections => servers.Values;
+    internal Task StopSampling(MachineWatch server) => CloseServer(server, false);
+    internal string DisconnectSchedule
+    {
+        get
+        {
+            int seconds = app.Opt.DisconnectAfter;
+            if (seconds < 0) return L("manually");
+            if (leftAt is { } left) return left.AddSeconds(seconds).LocalDateTime.ToString("HH:mm:ss");
+            return seconds == 0 ? L("immediately") : L("after" + seconds/60);
+        }
+    }
     static Button StopButton(string label, Action action, string? hint = null) => new StopAction(label, action, hint);
     (Button, Button) BuildSidebar()
     {
@@ -155,6 +167,13 @@ public sealed partial class ResourcesView
             pick.Content = line; pick.IsEnabled = !isStopped;
             pick.ToolTip = isStopped ? L("disconnecting") : server == null ? L("connectHost", name) : server.Disconnected ? server.Message : server.Last == null ? L("connecting") : name;
             if (app.DemoMode) return;
+            pick.PreviewMouseRightButtonUp += (_, e) =>
+            {
+                e.Handled = true;
+                if ((server?.Source ?? s) is not { } profile) return;
+                Choices(pick, (L("storageSpace"), () => new StorageWindow(app, profile).ShowDialog()),
+                    (L("connections"), () => app.ShowConnections(profile)));
+            };
             Button more = grid.Add(server != null
                 ? StopButton("", () => _ = CloseServer(server), L("disconnectHost", name))
                 : B("", () => Edit(s), "\uE70F", L("configureHost", name)));
@@ -183,7 +202,7 @@ public sealed partial class ResourcesView
     internal void WindowHidden(bool minimized)
     {
         if (!started || disposed) return;
-        if (minimized) { foreach (var w in servers.Values) { w.SampleLogin = false; w.SampleNodes = false; } }
+        if (minimized) { foreach (var w in servers.Values) { w.SampleLogin = false; w.SampleNodes = false; w.SampleStorage = false; w.SelectedJob = ""; } }
         else if (IsVisible) SyncSampling();
     }
     void SyncSampling()
@@ -192,19 +211,26 @@ public sealed partial class ResourcesView
         {
             var show = watch == selected && nodeView && IsVisible && app.WindowState != WindowState.Minimized;
             bool wantNodes = watch == selected && computeView && IsVisible && app.WindowState != WindowState.Minimized;
-            bool start = (show && !watch.SampleLogin) || (wantNodes && !watch.SampleNodes);
-            watch.SampleLogin = show; watch.SampleNodes = wantNodes;
+            bool wantStorage = watch == selected && storageView && IsVisible && app.WindowState != WindowState.Minimized;
+            bool start = (show && !watch.SampleLogin) || (wantNodes && !watch.SampleNodes) || (wantStorage && !watch.SampleStorage);
+            var inspect = watch == selected && !nodeView && !computeView && jobId != "" && leftAt == null &&
+                app.WindowState != WindowState.Minimized && !watch.Disconnected && watch.Last is { Scheduler: "已更新" } latest &&
+                latest.Queue.Any(j => j.Id == jobId && j.Current && j.State == "RUNNING") ? jobId : "";
+            if (watch.SelectedJob != inspect) { watch.SelectedJob = inspect; start |= inspect != ""; }
+            watch.SampleLogin = show; watch.SampleNodes = wantNodes; watch.SampleStorage = wantStorage;
             if (start) watch.Refresh();
         }
     }
     void Disconnect() { if (selected != null) _ = CloseServer(selected); }
-    async Task CloseServer(MachineWatch server)
+    Task CloseServer(MachineWatch server) => CloseServer(server, true);
+    async Task CloseServer(MachineWatch server, bool stopLogs)
     {
         if (!servers.Remove(server.Name)) return;
         stopping.Add(server.Name);
+        journal.Gap(server.Scope);
         lastUpdate.Remove(server); server.Changed -= Changed;
         var stopped = server.StopAsync();
-        foreach (var t in Application.Current.Windows.OfType<Terminal>().Where(t => t.Owner == app).ToArray()) t.DisconnectServer(server.Name);
+        if (stopLogs) foreach (var t in Application.Current.Windows.OfType<Terminal>().Where(t => t.Owner == app).ToArray()) t.DisconnectServer(server.Name);
         if (!disposed)
         {
             if (selected == server) Select(null);
@@ -220,13 +246,14 @@ public sealed partial class ResourcesView
     }
     internal void OnLeave()
     {
-        foreach (var watch in servers.Values) { watch.SampleLogin = false; watch.SampleNodes = false; watch.SelectedJob = ""; }
+        foreach (var watch in servers.Values) { watch.SampleLogin = false; watch.SampleNodes = false; watch.SampleStorage = false; watch.SelectedJob = ""; }
         leftAt = DateTimeOffset.UtcNow;
         ScheduleDisconnect();
     }
     internal void PreferencesChanged()
     {
         if (!app.DemoMode) { LoadHosts(); sidebarKey = ""; RebuildSources(); }
+        journal.Prune(app.Opt.Days, DateTimeOffset.Now);
         if (!IsVisible) ScheduleDisconnect();
     }
     void ScheduleDisconnect()

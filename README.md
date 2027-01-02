@@ -140,6 +140,11 @@ Selecting a server starts monitoring. **All jobs** combines the connected server
 | Job details | Inspect allocations, limits, elapsed time, exit codes and available `sstat` step statistics. The bar shows the **fraction of the time limit used**. It cannot predict completion. |
 | Compute nodes | `sinfo` refreshes about once a minute while this view is open. Filter by partition and state, sort columns or open the nodes assigned to a job. Some sites expose only [partition GPU capacity](docs/capacity.png). |
 | Login node | CPU, memory and visible NVIDIA GPUs are sampled about every five seconds while this view is open. The app does not log in to each compute node. |
+| Storage | Check your home directory, available data and work locations, and their file systems. Space and inode bars turn amber at 80% and red at 90%. |
+
+Select a server under **Slurm jobs** and open **Storage** to the right of **Login node**. To check storage without starting scheduler or performance queries, right-click a server and choose **Storage**. Each standalone lookup closes its own connection. The window checks every five minutes while visible. Press F5 to refresh, with at least 15 seconds between requests.
+
+The monitor reads supported site storage notices, Linux quotas, Lustre user and project limits, and XFS quota reports where available. A soft limit is the first warning threshold. A stricter project limit or less free space on the file system may constrain a directory further. The measurements overlap and should not be added. If a site does not expose your quota or a request times out, the file system figures describe what is visible at the mount. The app never recursively scans your home directory.
 
 [Job steps](docs/steps.png) · [Assigned nodes](docs/assigned.png) · [Login node](docs/node.png)
 

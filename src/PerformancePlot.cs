@@ -1,7 +1,7 @@
 using System.Windows.Shapes;
 namespace CodexMonitor;
 
-internal sealed record SeriesPoint(DateTimeOffset Time, double? A, double? B = null);
+internal sealed record SeriesPoint(DateTimeOffset Time, double? A, double? B = null, string? Switch = null);
 
 // X values are timestamps. A pause or missing counter creates a gap in the line.
 internal sealed class PerformancePlot : FrameworkElement
@@ -9,7 +9,7 @@ internal sealed class PerformancePlot : FrameworkElement
     readonly string primary, secondary;
     SeriesPoint[] points = [];
     double maxY = 100;
-    double seconds = 120;
+    double seconds = 120, gap;
     int hover = -1;
     bool percentage;
     double left;
@@ -44,6 +44,7 @@ internal sealed class PerformancePlot : FrameworkElement
     public void Plot(SeriesPoint[] data, bool percent, int cadence)
     {
         percentage = percent;
+        gap = Math.Max(1, cadence) * 2.5;
         seconds = data.Length < 2 ? cadence * 60 : Math.Clamp((data[^1].Time - data[0].Time).TotalSeconds, cadence * 6, cadence * 60);
         var stamp = hover >= 0 && hover < points.Length ? points[hover].Time : default;
         points = data;
@@ -107,7 +108,7 @@ internal sealed class PerformancePlot : FrameworkElement
             }
             for (int i = 0; i < points.Length; i++)
             {
-                if (i > 0 && (points[i].Time - points[i - 1].Time).TotalSeconds > seconds / 60 * 3.6) Flush();
+                if (i > 0 && (points[i].Switch != null || (points[i].Time - points[i - 1].Time).TotalSeconds > gap)) Flush();
                 if ((alternate ? points[i].B : points[i].A) is not double y) { Flush(); continue; }
                 path.Add(new(X(i), Y(y)));
             }
@@ -116,6 +117,15 @@ internal sealed class PerformancePlot : FrameworkElement
                 dc.DrawEllipse(b, new Pen(C(Design.Panel), 1.5), new(X(hover), Y(point)), 4, 4);
         }
         dc.PushClip(new RectangleGeometry(new Rect(left, 0, w - left, h)));
+        int change = Array.FindLastIndex(points, p => !string.IsNullOrEmpty(p.Switch));
+        if (change >= 0 && X(change) >= left)
+        {
+            double x = X(change);
+            dc.DrawLine(new Pen(C(Amber), 1) { DashStyle = DashStyles.Dash }, new(x, pad), new(x, floor));
+            var marker = Text(points[change].Switch!, 11, Amber);
+            marker.MaxTextWidth = Math.Max(1, (w - left) * .52); marker.MaxLineCount = 1; marker.Trimming = TextTrimming.CharacterEllipsis;
+            dc.DrawText(marker, new(Math.Max(left + 5, Math.Min(x + 6, w - marker.Width - 6)), pad));
+        }
         if (hover >= 0) dc.DrawLine(new Pen(C(Muted), 1), new(X(hover), pad), new(X(hover), floor));
         if (points.Any(p => p.B != null)) Line(secondary, true);
         Line(primary, false);
@@ -185,9 +195,14 @@ internal sealed class PerformanceChart : Border
         aux = numbers.Add(T("", 19, other, true).M(21));
         plot = body.Add(new PerformancePlot(color, other, unitA, unitB));
     }
+    internal HashSet<DateTimeOffset>? Interruptions { get; set; }
     public void Set(string description, SeriesPoint[] samples, int seconds)
     {
         sub.Text = description; sub.ToolTip = description;
+        if (Interruptions?.Count > 0)
+            for (int i=0;i<samples.Length;i++)
+                if (Interruptions.Contains(samples[i].Time) && samples[i].Switch == null)
+                    samples[i] = samples[i] with { Switch = "" };
         plot.Plot(samples, percent, seconds);
         var sample = samples.LastOrDefault();
         value.Text = percent ? ResourceText.Percent(sample?.A) : suffixA + " " + DesktopStats.Speed(sample?.A);

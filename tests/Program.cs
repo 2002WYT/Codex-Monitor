@@ -176,6 +176,7 @@ partial class Test
     [STAThread]
     public static int Main(string[] args)
     {
+        if (args is ["--storage-tab"]) return StorageTabCheck();
         if (args is ["--guide-bench"]) return GuideBench();
         if (args is ["--editor"]) return EditorChecks.Run();
         if (args is ["--clipboard"]) return ClipboardChecks.Run();
@@ -198,6 +199,8 @@ partial class Test
         SampleTests(); Routes(); Correlation().GetAwaiter().GetResult(); PrivacyRules(); Sources().GetAwaiter().GetResult(); ActivityChecks(); Regression(); Portability(); HostKeyChecks(); UpdateChecks();
         ExecutionChecks().GetAwaiter().GetResult();
         GuideChecks();
+        StorageChecks();
+        SelectionChecks();
         var d = Linux.Discover(true).GetAwaiter().GetResult();
         Log("WSL observed " + d.Length + " (running " + d.Count(x => x.Running) + ")");
         Log($"{passed} passed, {failed} failed");

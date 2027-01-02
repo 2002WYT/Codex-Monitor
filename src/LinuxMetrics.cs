@@ -4,7 +4,7 @@ public sealed class LinuxProbe(Source source) : IMachineProbe, IComputeProbe
 {
     // This fixed script never evaluates command strings or file names from logs.
     internal const string Python = """
-import time,subprocess,shutil,pwd
+import time,subprocess,shutil,pwd,re
 last_cpu=None
 queue_at=0
 queue_ok=0
@@ -12,11 +12,23 @@ account_at=0
 account_ok=0
 step_at=0
 last_id=""
+controller_only=False
+controller_rows={}
+lookup_id=lookup_data=""
+fmt="%i|%j|%T|%M|%l|%D|%C|%P|%R|%N|%V|%S|%e|%L|%m".replace("|","\x1f")
+fields="JobID,JobName,State,Elapsed,Timelimit,NNodes,NCPUS,Partition,NodeList,AllocTRES,Submit,Start,End,ExitCode,TotalCPU,ReqMem"
+def accounting(exe,user,args):
+    base=[exe,"-n","-P","-u",user]+args+["-o"]
+    result=capture(base+[fields+",TRESUsageInAve,NTasks,AveRSS,MaxRSS"],6)
+    if result is None and not controller_only: result=capture(base+[fields],6)
+    return result
 queue_data=account_data=step_data=""
 queue_state=account_state=step_state=""
 def capture(argv,limit=4):
+    global controller_only
     try:
-        done=subprocess.run(argv,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=limit)
+        done=subprocess.run(argv,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=limit)
+        if done.returncode and os.path.basename(argv[0])=="sacct" and b"accounting storage is disabled" in done.stderr.lower(): controller_only=True
         if not done.returncode: return done.stdout.decode("utf-8","replace")
     except (OSError,subprocess.TimeoutExpired): pass
     return None
@@ -59,6 +71,7 @@ def nodes():
 
 def metrics(r):
     global last_cpu,queue_at,queue_ok,account_at,account_ok,step_at,last_id,queue_data,queue_state,account_data,account_state,step_data,step_state
+    global controller_only,lookup_id,lookup_data
     user=pwd.getpwuid(os.getuid()).pw_name
     cores=0
     cpu=None
@@ -92,39 +105,85 @@ def metrics(r):
     departed=False
     def due(at,period):
         return not at or clock<at or clock-at>=(10 if explicit else period)
+    if shutil.which("sacct") is None: controller_only=True
+    def fetch_queue(exe):
+        flags=["-t","all"] if controller_only else []
+        return capture([exe,"-h","-u",user]+flags+["-o",fmt],6)
     if due(queue_at,30):
         exe=shutil.which("squeue")
         queue_at=clock
         if not exe:
             queue_state="未找到 squeue"
         else:
-            result=capture([exe,"-h","-u",user,"-o","%i|%j|%T|%M|%l|%D|%C|%P|%R|%N|%V|%S|%e|%L|%m"],6)
+            # Keep field boundaries independent of printable characters in job names.
+            result=fetch_queue(exe)
             queue_state="队列查询失败" if result is None else "已更新"
             if result is not None:
-                def ids(text): return {x.split("|",1)[0] for x in text.splitlines() if "|" in x}
+                def ids(text): return {x.replace("\x1f","|").split("|",1)[0] for x in text.splitlines() if "|" in x or "\x1f" in x}
                 departed=bool(ids(queue_data)-ids(result))
                 queue_data=result
                 queue_ok=clock
-    if due(account_at,30 if departed or account_state!="已更新" else 120):
+    if not controller_only and due(account_at,30 if departed or account_state!="已更新" else 120):
         account_at=clock
         exe=shutil.which("sacct")
         account_state="未提供作业历史"
         if exe:
             since=time.strftime("%Y-%m-%dT%H:%M:%S",time.localtime(clock-604800))
-            fields="JobID,JobName,State,Elapsed,Timelimit,NNodes,NCPUS,Partition,NodeList,AllocTRES,Submit,Start,End,ExitCode,TotalCPU,ReqMem"
-            result=capture([exe,"-n","-P","-u",user,"-S",since,"-o",fields+",TRESUsageInAve,NTasks,AveRSS,MaxRSS"],6)
-            if result is None:
-                result=capture([exe,"-n","-P","-u",user,"-S",since,"-o",fields],6)
+            result=accounting(exe,user,["-S",since])
+            if controller_only and shutil.which("squeue"):
+                recent=fetch_queue(shutil.which("squeue"))
+                if recent is not None:
+                    queue_data=recent
+                    queue_ok=clock
+                    queue_state="已更新"
             account_state="历史查询失败" if result is None else "已更新"
             if result is not None:
                 account_data="\n".join(result.splitlines()[-3000:])
                 account_ok=clock
     job=r.get("job","")
-    if job!=last_id:
+    def fields_of(line):
+        if "\x1f" in line: return line.split("\x1f")
+        cols=line.split("|")
+        return [cols[0],"|".join(cols[1:-13])]+cols[-13:] if len(cols)>=15 else cols
+    rows=[fields_of(line) for line in queue_data.splitlines()]
+    # Some clusters have no accounting database. Only a terminal state actually
+    # returned by this user's controller may close a job. Disappearance is not success.
+    if controller_only:
+        active_rows=[]
+        for a in rows:
+            if len(a)!=15:
+                active_rows.append(a)
+                continue
+            if a[2] in ("COMPLETED","CANCELLED","FAILED","TIMEOUT","NODE_FAIL","OUT_OF_MEMORY","BOOT_FAIL","DEADLINE","PREEMPTED","REVOKED","SPECIAL_EXIT"):
+                controller_rows[a[0]]="\x1f".join(a[:8]+[a[9],""]+a[10:13]+["","",a[14]])
+            else:
+                active_rows.append(a)
+                controller_rows.pop(a[0],None)
+        rows=active_rows
+        while len(controller_rows)>3000: controller_rows.pop(next(iter(controller_rows)))
+        account_data="\n".join(controller_rows.values())
+        account_ok=queue_ok
+        account_state=queue_state
+    # An explicit receipt may be older than the rolling seven-day history.
+    lookup=r.get("receipt","")
+    if lookup!=lookup_id:
+        lookup_id=lookup
+        lookup_data=""
+        if not controller_only and re.fullmatch(r"[0-9]{1,18}(?:_[0-9]{1,12})?",lookup):
+            target=accounting(shutil.which("sacct"),user,["-j",lookup])
+            if target:
+                def matches(line):
+                    actual=line.split("|",1)[0].split(".",1)[0]
+                    return actual==lookup or actual.startswith(lookup+"_")
+                lookup_data="\n".join(line for line in target.splitlines() if matches(line))[:1048576]
+    history=lookup_data+"\n"+account_data if lookup_data else account_data
+    current=next((a for a in rows if len(a)==15 and a[0]==job),None)
+    allocation=(job,current[10],current[11]) if current else (job,)
+    if allocation!=last_id:
         step_data=step_state=""
-        last_id=job
+        last_id=allocation
         step_at=0
-    active=queue_state=="已更新" and job and job.replace("_","").isdigit() and any(x.startswith(job+"|") and x.split("|")[2]=="RUNNING" for x in queue_data.splitlines() if x.count("|")>3)
+    active=queue_state=="已更新" and job and job.replace("_","").isdigit() and current and current[2]=="RUNNING"
     if not active:
         step_at=0
         step_data=step_state=""
@@ -137,14 +196,15 @@ def metrics(r):
             result=capture([exe,"-n","-P","-a","-j",job,"-o","JobID,NTasks,AveCPU,AveRSS,MaxRSS,TRESUsageInAve"],6)
             step_data=result or ""
             if step_data.strip(): step_state="已更新"
-    return json.dumps(dict(cores=cores,cpu=cpu,total=mem["MemTotal"],used=max(0,mem["MemTotal"]-avail),devices=gpu,queue=queue_data,scheduler=queue_state,queueAt=int(queue_ok),account=account_data,accountAt=int(account_ok),accountState=account_state,steps=step_data,stepState=step_state,stepAt=int(step_at))).encode()
+    return json.dumps(dict(cores=cores,cpu=cpu,total=mem["MemTotal"],used=max(0,mem["MemTotal"]-avail),devices=gpu,queue=queue_data,queueRows=rows,scheduler=queue_state,queueAt=int(queue_ok),account=history,controllerOnly=controller_only,accountAt=int(account_ok),accountState=account_state,steps=step_data,stepState=step_state,stepAt=int(step_at))).encode()
 """;
-    readonly Remote remote = new(source);
+    readonly Remote remote = new(source) { IncludeStorage = true };
+    internal async Task<StorageSnapshot> Storage(CancellationToken ct) => StorageProbe.Decode(await remote.Storage(ct));
     internal int? WorkerId => remote.WorkerId;
-    public string Inspect = "";
+    public string Inspect = "", Receipt = "";
     public bool ForceRefresh;
     public bool Resources = true;
-    public async Task<MachineSample> Sample(CancellationToken ct) => Decode(await remote.Metrics(Inspect, ForceRefresh, Resources, ct));
+    public async Task<MachineSample> Sample(CancellationToken ct) => Decode(await remote.Metrics(Inspect, ForceRefresh, Resources, ct, Receipt));
     public async Task<ComputeSnapshot> Nodes(CancellationToken ct) => ComputeSnapshot.Read(await remote.Nodes(ct));
     public static MachineSample Decode(byte[] data)
     {
@@ -155,9 +215,12 @@ def metrics(r):
         var queueAt = Stamp("queueAt");
         var accountAt = Stamp("accountAt");
         bool preferFinal = j.S("scheduler") != "已更新" && accountAt > queueAt;
+        var queue = j.Get("queueRows") is { ValueKind: JsonValueKind.Array } rows ?
+            string.Join('\n', rows.EnumerateArray().Select(row => string.Join('\u001f', row.EnumerateArray().Select(x => x.GetString())))) : j.S("queue");
+        var jobs = ResourceText.ParseJobs(queue, j.S("account"), j.S("steps"), preferFinal, out int rejected);
         return new(DateTimeOffset.Now, j.Get("cores").GetInt32(), j.Get("cpu").ValueKind == JsonValueKind.Number ? j.Get("cpu").GetDouble() : null,
-            j.Get("used").GetInt64(), j.Get("total").GetInt64(), ResourceText.Cards(j.S("devices")), ResourceText.Jobs(j.S("queue"), j.S("account"), j.S("steps"), preferFinal), j.S("scheduler"),
-            queueAt, j.S("accountState"), j.S("stepState"), accountAt, Stamp("stepAt"));
+            j.Get("used").GetInt64(), j.Get("total").GetInt64(), ResourceText.Cards(j.S("devices")), jobs, j.S("scheduler"),
+            queueAt, j.S("accountState"), j.S("stepState"), accountAt, Stamp("stepAt")) { RejectedRows = rejected, ControllerOnly = j.Get("controllerOnly").ValueKind == JsonValueKind.True };
     }
     public void Dispose() => remote.Dispose();
 }

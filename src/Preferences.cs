@@ -10,7 +10,8 @@ public sealed partial class Preferences : DialogWindow
     readonly CheckBox autoWsl = new(), autoSsh = new();
     int hideAfter;
     string startPage, language;
-    int disconnectAfter;
+    int disconnectAfter, quietFrom, quietTo;
+    bool systemAlerts, onlyFailures;
     bool clearPins;
     readonly CancellationTokenSource lifetime = new();
     readonly Dictionary<PreferencePage, Button> pages = new();
@@ -32,6 +33,8 @@ public sealed partial class Preferences : DialogWindow
         language = window.Opt.Language;
         startPage = window.Opt.StartPage;
         disconnectAfter = window.Opt.DisconnectAfter;
+        systemAlerts = window.Opt.SystemAlerts; onlyFailures = window.Opt.OnlyFailures;
+        quietFrom = window.Opt.QuietFrom; quietTo = window.Opt.QuietTo;
         autoWsl.IsChecked = window.Opt.AutoWsl; autoSsh.IsChecked = window.Opt.AutoSsh;
         var bottom = Root.Add(H().M(0, 0, 18, 16), Dock.Bottom);
         bottom.HorizontalAlignment = HorizontalAlignment.Right;
@@ -121,6 +124,19 @@ public sealed partial class Preferences : DialogWindow
             release = B(L("unpinAll"), () => { clearPins = true; release.Content = L("onSave"); release.IsEnabled = false; });
             Option(L("pins"), release);
         }
+        editor.Add(T(L("watchOptions"),19,Paper,true).M(0,16,0,5));
+        var notify = new CheckBox { IsChecked = systemAlerts };
+        notify.Click += (_,_) => systemAlerts = notify.IsChecked == true;
+        Option(L("systemAlerts"),notify);
+        var failures = new CheckBox { IsChecked = onlyFailures };
+        failures.Click += (_,_) => onlyFailures = failures.IsChecked == true;
+        Option(L("failureAlerts"),failures);
+        var hours = Enumerable.Range(0,24).Select(n => $"{n:00}:00").ToArray();
+        var quiet = H();
+        quiet.Add(Pick(hours[quietFrom], hours, x => quietFrom = Array.IndexOf(hours,x)));
+        quiet.Add(T(" – ",14,Muted));
+        quiet.Add(Pick(hours[quietTo], hours, x => quietTo = Array.IndexOf(hours,x)));
+        Option(L("quietHours"),quiet);
         editor.Add(T(L("localHistory"), 19, Paper, true).M(0, 18, 0, 4));
         var retain = H(); retain.Add(days); retain.Add(T(L("days"), 14, Muted).M(9));
         Option(L("retention"), retain);
@@ -143,6 +159,10 @@ public sealed partial class Preferences : DialogWindow
         if (current == null) return;
         current.Host = host.Text.Trim(); current.Root = root.Text.Trim(); current.User = user.Text.Trim();
         current.Enabled = enabled.IsChecked == true; current.Interval = int.TryParse(rate.Text, out int n) ? Math.Clamp(n, 2, 300) : 8;
+    }
+    internal void ShowSource(string id)
+    {
+        if (sources.FirstOrDefault(s => s.Id == id) is { } source) Select(source);
     }
     void Select(Source? s)
     {
@@ -269,20 +289,32 @@ public sealed partial class Preferences : DialogWindow
             var old = main.Opt.Sources.Find(x => x.Id == s.Id);
             if (old != null && (old.Root != s.Root || old.Host != s.Host || old.User != s.User)) s.Id = Guid.NewGuid().ToString("N");
         }
+        var previous = main.Opt;
+        main.Opt = previous.EditableCopy();
         SaveDraft();
-        main.ChangeLanguage(language);
+        main.Opt.Language = language;
         main.Opt.AutoWsl = autoWsl.IsChecked == true;
         main.Opt.AutoSsh = autoSsh.IsChecked == true;
         main.Opt.HideAfter = hideAfter;
         main.Opt.StartPage = startPage;
         main.Opt.DisconnectAfter = disconnectAfter;
+        main.Opt.OnlyFailures = onlyFailures; main.Opt.SystemAlerts = systemAlerts;
+        main.Opt.QuietFrom = quietFrom; main.Opt.QuietTo = quietTo;
         if (clearPins) main.Opt.Pinned.Clear();
         main.Opt.Pinned.RemoveAll(x => !Activity.Enabled(main.Opt, x));
         bool changed = !main.DemoMode && !main.Opt.Sources.SequenceEqual(sources);
         int oldDays = main.Opt.Days;
         main.Opt.Sources = sources;
         main.Opt.Days = int.TryParse(days.Text, out int n) ? Math.Clamp(n, 1, 3650) : 90;
-        main.TrySave(); IsEnabled = false;
+        if (!main.TrySave())
+        {
+            main.Opt = previous;
+            Prompt(this, L("saveFailed"), confirm:false);
+            return;
+        }
+        main.ChangeLanguage(language);
+        ApplyDraft(previous.ShowImportance != draftImportance);
+        IsEnabled = false;
         try { if (clean || changed || oldDays != main.Opt.Days) await main.Restart(clean || main.Opt.Days > oldDays); else main.ApplyDisplay(); Close(); } catch { IsEnabled = true; note.Text = L("indexBusy"); }
     }
 }

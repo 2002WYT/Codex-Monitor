@@ -24,7 +24,10 @@ public sealed partial class ResourcesView : Grid, IDisposable
     readonly TextBlock title = T(L("slurm"), 19, Paper, true), summary = T("", 13, Muted);
     readonly Button connect, back, disconnect, work, node, compute, refresh, remoteOutput;
     readonly ComputeView inventory = new();
-    bool computeView;
+    bool computeView, storageView;
+    readonly Button storageTab;
+    readonly StorageView storage = new();
+    readonly ScrollViewer storagePage = new() { VerticalScrollBarVisibility=ScrollBarVisibility.Auto };
     string nodeFilter = "", assignment = "";
     readonly Border content = Box(null, Ink, 0);
     readonly ListBox queue = new();
@@ -50,10 +53,13 @@ public sealed partial class ResourcesView : Grid, IDisposable
     public ResourcesView(Dashboard owner)
     {
         app = owner; Visibility = Visibility.Collapsed;
+        journal = new SlurmJournal(app.Isolated || app.DemoMode ? null : Path.Combine(Options.Home, "job-transitions.json"));
         (connect, disconnectAll) = BuildSidebar();
         var main = this.Add(Box(page, Design.Panel, 8, 0, BorderColor)); Grid.SetColumn(main, 2);
         var heading = page.Add(new DockPanel { Height = 50 }.M(14, 3, 12), Dock.Top);
         disconnect = heading.Add(StopButton(L("disconnect"), Disconnect, L("stopMonitoring")), Dock.Right);
+        if (!app.DemoMode) heading.Add(B("", () => app.ShowConnections(selected?.Source), "\uE946", L("connections")), Dock.Right);
+        journalButton = heading.Add(B("",ShowJournal,"\uE823",L("jobTimeline")),Dock.Right);
         refresh = heading.Add(B("", RefreshSelected, "\uE72C", L("refreshJobs")), Dock.Right);
         remoteOutput = heading.Add(B(L("followLogs"), () =>
         {
@@ -63,9 +69,10 @@ public sealed partial class ResourcesView : Grid, IDisposable
         heading.Add(title.M(3));
         page.Add(summary.M(16, 0, 16, 10), Dock.Top).HorizontalAlignment = HorizontalAlignment.Right;
         var mode = page.Add(new WrapPanel().M(16, 0, 15, 10), Dock.Top);
-        work = mode.Add(B(L("queue"), () => { nodeView = false; ChangeInventory(false); Back(); }));
+        work = mode.Add(B(L("queue"), () => SetSection(false, false)));
         compute = mode.Add(B(L("compute"), () => ChangeInventory(true)).M(6));
-        node = mode.Add(B(L("login"), () => { nodeView = true; ChangeInventory(false); Back(); }).M(6));
+        node = mode.Add(B(L("login"), () => SetSection(true, false)).M(6));
+        storageTab = mode.Add(B(L("storageSpace"), () => SetSection(false, true)).M(6));
         modes = mode;
         page.Add(Box(null, BorderColor, 0), Dock.Top).Height = 1;
         content.Background = C(Design.Panel); page.Add(content);
@@ -98,8 +105,15 @@ public sealed partial class ResourcesView : Grid, IDisposable
         for (int i = 0; i < 3; i++) plots.ColumnDefinitions.Add(new());
         plots.Add(cpu.M(0, 0, 4)); plots.Add(ram.M(4, 0, 4)); Grid.SetColumn(ram, 1); plots.Add(gpu.M(4)); Grid.SetColumn(gpu, 2);
         view.Add(plots.M(12, 15, 12));
-        view.Add(devices.M(18, 17, 18, 10));
-
+        view.Add(devices.M(18, 12, 18, 0));
+        storagePage.Content = storage.M(15,16,15,20);
+    }
+    void SetSection(bool login, bool space)
+    {
+        nodeView = login;
+        storageView = space;
+        ChangeInventory(false);
+        Back();
     }
     public void Start()
     {
@@ -117,10 +131,12 @@ public sealed partial class ResourcesView : Grid, IDisposable
     {
         if (computeView) { nodeFilter = text.Trim(); if (started) Draw(); return; }
         if (filter == text.Trim()) return;
+        waitingFor = null; receipt = "";
+        if (selected != null) selected.Receipt = "";
         filter = text.Trim();
         if (started)
         {
-            if (filter.Length > 0 && (nodeView || jobId != "")) { nodeView = false; Back(); }
+            if (filter.Length > 0 && (nodeView || storageView || jobId != "")) { SetSection(false, false); }
             else Draw();
         }
     }
@@ -128,7 +144,7 @@ public sealed partial class ResourcesView : Grid, IDisposable
     void ChangeInventory(bool show, string nodeList = "")
     {
         if (show && selected == null) return;
-        if (show) nodeView = false;
+        if (show) nodeView = storageView = false;
         bool changed = computeView != show;
         computeView = show;
         assignment = nodeList;
@@ -152,14 +168,16 @@ public sealed partial class ResourcesView : Grid, IDisposable
     internal void RefreshSelected()
     {
         if (app.DemoMode || !refresh.IsEnabled || selected == null) return;
+        if (storageView) { selected.RefreshStorage(); return; }
         selected.Refresh(true);
         summary.Text = L("refreshing");
         refresh.IsEnabled = false;
     }
     void Select(MachineWatch? server)
     {
-        if (selected != null) selected.SelectedJob = "";
-        ChangeInventory(false); selected = server; nodeView = server?.Local == true;
+        waitingFor = null; receipt = "";
+        if (selected != null) { selected.SelectedJob = ""; selected.Receipt = ""; }
+        storageView = false; ChangeInventory(false); selected = server; nodeView = server?.Local == true;
         fromAll = false; savedOffset = 0; refresh.IsEnabled = true;
         jobId = ""; category = "全部"; RebuildSources(); Draw();
     }
@@ -173,6 +191,7 @@ public sealed partial class ResourcesView : Grid, IDisposable
     internal void Changed(MachineWatch server)
     {
         if (disposed) return;
+        ObserveJobs(server);
         if (server.ConnectionCancelled) { _ = CloseServer(server); return; }
         RebuildSources();
         var sample = server.Last;
@@ -180,7 +199,7 @@ public sealed partial class ResourcesView : Grid, IDisposable
         var changed = !lastUpdate.TryGetValue(server, out var old) || old != key;
         lastUpdate[server] = key;
         if (!IsVisible || selected != null && selected != server) return;
-        if (nodeView || computeView || changed || !refresh.IsEnabled && selected == server)
+        if (nodeView || computeView || storageView || changed || !refresh.IsEnabled && selected == server)
         {
             refresh.IsEnabled = true;
             Draw();
@@ -200,8 +219,7 @@ public sealed partial class ResourcesView : Grid, IDisposable
         fromAll = selected == null;
         savedOffset = Find<ScrollViewer>(queue)?.VerticalOffset ?? 0;
         selected = item.Server; jobId = item.Job.Id;
-        if (!item.Stale && item.Job.Current && item.Job.Running) { selected.SelectedJob = jobId; selected.Refresh(); }
-        nodeView = false; RebuildSources(); info.ScrollToTop(); Draw();
+        nodeView = storageView = false; RebuildSources(); info.ScrollToTop(); Draw();
     }
     void Display(UIElement child) { if (content.Child != child) content.Child = child; }
     internal void LanguageChanged()
@@ -211,6 +229,7 @@ public sealed partial class ResourcesView : Grid, IDisposable
         RebuildSources();
         Locale.Translate(queuePage);
         Locale.Translate(view);
+        Locale.Translate(storage);
         inventory.LanguageChanged();
         Draw();
     }
@@ -231,7 +250,19 @@ public sealed partial class ResourcesView : Grid, IDisposable
         remoteOutput.Visibility = selected != null && !selected.Local && !app.DemoMode && !detail ? Visibility.Visible : Visibility.Collapsed;
         compute.Visibility = node.Visibility = work.Visibility = selected != null && !selected.Local && !detail ? Visibility.Visible : Visibility.Collapsed;
         modes.Visibility = work.Visibility;
-        Active(work, !nodeView && !computeView); Active(node, nodeView); Active(compute, computeView);
+        Active(work, !nodeView && !computeView && !storageView); Active(node, nodeView); Active(compute, computeView);
+        Active(storageTab, storageView);
+        refresh.ToolTip = L(storageView ? "refreshStorage" : "refreshJobs");
+        System.Windows.Automation.AutomationProperties.SetName(refresh, (string)refresh.ToolTip);
+        if (storageView && selected != null)
+        {
+            title.Text = selected.Name;
+            summary.Visibility = Visibility.Collapsed;
+            Display(storagePage);
+            storage.Display(selected.Storage, selected.ReadingStorage || selected.Storage == null && !selected.StorageFailed && !selected.Disconnected,
+                selected.Disconnected ? selected.Message : selected.StorageFailed ? L("storageError") : "");
+            return;
+        }
         var sample = selected?.Last;
         title.Text = detail ? (computeView ? L("computeTitle", L("job", jobId)) : L("job", jobId)) : selected == null ? L("myJobs") : selected.Local ? L("localResources") : selected.Name;
         static string When(DateTimeOffset? t) => t?.LocalDateTime.ToString(t.Value.LocalDateTime.Date == DateTime.Today ? "HH:mm:ss" : "MM-dd HH:mm") ?? "";
@@ -268,7 +299,7 @@ public sealed partial class ResourcesView : Grid, IDisposable
         Display(queuePage);
         var set = servers.Values.Where(s => !s.Local && (s == selected || selected == null)).ToArray();
         var entries = set.SelectMany(s => (s.Last?.Queue ?? []).Select(j => new AllocationRow(s, j, selected == null)))
-            .Where(r => filter == "" || string.Join(" ", r.Job.Id, r.Job.Name, r.Job.Partition, r.Job.NodeList, r.Job.Reason, Reason(r.Job.Reason), r.Server.Name, r.Job.State, State(r.Job.State)).Contains(filter, StringComparison.OrdinalIgnoreCase))
+            .Where(r => receipt != "" && filter == receipt ? Submission.Matches(receipt, r.Job.Id) : filter == "" || string.Join(" ", r.Job.Id, r.Job.Name, r.Job.Partition, r.Job.NodeList, r.Job.Reason, Reason(r.Job.Reason), r.Server.Name, r.Job.State, State(r.Job.State)).Contains(filter, StringComparison.OrdinalIgnoreCase))
             .OrderByDescending(r => r.Job.Current).ThenByDescending(r => r.Job.Running).ThenByDescending(r => r.Job.Submit).ToList();
         foreach (var b in filters)
         {
@@ -291,6 +322,7 @@ public sealed partial class ResourcesView : Grid, IDisposable
         {
             if (s.Disconnected) { yield return s.Message; yield break; }
             if (s.Last is not { } m) yield break;
+            if (m.RejectedRows > 0) yield return L("badRows", m.RejectedRows);
             if (m.Scheduler != "已更新") yield return Locale.BuiltIn(m.Scheduler);
             if (m.Accounting != "已更新") yield return Locale.BuiltIn(m.Accounting);
         }
@@ -300,13 +332,13 @@ public sealed partial class ResourcesView : Grid, IDisposable
             emptyTitle.Text = L("incompleteJobs");
         if (shown.Count == 0 && cached && category != "全部") emptyHint.Text = L("seeAll");
         detailStatus.Text = warnings.Length > 0 ? string.Join("    ", warnings) + (cached ? "    " + L("unconfirmedHint") : "") :
-            app.DemoMode || set.Length == 0 ? "" : sample?.AccountTime is { } stamp ? L("historyTime", When(stamp)) : "";
+            app.DemoMode || set.Length == 0 ? "" : sample?.ControllerOnly == true ? L("controllerHistory") : sample?.AccountTime is { } stamp ? L("historyTime", When(stamp)) : "";
         detailStatus.Visibility = detailStatus.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         detailStatus.ToolTip = detailStatus.Text;
         detailStatus.Foreground = C(warnings.Length > 0 ? Amber : Muted);
     }
     ScrollViewer? viewScroll;
-    internal void ExampleMetrics() { nodeView = true; Back(); }
+    internal void ExampleMetrics() => SetSection(true, false);
     void DrawMetrics(MachineWatch host)
     {
         var sample = host.Last is { Total: > 0 } m ? m : null;
@@ -314,6 +346,7 @@ public sealed partial class ResourcesView : Grid, IDisposable
         ram.Show(sample == null ? "—" : Memory(sample.Used), sample == null ? "" : L("total", Memory(sample.Total)), host.History.Where(h => h.Total > 0).Select(h => h.Total == 0 ? (double?)null : 100d * h.Used / h.Total));
         var cards = sample?.Devices ?? [];
         gpu.Show(Percent(cards.Max(g => g.Busy)), cards.Length == 0 ? L("noGpu") : L("devices", cards.Length), host.History.Where(h => h.Total > 0).Select(h => h.Devices.Max(g => g.Busy)));
+        devices.Visibility = cards.Length==0 ? Visibility.Collapsed : Visibility.Visible;
         devices.Children.Clear();
         for (int i = 0; i < cards.Length; i++)
         {
@@ -325,7 +358,7 @@ public sealed partial class ResourcesView : Grid, IDisposable
     void DrawJob(BatchJob? job, MachineSample? sample)
     {
         sheet.Children.Clear(); sheet.Margin = new(20, 16, 20, 24);
-        if (job == null) { sheet.Add(T(L("queueChanging"), 14, Muted)); return; }
+        if (job == null) { sheet.Add(T(L("queueChanging"), 14, Muted)); if (selected != null) Timeline(sheet,selected.Scope,jobId); return; }
         var heading = sheet.Add(new DockPanel());
         if (!app.DemoMode) heading.Add(B(L("followJob"), () => app.OpenTerminalFor(hosts.GetValueOrDefault(selected!.Name), job.Id), "\uE943", active: true), Dock.Right);
         if (!job.Pending && job.NodeList != "" && job.NodeList is not ("Unknown" or "None" or "(null)" or "N/A"))
@@ -400,6 +433,7 @@ public sealed partial class ResourcesView : Grid, IDisposable
             }
 
         }
+        Timeline(sheet, selected.Scope, job.Id);
     }
     public void Dispose() { disposed = true; idle.Stop(); _ = DisconnectEverything(); }
 }
