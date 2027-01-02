@@ -28,13 +28,27 @@ partial class Test
             window.UpdateLayout();
         }
         Check(tabs.All(b=>b.Parent==tabs[0].Parent) && tabs.Select(b=>b.TranslatePoint(new(),page).X).SequenceEqual(tabs.Select(b=>b.TranslatePoint(new(),page).X).Order()),"storage is fourth in server tabs");
-        Click(2);
+        // Keep the synthetic watcher, but exercise the normal timestamp row,
+        // which demo mode hides. No server is contacted.
+        owner.DemoMode=false;
+        Click(0);
+        var positions=tabs.Select(b=>b.TranslatePoint(new(),page)).ToArray();
+        bool stationary=true;
+        void SwitchTab(int i)
+        {
+            Click(i);
+            var current=tabs.Select(b=>b.TranslatePoint(new(),page)).ToArray();
+            Console.WriteLine($"{tabs[i].Content}  Y={current[0].Y}");
+            stationary &= positions.SequenceEqual(current);
+        }
+        SwitchTab(2);
         Check(page.CurrentWatch is { SampleLogin:true, SampleStorage:false },"login node separate");
-        Click(3);
+        SwitchTab(3);
         Check(page.CurrentWatch is { SampleLogin:false, SampleStorage:true } && Design.Find<StorageView>(page)?.IsVisible==true,"storage opens inline without login sampling");
         Probe.Capture(page,"storage-tab.png");
-        Click(1); Check(page.CurrentWatch is { SampleStorage:false, SampleNodes:true },"compute tab leaves storage");
-        Click(0); Check(page.CurrentWatch is { SampleStorage:false, SampleLogin:false, SampleNodes:false },"queue leaves storage");
+        SwitchTab(1); Check(page.CurrentWatch is { SampleStorage:false, SampleNodes:true },"compute tab leaves storage");
+        SwitchTab(0); Check(page.CurrentWatch is { SampleStorage:false, SampleLogin:false, SampleNodes:false },"queue leaves storage");
+        Check(stationary, "all four server tabs stay at identical X/Y positions");
         window.Close();
         return failed;
     }

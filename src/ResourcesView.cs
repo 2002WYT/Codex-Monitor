@@ -67,8 +67,11 @@ public sealed partial class ResourcesView : Grid, IDisposable
         }, "\uE756"), Dock.Right);
         back = heading.Add(B(L("back"), Back, "\uE72B").M(0, 0, 6));
         heading.Add(title.M(3));
-        page.Add(summary.M(16, 0, 16, 10), Dock.Top).HorizontalAlignment = HorizontalAlignment.Right;
-        var mode = page.Add(new WrapPanel().M(16, 0, 15, 10), Dock.Top);
+        // Give the tabs first claim on the row. Status text may disappear or
+        // change length without moving the navigation or the content below it.
+        var navigation = page.Add(new DockPanel().M(16, 0, 15, 10), Dock.Top);
+        var mode = navigation.Add(new WrapPanel(), Dock.Left);
+        navigation.Add(summary.M(10)).HorizontalAlignment = HorizontalAlignment.Right;
         work = mode.Add(B(L("queue"), () => SetSection(false, false)));
         compute = mode.Add(B(L("compute"), () => ChangeInventory(true)).M(6));
         node = mode.Add(B(L("login"), () => SetSection(true, false)).M(6));
